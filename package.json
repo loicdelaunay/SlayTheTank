@@ -1,0 +1,31 @@
+{
+  "name": "angle-mort",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "tools/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:server": "npm run dev -w @angle-mort/server",
+    "dev:web": "npm run dev -w @angle-mort/web",
+    "build": "npm run build -w @angle-mort/web && npm run build -w @angle-mort/server",
+    "start": "npm run start -w @angle-mort/server",
+    "sim": "npm run sim -w @angle-mort/engine --"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.key.json
+*-key.json
+*.log
+.DS_Store
+coverage/
+test-results/
+playwright-report/
+.data/
+tools/assets/work/

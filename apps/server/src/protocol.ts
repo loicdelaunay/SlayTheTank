@@ -1,0 +1,126 @@
+/**
+ * Protocole partagé serveur ↔ web. Types uniquement (importé avec `import type` côté web),
+ * plus quelques constantes sans dépendance.
+ */
+import type { Action, GameEvent, RunStats, RunView, TankId } from '@angle-mort/engine';
+
+export type Lang = 'fr' | 'en';
+
+// ─── HTTP (/api). Session par cookie httpOnly `am_session`. Corps et réponses JSON. ───────────────
+// Erreurs : statut 4xx/5xx + ApiError. Toute requête qui modifie exige l'en-tête `x-am: 1` (anti-CSRF).
+export type ErrorCode =
+  | 'bad-request' | 'unauthorized' | 'forbidden' | 'not-found' | 'rate-limited' | 'server-error'
+  | 'email-taken' | 'name-taken' | 'bad-name' | 'weak-password' | 'bad-credentials' | 'email-unverified' | 'bad-token'
+  | 'lobby-full' | 'lobby-started' | 'already-in-lobby' | 'not-host' | 'not-ready' | 'difficulty-locked' | 'run-active';
+export interface ApiError { error: ErrorCode; message?: string }
+
+export interface Me {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  name: string;
+  lang: Lang;
+  /** Plus haut niveau de difficulté ouvert par tank (0 à 10). */
+  unlocked: Record<TankId, number>;
+  /** Salon ou partie en cours, à rejoindre au retour. */
+  lobby: string | null;
+}
+/*
+ POST /api/auth/register   { email, password, name, lang, acceptTerms: true }  → { me }          (envoie l'e-mail de confirmation)
+ POST /api/auth/login      { email, password }                                 → { me }
+ POST /api/auth/logout                                                          → { ok: true }
+ POST /api/auth/verify     { token }                                            → { me }
+ POST /api/auth/resend                                                          → { ok: true }
+ POST /api/auth/forgot     { email }                                            → { ok: true }    (réponse identique si inconnu)
+ POST /api/auth/reset      { token, password }                                  → { me }          (ferme les autres sessions)
+ GET  /api/me                                                                   → { me: Me | null }
+ PATCH /api/me             { name?, lang?, password?: { current, next } }       → { me }
+ GET  /api/me/export                                                            → toutes les données du compte (RGPD)
+ DELETE /api/me            { password }                                         → { ok: true }
+ GET  /api/me/history?before=<id>                                               → { runs: HistoryRun[] }
+ GET  /api/me/collection                                                        → Collection
+ GET  /api/lobbies                                                              → { lobbies: PublicLobby[] }
+ POST /api/lobbies         { visibility, difficulty, maxPlayers, tank }         → { code }
+ POST /api/lobbies/:code/join { tank? }                                         → { code }
+ GET  /api/health                                                               → { ok, version }
+*/
+export interface HistoryRun {
+  id: string;
+  endedAt: string;
+  won: boolean;
+  abandoned: boolean;
+  difficulty: number;
+  act: number;
+  floor: number;
+  durationSec: number;
+  tank: TankId;
+  players: { name: string; tank: TankId }[];
+  deck: { id: string; up: boolean }[];
+  relics: string[];
+  stats: RunStats;
+  killedBy?: string; // id de rencontre
+}
+export interface Collection {
+  cards: string[]; relics: string[]; enemies: string[]; potions: string[]; // déjà rencontrés
+  tanks: Record<TankId, { runs: number; wins: number; best: number }>; // best = meilleure difficulté gagnée, -1 si aucune
+}
+export type Visibility = 'private' | 'public';
+export interface PublicLobby { code: string; host: string; players: { name: string; tank: TankId }[]; maxPlayers: number; difficulty: number }
+
+// ─── WebSocket (/ws, même cookie) ─────────────────────────────────────────────────────────────────
+export interface LobbyPlayer {
+  id: string; // id public du joueur (celui de PlayerRun.id)
+  name: string;
+  tank: TankId;
+  ready: boolean;
+  connected: boolean;
+  /** Absent depuis (ms), 0 si connecté. */
+  awayMs: number;
+  host: boolean;
+}
+export interface LobbyState {
+  code: string; // 6 caractères sans ambiguïté ; lien : /j/<code>
+  visibility: Visibility;
+  difficulty: number;
+  maxPlayers: number;
+  status: 'waiting' | 'playing' | 'ended';
+  players: LobbyPlayer[];
+}
+/** Vote en cours pour finir le tour d'un absent (ou l'exclure si `kick`). */
+export interface AwayVote { target: string; yes: string[]; needed: number }
+
+/** Signaux prédéfinis, traduits par le client. */
+export const SIGNALS = ['hello', 'thanks', 'nice', 'oops', 'wait', 'go', 'help', 'defend', 'focus', 'ricochet-setup', 'crossfire', 'low-hp', 'gg', 'laugh'] as const;
+export type SignalId = (typeof SIGNALS)[number];
+
+export type ClientMsg =
+  | { m: 'attach'; code: string } // rejoint le flux du salon dont on est membre
+  | { m: 'lobby'; op: 'tank'; tank: TankId }
+  | { m: 'lobby'; op: 'ready'; on: boolean }
+  | { m: 'lobby'; op: 'config'; difficulty?: number; visibility?: Visibility; maxPlayers?: number } // hôte
+  | { m: 'lobby'; op: 'kick'; player: string } // hôte, avant le départ
+  | { m: 'lobby'; op: 'start' } // hôte ; tous prêts
+  | { m: 'lobby'; op: 'leave' } // en partie : abandon
+  | { m: 'lobby'; op: 'again' } // après la fin : retour au salon avec les mêmes joueurs
+  | { m: 'act'; seq: number; action: Action } // seq : numéro croissant du client
+  | { m: 'voteAway'; target: string }
+  | { m: 'signal'; id: SignalId; target?: string } // target : unité ou joueur désigné
+  | { m: 'hover'; card: string | null; target: string | null } // carte et cible envisagées, montrées aux alliés
+  | { m: 'sync' } // redemande l'état complet
+  | { m: 'ping' };
+
+export type ServerMsg =
+  | { m: 'lobby'; lobby: LobbyState }
+  /** rev croît de 1 à chaque changement d'état. Si le client en rate une, il envoie `sync`. */
+  | { m: 'state'; rev: number; view: RunView; events: GameEvent[]; by?: string; full?: boolean }
+  | { m: 'ack'; seq: number }
+  | { m: 'reject'; seq: number; code: string } // EngineErrorCode ou ErrorCode ; l'état n'a pas changé
+  | { m: 'awayVote'; votes: AwayVote[] }
+  | { m: 'signal'; from: string; id: SignalId; target?: string }
+  | { m: 'hover'; from: string; card: string | null; target: string | null }
+  | { m: 'result'; run: HistoryRun; unlocked?: number }
+  | { m: 'error'; code: ErrorCode }
+  | { m: 'replaced' } // compte ouvert dans un autre onglet
+  | { m: 'pong' };
+
+export const LIMITS = { nameMin: 3, nameMax: 20, passwordMin: 10, awayVoteAfterMs: 60_000, maxPlayers: 4 } as const;
