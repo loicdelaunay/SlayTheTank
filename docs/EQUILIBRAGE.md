@@ -7,15 +7,15 @@ Ce document dit comment, donne les mesures finales, les commandes pour les refai
 
 | Cible | Mesure | Verdict |
 | --- | --- | --- |
-| Solo, difficulté 0 : 25 à 40 % de victoires par tank | 29,3 à 35 % | atteint |
-| Au plus 10 points d’écart entre tanks | 5,7 points | atteint |
-| Boss I battu dans 65 à 85 % des parties | 73,3 à 91 % | atteint, sauf Casemate |
-| Coop à 2, 3 et 4 : 25 à 45 % | 33,3 % / 33 % / 32 % | atteint |
-| Difficulté 5 : autour de 10 à 20 % | 20,7 à 24 %, moyenne 22,7 % | un peu au-dessus |
-| Difficulté 10 : 2 à 8 % | 2,3 à 4 %, moyenne 2,9 % | atteint |
-| Aucune rencontre au-dessus de 20 % des morts de son acte | au plus 19,1 % (Hérisson) | atteint |
-| Combats de 3 à 8 tours, boss de 6 à 14 | combats 3,4 à 5,9, élites 5,7 à 9,7, boss 7,9 à 13,4 | atteint, sauf les élites du Rempart (9,7) |
-| Partie gagnée en 45 à 70 minutes (25 s par tour) | Casemate 40, Billard 32, Rempart 64, Démonteur 44 | Rempart seulement |
+| Solo, difficulté 0 : 25 à 40 % de victoires par tank | 31 à 35 % | atteint |
+| Au plus 10 points d’écart entre tanks | 4 points | atteint |
+| Boss I battu dans 65 à 85 % des parties | 75,3 à 90,7 % | atteint, sauf Casemate |
+| Coop à 2, 3 et 4 : 25 à 45 % | 32,7 % / 31 % / 31 % | atteint |
+| Difficulté 5 : autour de 10 à 20 % | 14 à 17,3 %, moyenne 15,7 % | atteint |
+| Difficulté 10 : 2 à 8 % | 1,3 à 2,7 %, moyenne 1,9 % | un peu en dessous pour deux tanks |
+| Aucune rencontre au-dessus de 20 % des morts de son acte | au plus 19,5 % (Hérisson) | atteint |
+| Combats de 3 à 8 tours, boss de 6 à 14 | combats 3,3 à 6, élites 5,7 à 9,7, boss 7,8 à 13,5 | atteint, sauf les élites du Rempart (9,7) |
+| Partie gagnée en 45 à 70 minutes (25 s par tour) | Casemate 40, Billard 33, Rempart 64, Démonteur 44 | Rempart seulement |
 
 ## 2. Méthode
 
@@ -65,6 +65,7 @@ Le Rempart, lui, ne perdait presque rien : Renvoi, blindage permanent rejouable 
 
 - **Coop.** À deux, chaque attaque ne visait qu'un joueur : chacun encaissait environ 60 % de ce qu'encaisse un joueur seul. Désormais PV ennemis × [1 ; 2,05 ; 3,15 ; 4,4],
   joueurs visés [1 ; 2 ; 2 ; 3], dégâts × [1 ; 1,1 ; 1,5 ; 1,45].
+- **Paliers 2 à 4** : +15 % de dégâts au lieu de +10, que l'arrondi effaçait sur les petits obus. **Renfort d'équipe des ennemis** : il protège maintenant aussi ceux de droite, qui le perdaient en commençant leur tour.
 - **Cartes dominantes** ramenées dans le rang : Pièce maîtresse (rend 1 énergie au lieu de 2 ; un compte neuf, qui la voit bien plus souvent, gagnait 53 % des parties contre 30 % tout débloqué),
   Pansement de ruban (3 Réparation → 1 : un soin gratuit à chaque combat), Point de soudure (s'épuise), Mastic époxy, Plaque sur grappe,
   Muraille au mètre, Remettre en triangle, Grêle de plombs.
@@ -81,131 +82,131 @@ Le Rempart, lui, ne perdait presque rien : Renvoi, blindage permanent rejouable 
 
 | Case | Parties | Victoires | IC 95 % | Boss I | Boss II | Tours : combat / élite / boss | Partie gagnée |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Casemate | 300 | **35 %** | 29,8 – 40,6 | 91 % | 70,7 % | 3,4 / 7,6 / 11,7 | 96 tours, 40 min |
-| Billard | 300 | **32,7 %** | 27,6 – 38,2 | 80,3 % | 45 % | 3,6 / 5,7 / 7,9 | 77 tours, 32 min |
-| Rempart | 300 | **30,7 %** | 25,7 – 36,1 | 73,3 % | 45 % | 5,9 / 9,7 / 13,4 | 153 tours, 64 min |
-| Démonteur | 300 | **29,3 %** | 24,5 – 34,7 | 80,3 % | 50,7 % | 4,8 / 7,1 / 9 | 105 tours, 44 min |
+| Casemate | 300 | **35 %** | 29,8 – 40,6 | 90,7 % | 68,7 % | 3,3 / 7,7 / 11,6 | 97 tours, 40 min |
+| Billard | 300 | **33,7 %** | 28,6 – 39,2 | 80 % | 45 % | 3,6 / 5,7 / 7,8 | 78 tours, 33 min |
+| Rempart | 300 | **31 %** | 26 – 36,4 | 75,3 % | 45,7 % | 6 / 9,7 / 13,5 | 153 tours, 64 min |
+| Démonteur | 300 | **32 %** | 27 – 37,5 | 80,7 % | 51,3 % | 4,8 / 7,1 / 9,1 | 106 tours, 44 min |
 
 ### Solo, difficulté 5
 
 | Case | Parties | Victoires | IC 95 % | Boss I | Boss II | Tours : combat / élite / boss | Partie gagnée |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Casemate | 300 | **24 %** | 19,5 – 29,1 | 81,3 % | 59 % | 3,1 / 7 / 10,7 | 99 tours, 41 min |
-| Billard | 300 | **23 %** | 18,6 – 28,1 | 70 % | 31,7 % | 3,4 / 5 / 7 | 73 tours, 31 min |
-| Rempart | 300 | **23 %** | 18,6 – 28,1 | 71 % | 46 % | 5,6 / 9 / 12,9 | 149 tours, 62 min |
-| Démonteur | 300 | **20,7 %** | 16,5 – 25,6 | 74,7 % | 43 % | 4,6 / 6,5 / 8,5 | 107 tours, 44 min |
+| Casemate | 300 | **15,3 %** | 11,7 – 19,8 | 79,3 % | 50,7 % | 3 / 6,8 / 10,5 | 98 tours, 41 min |
+| Billard | 300 | **16,3 %** | 12,6 – 20,9 | 60 % | 23,3 % | 3,3 / 4,7 / 6,5 | 68 tours, 28 min |
+| Rempart | 300 | **17,3 %** | 13,5 – 22 | 62,7 % | 35,7 % | 5,4 / 8,7 / 12,6 | 149 tours, 62 min |
+| Démonteur | 300 | **14 %** | 10,5 – 18,4 | 69,7 % | 33,7 % | 4,4 / 6,3 / 8,1 | 103 tours, 43 min |
 
 ### Solo, difficulté 10
 
 | Case | Parties | Victoires | IC 95 % | Boss I | Boss II | Tours : combat / élite / boss | Partie gagnée |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Casemate | 300 | **3 %** | 1,6 – 5,6 | 52 % | 17 % | 3 / 6,2 / 10,1 | 90 tours, 37 min |
-| Billard | 300 | **4 %** | 2,3 – 6,9 | 30,3 % | 7,3 % | 3,5 / 4,8 / 7,4 | 64 tours, 27 min |
-| Rempart | 300 | **2,3 %** | 1,1 – 4,7 | 27 % | 4,7 % | 5,3 / 8,6 / 13 | 161 tours, 67 min |
-| Démonteur | 300 | **2,3 %** | 1,1 – 4,7 | 40,7 % | 10 % | 4,5 / 6,2 / 8,4 | 112 tours, 47 min |
+| Casemate | 300 | **1,3 %** | 0,5 – 3,4 | 47,7 % | 12,7 % | 2,9 / 5,9 / 9,8 | 84 tours, 35 min |
+| Billard | 300 | **2,7 %** | 1,4 – 5,2 | 24,3 % | 4,7 % | 3,4 / 4,6 / 6,9 | 68 tours, 28 min |
+| Rempart | 300 | **1,3 %** | 0,5 – 3,4 | 18,3 % | 3 % | 5,2 / 8,2 / 12,3 | 157 tours, 65 min |
+| Démonteur | 300 | **2,3 %** | 1,1 – 4,7 | 32,3 % | 6,3 % | 4,4 / 5,6 / 7,9 | 91 tours, 38 min |
 
 ### Solo, difficulté 0, compte neuf (contenu à débloquer absent)
 
 | Case | Parties | Victoires | IC 95 % | Boss I | Boss II | Tours : combat / élite / boss | Partie gagnée |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Casemate | 300 | **41 %** | 35,6 – 46,6 | 92,3 % | 78,3 % | 3,7 / 8,1 / 12,8 | 107 tours, 45 min |
-| Billard | 300 | **36 %** | 30,8 – 41,6 | 80,3 % | 45,3 % | 3,6 / 5,3 / 7,9 | 80 tours, 33 min |
-| Rempart | 300 | **28,3 %** | 23,5 – 33,7 | 72 % | 45,3 % | 5,9 / 9,7 / 13,1 | 149 tours, 62 min |
-| Démonteur | 300 | **35,3 %** | 30,1 – 40,9 | 84,3 % | 60,3 % | 4,7 / 6,6 / 8,7 | 102 tours, 42 min |
+| Casemate | 300 | **40,3 %** | 34,9 – 46 | 92 % | 80 % | 3,7 / 8,2 / 12,8 | 108 tours, 45 min |
+| Billard | 300 | **35,3 %** | 30,1 – 40,9 | 79,7 % | 44 % | 3,6 / 5,3 / 8 | 80 tours, 34 min |
+| Rempart | 300 | **27,3 %** | 22,6 – 32,6 | 71,3 % | 42,7 % | 5,9 / 9,7 / 13,1 | 148 tours, 62 min |
+| Démonteur | 300 | **31,3 %** | 26,3 – 36,8 | 83 % | 58,7 % | 4,7 / 6,7 / 8,8 | 102 tours, 43 min |
 
 ### Coop, difficulté 0
 
 | Case | Parties | Victoires | IC 95 % | Boss I | Boss II | Tours : combat / élite / boss | Partie gagnée |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 joueurs (6 duos) | 300 | **33,3 %** | 28,2 – 38,8 | 82,7 % | 52 % | 4,6 / 7,6 / 10,6 | 112 tours, 47 min |
-| 3 joueurs (4 trios) | 300 | **33 %** | 27,9 – 38,5 | 83,7 % | 54 % | 4,5 / 7,1 / 9,7 | 109 tours, 46 min |
-| 4 joueurs | 300 | **32 %** | 27 – 37,5 | 72,3 % | 46,7 % | 4,7 / 7,6 / 9,6 | 109 tours, 45 min |
+| 2 joueurs (6 duos) | 300 | **32,7 %** | 27,6 – 38,2 | 82,7 % | 52,7 % | 4,6 / 7,6 / 10,7 | 115 tours, 48 min |
+| 3 joueurs (4 trios) | 300 | **31 %** | 26 – 36,4 | 83,7 % | 51,7 % | 4,5 / 7,3 / 9,7 | 110 tours, 46 min |
+| 4 joueurs | 300 | **31 %** | 26 – 36,4 | 72,7 % | 45 % | 4,7 / 7,7 / 9,7 | 109 tours, 45 min |
 
 ### Rencontres les plus meurtrières (solo, difficulté 0)
 
-| Acte 1 (225 morts) | Genre | Combats | PV perdus | Tours | Part des morts |
+| Acte 1 (220 morts) | Genre | Combats | PV perdus | Tours | Part des morts |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| herisson | élite | 425 | 30,8 % | 8,5 | 19,1 % |
-| chantier | élite | 381 | 22,4 % | 7 | 16 % |
-| presse | boss | 515 | 12,8 % | 9,9 | 15,6 % |
-| etau | boss | 520 | 17,5 % | 8,5 | 11,1 % |
-| compresseur | élite | 385 | 27,8 % | 5,5 | 7,6 % |
-| chaud-devant | combat | 109 | 23,2 % | 4 | 6,2 % |
+| herisson | élite | 427 | 30,6 % | 8,5 | 19,5 % |
+| chantier | élite | 381 | 22,8 % | 7,1 | 17,3 % |
+| presse | boss | 511 | 12,8 % | 9,9 | 14,1 % |
+| etau | boss | 522 | 17,2 % | 8,5 | 10 % |
+| compresseur | élite | 379 | 27,9 % | 5,5 | 8,2 % |
+| chaud-devant | combat | 109 | 23,2 % | 4 | 6,4 % |
 
-| Acte 2 (341 morts) | Genre | Combats | PV perdus | Tours | Part des morts |
+| Acte 2 (348 morts) | Genre | Combats | PV perdus | Tours | Part des morts |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| coucou | boss | 398 | 24,4 % | 10,6 | 17,6 % |
-| grand-circuit | boss | 356 | 23,4 % | 11,6 | 17,6 % |
-| bal-des-mites | élite | 360 | 30,4 % | 7,9 | 15,8 % |
-| parade | début | 606 | 19,6 % | 4,1 | 5,6 % |
-| gigogne | élite | 331 | 16 % | 9 | 5 % |
-| sapin-range | combat | 86 | 26,5 % | 4,9 | 4,4 % |
+| grand-circuit | boss | 355 | 22,8 % | 11,8 | 16,4 % |
+| bal-des-mites | élite | 357 | 30,3 % | 7,9 | 15,8 % |
+| coucou | boss | 388 | 24,4 % | 10,6 | 15,5 % |
+| parade | début | 616 | 20,3 % | 4,1 | 5,2 % |
+| paravent | combat | 99 | 28,7 % | 5,7 | 4,9 % |
+| gigogne | élite | 331 | 15,3 % | 9 | 4,3 % |
 
-| Acte 3 (251 morts) | Genre | Combats | PV perdus | Tours | Part des morts |
+| Acte 3 (237 morts) | Genre | Combats | PV perdus | Tours | Part des morts |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| menage-de-printemps | début | 366 | 28,7 % | 5 | 16,3 % |
-| collectionneur | boss | 216 | 23,3 % | 14,6 | 14,7 % |
-| piece-unique | élite | 194 | 24,3 % | 8 | 9,2 % |
-| chef-d-oeuvre | boss | 223 | 25,9 % | 11,6 | 7,6 % |
-| vitre-et-laiton | début | 357 | 18,5 % | 4,1 | 6,8 % |
-| poussiere-de-marbre | combat | 53 | 30,3 % | 6 | 6 % |
+| menage-de-printemps | début | 365 | 28,4 % | 5 | 15,6 % |
+| collectionneur | boss | 215 | 24,2 % | 14,3 | 13,9 % |
+| piece-unique | élite | 202 | 22,1 % | 7,9 | 8,9 % |
+| poussiere-de-marbre | combat | 61 | 32 % | 6,5 | 7,6 % |
+| chef-d-oeuvre | boss | 230 | 28,1 % | 11,6 | 7,2 % |
+| vitre-et-laiton | début | 362 | 18,3 % | 4,4 | 7,2 % |
 
 ### Cartes : extrêmes (solo, difficulté 0, prises au moins 25 fois)
 
 | Nom | Proposé | Pris | Écart (points) |
 | --- | ---: | ---: | ---: |
-| Cloche de verre | 236 | 26,7 % | +18,7 ± 11,7 |
-| Plaque sur grappe | 297 | 16,2 % | +15,6 ± 12,9 |
-| Bille fétiche | 217 | 18 % | +15,4 ± 15 |
-| Tir de riposte | 355 | 16,9 % | +13,9 ± 11,7 |
-| Cadence folle | 289 | 42,2 % | +12,9 ± 8,1 |
-| Tout dans le même | 289 | 67,5 % | +12,2 ± 6,9 |
-| Grêle de plombs | 212 | 49,5 % | +10,5 ± 8,9 |
-| Éparpiller | 330 | 47 % | +10,2 ± 7,4 |
+| Bille fétiche | 211 | 18 % | +20,5 ± 15,1 |
+| Cloche de verre | 232 | 23,7 % | +14,9 ± 12,6 |
+| Cadence folle | 291 | 41,6 % | +11,4 ± 8,2 |
+| Tout dans le même | 289 | 66,4 % | +11,3 ± 6,9 |
+| Tir de riposte | 355 | 17,5 % | +11 ± 11,5 |
+| Travail de tôlier | 281 | 12,1 % | +10,2 ± 15,7 |
+| Grêle de plombs | 210 | 49,5 % | +10 ± 8,9 |
+| Éparpiller | 328 | 47,6 % | +9,9 ± 7,3 |
 | … |  |  |  |
-| Tube en laiton tourné | 290 | 50 % | -9,4 ± 8 |
-| Ricochet d’école | 315 | 12,4 % | -11 ± 14,5 |
-| Colle à prise lente | 309 | 30,4 % | -11,2 ± 9,6 |
-| Obus à l’émeri | 252 | 11,1 % | -12,6 ± 18 |
-| Pose étudiée | 330 | 61,5 % | -12,9 ± 6,5 |
-| Poudre aux yeux | 311 | 8,7 % | -15,3 ± 17,6 |
-| Tapis roulant | 286 | 11,5 % | -16,2 ± 15,7 |
-| Table truquée | 229 | 25,3 % | -20,4 ± 12,6 |
+| Obus effilé | 367 | 8,4 % | -8,1 ± 17 |
+| Pose étudiée | 329 | 61,4 % | -9,2 ± 6,6 |
+| Série en cours | 306 | 20,6 % | -9,3 ± 11,9 |
+| Obus à l’émeri | 254 | 11 % | -10,6 ± 18,1 |
+| Ricochet d’école | 316 | 12,3 % | -12,3 ± 14,7 |
+| Tapis roulant | 295 | 11,2 % | -12,8 ± 16 |
+| Poudre aux yeux | 312 | 9 % | -17,7 ± 17,5 |
+| Table truquée | 228 | 24,6 % | -27,9 ± 12,9 |
 
 ### Artefacts de boss (choisis parmi 3)
 
 | Nom | Proposé | Pris | Écart (points) |
 | --- | ---: | ---: | ---: |
-| Canon fendu | 501 | 24,6 % | +20,1 ± 8,5 |
-| Dossier de concours | 471 | 57,3 % | +9,6 ± 5,8 |
-| Colle instantanée | 446 | 33 % | +8,3 ± 7,8 |
-| Moteur gonflé | 497 | 14,3 % | +3,1 ± 11,3 |
-| Colle périmée | 467 | 58,9 % | 0 ± 5,8 |
-| Carnet de commandes | 527 | 51,4 % | -2,4 ± 5,8 |
-| Réchaud à alcool | 477 | 25,6 % | -6,9 ± 8,7 |
-| Carapace de plomb | 506 | 61,1 % | -11,8 ± 5,4 |
+| Canon fendu | 498 | 25,1 % | +16,3 ± 8,5 |
+| Colle instantanée | 453 | 33,6 % | +10,5 ± 7,6 |
+| Dossier de concours | 472 | 56,1 % | +7,5 ± 5,9 |
+| Moteur gonflé | 502 | 13,9 % | +5 ± 11,4 |
+| Colle périmée | 468 | 58,1 % | +2,6 ± 5,8 |
+| Carnet de commandes | 539 | 51,8 % | -4,4 ± 5,7 |
+| Réchaud à alcool | 472 | 25 % | -7,4 ± 8,8 |
+| Carapace de plomb | 502 | 61,9 % | -9,7 ± 5,4 |
 
 ### Autres artefacts : extrêmes (possédés au moins 25 fois)
 
 | Nom | Possédé | Écart (points) |
 | --- | ---: | ---: |
-| Pétards de fête | 152 | +6,1 ± 5,5 |
-| Cale à poncer | 143 | +5,2 ± 5,7 |
-| Fer à souder | 97 | +4,7 ± 7,3 |
-| Jupes à charnières | 37 | +4,7 ± 9,1 |
-| Huile de rodage | 42 | +4,3 ± 11,6 |
-| Aimant de poche | 130 | +4,3 ± 6,1 |
-| Fiole graduée | 119 | +4 ± 5,9 |
-| Chiffon d’atelier | 127 | +3,1 ± 5,8 |
+| Jupes à charnières | 39 | +8,5 ± 9,3 |
+| Aimant de poche | 135 | +7 ± 6,1 |
+| Pétards de fête | 156 | +6 ± 5,5 |
+| Huile de rodage | 44 | +5,9 ± 11 |
+| Compas à pointes | 143 | +5,3 ± 5,5 |
+| Fer à souder | 98 | +5,3 ± 7,1 |
+| Bac à pièces | 38 | +5,3 ± 9,9 |
+| Tapis de découpe | 115 | +3,7 ± 6,2 |
 | … |  |  |
-| Compresseur muet | 32 | -4 ± 11,6 |
-| Figurine du chef | 273 | -4,5 ± 3,7 |
-| Lampe d’établi | 230 | -4,7 ± 4,4 |
-| Pointe diamant | 118 | -5,6 ± 6,2 |
-| Tampon amortisseur | 157 | -6,6 ± 4,7 |
-| Bain décapant | 37 | -7,1 ± 11,5 |
-| Décalque rare | 86 | -7,3 ± 6,1 |
-| Carnet balistique | 72 | -8,8 ± 6,8 |
+| Carnet balistique | 74 | -4,1 ± 6,9 |
+| Électroaimant | 132 | -4,3 ± 5,9 |
+| Tampon amortisseur | 152 | -4,5 ± 5,1 |
+| Boîte de vis | 163 | -4,6 ± 5,1 |
+| Pointe diamant | 118 | -5,4 ± 6,2 |
+| Décalque rare | 86 | -5,8 ± 6,2 |
+| Lot en vrac | 72 | -6,9 ± 8,4 |
+| Table de tir | 26 | -8,9 ± 16,1 |
 
 Écart : victoires des parties où l'objet a été pris, moins celles attendues au même étage (cartes) ou avec autant d'artefacts. Seuls les écarts plus grands que leur marge disent quelque chose,
 et sur une centaine de lignes, quelques-uns le font par hasard.
@@ -235,10 +236,10 @@ Les mêmes graines rendent les mêmes parties. Après un changement de chiffres,
 
 ### Ce qui n'est pas encore au but
 - **Casemate, boss I** : battu dans 91 % des parties (cible 65 à 85). Le tank démarre fort et peine à l'acte III ; ses victoires finales sont dans la cible.
-- **Difficulté 5** : 22,7 % en moyenne au lieu de 20 au plus. Les +10 % de dégâts des niveaux 2 à 4 sont arrondis en dessous à chaque obus : un obus de 9 reste à 9. Passer à +15 % suffirait sans
-  doute, mais le nombre est aussi écrit dans l'interface (`diff.2` à `diff.4`).
+- **Difficulté 10** : 1,3 % pour la Casemate et le Rempart, sous les 2 % visés, depuis que les paliers 2 à 4 sont passés de +10 à +15 % de dégâts pour ramener la difficulté 5 dans sa cible.
+  C'est le sommet, et un bon joueur fera mieux que le bot : à revoir avec de vraies parties.
 - **Durée** : le Billard gagne en 32 minutes, Casemate et Démonteur en 40 à 44, hors carte, butin et boutique. Allonger leurs combats rendrait le Rempart trop long.
 - **Élites du Rempart** : 9,7 tours en moyenne au lieu de 8 au plus.
-- **Déblocages** : un compte neuf gagne un peu plus souvent (35 % en moyenne) qu'un compte complet (32 %), surtout avec la Casemate et le Démonteur. Un paquet de cartes plus petit fait revenir
+- **Déblocages** : un compte neuf gagne à peu près autant (33,6 % en moyenne) qu'un compte complet (32,9 %), et davantage avec la Casemate (40 contre 35 %). Un paquet de cartes plus petit fait revenir
   les meilleures plus souvent.
 - **Canon fendu** reste l'artefact de boss le plus rentable (+20 ± 8,5 points), mais le bot ne le prend qu'une fois sur quatre, quand il lui va. À surveiller avec de vrais joueurs.
