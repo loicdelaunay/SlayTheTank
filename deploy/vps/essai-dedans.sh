@@ -36,6 +36,8 @@ server {
 END
 check 'recette nginx valide' nginx -t
 systemctl reload-or-restart nginx
+# Le rechargement rend la main avant que la nouvelle configuration serve : on attend le site lui-même, puis on contrôle.
+for _ in {1..40}; do [[ $(web https://exemple.test/) == 'le site' ]] && break; sleep 0.25; done
 check 'page d’attente quand le jeu est absent' code 503 "$site/"
 
 echo '--- Installation'
