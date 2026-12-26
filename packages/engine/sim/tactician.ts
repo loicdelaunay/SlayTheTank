@@ -246,9 +246,7 @@ function kitOf(mind: Mind, s: RunState, c: CombatState, seat: CombatPlayer, p: P
 }
 
 /** Valeur, en PV, de l'état `s` si tout le monde finissait son tour maintenant. */
-export const STATS = { nodes: 0, worth: 0, acts: 0 };
 function worth(s0: RunState, mind: Mind, detail?: { forecast?: ReturnType<typeof forecast> }): number {
-  STATS.worth++;
   let s = s0;
   let c = combatOf(s);
   let seat = seatOf(c, mind.me)!;
@@ -373,7 +371,6 @@ function potionPrice(s: RunState, p: PlayerRun, id: string): number {
 
 /** Joue une action sur une copie ; un choix ouvert est réglé comme le bot le réglerait. Vrai si le hasard a servi. */
 function act(s: RunState, me: string, action: Action): boolean {
-  STATS.acts++;
   const { shot, misc, ai, shuffle } = s.rng;
   const seat = seatOf(s.combat!, me)!;
   const drawn = seat.draw.length;
@@ -463,7 +460,6 @@ export function planTurn(real: RunState, me: string, o: TacticianOptions = DEFAU
         const tidy = node.tidy && opt.family >= node.family;
         const known = found.get(key);
         if (known && (known.tidy || !tidy)) continue;
-        STATS.nodes++;
         const salt = mix(salt0, depth + 1);
         let copies: RunState[];
         let random = false;

@@ -31,8 +31,8 @@ const cards: CardDef[] = [
     name: { fr: 'Coup de pince', en: 'Plier Pinch' },
     flavor: { fr: 'On tire d’abord. Ensuite on tire.', en: 'First you pull. Then you pull the trigger.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'tear', n: 2, to: 'target' }, { op: 'shot', dmg: 7, pen: 5 }],
-    up: { effects: [{ op: 'tear', n: 3, to: 'target' }, { op: 'shot', dmg: 10, pen: 5 }] },
+    effects: [{ op: 'tear', n: 2, to: 'target' }, { op: 'shot', dmg: 8, pen: 5 }],
+    up: { effects: [{ op: 'tear', n: 3, to: 'target' }, { op: 'shot', dmg: 11, pen: 5 }] },
     art: 'Red-handled pliers ripping a riveted armor plate off the front of a plastic tank model, stretched glue strings and broken rivets flying',
   },
   {
@@ -42,12 +42,12 @@ const cards: CardDef[] = [
     cost: 1, target: 'none',
     effects: [
       { op: 'plating', n: 6, to: 'self' },
-      { op: 'spendParts', n: 2, then: [{ op: 'plating', n: 4, to: 'self' }, { op: 'draw', n: 1 }] },
+      { op: 'spendParts', n: 1, then: [{ op: 'plating', n: 4, to: 'self' }, { op: 'draw', n: 1 }] },
     ],
     up: {
       effects: [
         { op: 'plating', n: 8, to: 'self' },
-        { op: 'spendParts', n: 2, then: [{ op: 'plating', n: 6, to: 'self' }, { op: 'draw', n: 1 }] },
+        { op: 'spendParts', n: 1, then: [{ op: 'plating', n: 6, to: 'self' }, { op: 'draw', n: 1 }] },
       ],
     },
     art: 'A tank turret held together by a patchwork of odd plastic scraps, brass wire stitches and one bent paperclip, a glue tube resting beside it',
@@ -58,8 +58,8 @@ const cards: CardDef[] = [
     id: 'demonteur-obus-devisseur', pool: 'demonteur', rarity: 'common', type: 'shot',
     name: { fr: 'Obus dévisseur', en: 'Unscrewing Shell' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 11, pen: 5, mods: { tearOnRicochet: 1 } }],
-    up: { effects: [{ op: 'shot', dmg: 13, pen: 5, mods: { tearOnRicochet: 2 } }] },
+    effects: [{ op: 'shot', dmg: 12, pen: 5, mods: { tearOnRicochet: 1 } }],
+    up: { effects: [{ op: 'shot', dmg: 14, pen: 5, mods: { tearOnRicochet: 2 } }] },
     art: 'A brass shell whose tip is a spiral drill thread, spinning against a grey armor plate and pulling three tiny screws out of it',
   },
   {
@@ -84,7 +84,7 @@ const cards: CardDef[] = [
     name: { fr: 'Boulon de fronde', en: 'Slingshot Bolt' },
     cost: 0, target: 'enemy',
     effects: [
-      { op: 'shot', dmg: 4, pen: 5 },
+      { op: 'shot', dmg: 5, pen: 5 },
       { op: 'spendParts', n: 1, then: [{ op: 'shot', dmg: 6, pen: 6 }] },
     ],
     up: {
@@ -167,8 +167,8 @@ const cards: CardDef[] = [
     id: 'demonteur-pansement-de-ruban', pool: 'demonteur', rarity: 'common', type: 'maneuver',
     name: { fr: 'Pansement de ruban', en: 'Tape Bandage' },
     cost: 1, target: 'none', exhaust: true,
-    effects: [{ op: 'plating', n: 5, to: 'self' }, { op: 'status', id: 'reparation', n: 3, to: 'self' }],
-    up: { effects: [{ op: 'plating', n: 7, to: 'self' }, { op: 'status', id: 'reparation', n: 4, to: 'self' }] },
+    effects: [{ op: 'plating', n: 8, to: 'self' }, { op: 'status', id: 'reparation', n: 1, to: 'self' }],
+    up: { effects: [{ op: 'plating', n: 10, to: 'self' }, { op: 'status', id: 'reparation', n: 2, to: 'self' }] },
     art: 'A cracked tank gun barrel wrapped like a sprained wrist in crisp white adhesive tape, a tiny safety pin closing the bandage',
   },
   {
@@ -246,8 +246,8 @@ const cards: CardDef[] = [
     id: 'demonteur-tapis-roulant', pool: 'demonteur', rarity: 'uncommon', type: 'system',
     name: { fr: 'Tapis roulant', en: 'Conveyor Belt' },
     cost: 1, target: 'none',
-    effects: [{ op: 'power', hook: { on: 'turnStart', do: [{ op: 'parts', n: 2 }] } }],
-    up: { effects: [{ op: 'power', hook: { on: 'turnStart', do: [{ op: 'parts', n: 3 }] } }] },
+    effects: [{ op: 'power', hook: { on: 'turnStart', do: [{ op: 'parts', n: 3 }] } }],
+    up: { effects: [{ op: 'power', hook: { on: 'turnStart', do: [{ op: 'parts', n: 4 }] } }] },
     art: 'A conveyor belt made from a spare rubber tank track running on cotton spools, carrying a neat row of small plastic cogs and wheels',
   },
   {
@@ -255,8 +255,8 @@ const cards: CardDef[] = [
     name: { fr: 'Aimant de récup', en: 'Salvage Magnet' },
     flavor: { fr: 'N’attire pas le plastique. Personne ne lui a dit.', en: 'Does not attract plastic. Nobody told it.' },
     cost: 1, target: 'none',
-    effects: [{ op: 'power', hook: { on: 'tear', do: [{ op: 'plating', n: { per: 2, of: 'x' }, to: 'self' }] } }],
-    up: { effects: [{ op: 'power', hook: { on: 'tear', do: [{ op: 'plating', n: { per: 3, of: 'x' }, to: 'self' }] } }] },
+    effects: [{ op: 'power', hook: { on: 'tear', do: [{ op: 'plating', n: { per: 3, of: 'x' }, to: 'self' }] } }],
+    up: { effects: [{ op: 'power', hook: { on: 'tear', do: [{ op: 'plating', n: { per: 4, of: 'x' }, to: 'self' }] } }] },
     art: 'A big red horseshoe magnet hanging from a model crane, armor plates and screws leaping off the ground and sticking to it in clumps',
   },
   {
@@ -265,12 +265,12 @@ const cards: CardDef[] = [
     cost: 1, target: 'none',
     effects: [
       { op: 'status', id: 'calibrage', n: 1, to: 'self' },
-      { op: 'spendParts', n: 3, then: [{ op: 'status', id: 'puissance', n: 2, to: 'self' }] },
+      { op: 'spendParts', n: 2, then: [{ op: 'status', id: 'puissance', n: 2, to: 'self' }] },
     ],
     up: {
       effects: [
         { op: 'status', id: 'calibrage', n: 2, to: 'self' },
-        { op: 'spendParts', n: 3, then: [{ op: 'status', id: 'puissance', n: 3, to: 'self' }] },
+        { op: 'spendParts', n: 2, then: [{ op: 'status', id: 'puissance', n: 3, to: 'self' }] },
       ],
     },
     art: 'A tank gun barrel mounted on a small wooden test stand with brass calipers, a spring gauge and a magnifying glass aimed along its length',
@@ -305,16 +305,16 @@ const cards: CardDef[] = [
     name: { fr: 'Canon à boulons', en: 'Bolt Cannon' },
     flavor: { fr: 'Calibre : tout ce qui rentre.', en: 'Caliber: whatever fits.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'spendAllParts', then: [{ op: 'shot', dmg: { base: 6, per: 3, of: 'x' }, pen: 6 }] }],
-    up: { effects: [{ op: 'spendAllParts', then: [{ op: 'shot', dmg: { base: 8, per: 4, of: 'x' }, pen: 7 }] }] },
+    effects: [{ op: 'spendAllParts', then: [{ op: 'shot', dmg: { base: 8, per: 3, of: 'x' }, pen: 6 }] }],
+    up: { effects: [{ op: 'spendAllParts', then: [{ op: 'shot', dmg: { base: 10, per: 4, of: 'x' }, pen: 7 }] }] },
     art: 'A wide funnel-shaped cannon on a tank model blasting out a dense cone of nuts, bolts, gears and washers, seen from the front quarter',
   },
   {
     id: 'demonteur-trophee-demonte', pool: 'demonteur', rarity: 'uncommon', type: 'shot',
     name: { fr: 'Trophée démonté', en: 'Dismantled Trophy' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: { base: 8, per: 1, of: 'tornThisCombat', max: 22 }, pen: 6 }],
-    up: { effects: [{ op: 'shot', dmg: { base: 11, per: 1, of: 'tornThisCombat', max: 30 }, pen: 7 }] },
+    effects: [{ op: 'shot', dmg: { base: 9, per: 1, of: 'tornThisCombat', max: 22 }, pen: 6 }],
+    up: { effects: [{ op: 'shot', dmg: { base: 12, per: 1, of: 'tornThisCombat', max: 30 }, pen: 7 }] },
     art: 'A tank turret mounted on a varnished wooden wall plaque like a hunting trophy, surrounded by a garland of torn-off armor plates on string',
   },
   {
@@ -366,8 +366,8 @@ const cards: CardDef[] = [
     id: 'demonteur-reflexe-d-atelier', pool: 'demonteur', rarity: 'rare', type: 'system',
     name: { fr: 'Réflexe d’atelier', en: 'Workshop Reflex' },
     cost: 2, target: 'none',
-    effects: [{ op: 'power', hook: { on: 'tear', do: [{ op: 'damage', n: { per: 3, of: 'x' }, to: 'randomFoe' }] } }],
-    up: { effects: [{ op: 'power', hook: { on: 'tear', do: [{ op: 'damage', n: { per: 4, of: 'x' }, to: 'randomFoe' }] } }] },
+    effects: [{ op: 'power', hook: { on: 'tear', do: [{ op: 'damage', n: { per: 4, of: 'x' }, to: 'randomFoe' }] } }],
+    up: { effects: [{ op: 'power', hook: { on: 'tear', do: [{ op: 'damage', n: { per: 5, of: 'x' }, to: 'randomFoe' }] } }] },
     art: 'A torn armor plate ricocheting off a spring-loaded wrench and flying straight into the side of another small tank, motion arcs drawn by sparks',
   },
   {
@@ -377,12 +377,12 @@ const cards: CardDef[] = [
     cost: 1, target: 'none',
     effects: [{
       op: 'power',
-      hook: { on: 'turnStart', do: [{ op: 'spendParts', n: 3, then: [{ op: 'energy', n: 1 }, { op: 'draw', n: 1 }] }] },
+      hook: { on: 'turnStart', do: [{ op: 'spendParts', n: 2, then: [{ op: 'energy', n: 1 }, { op: 'draw', n: 1 }] }] },
     }],
     up: {
       effects: [{
         op: 'power',
-        hook: { on: 'turnStart', do: [{ op: 'spendParts', n: 2, then: [{ op: 'energy', n: 1 }, { op: 'draw', n: 1 }] }] },
+        hook: { on: 'turnStart', do: [{ op: 'spendParts', n: 1, then: [{ op: 'energy', n: 1 }, { op: 'draw', n: 1 }] }] },
       }],
     },
     art: 'A small ramshackle engine built from a tin can, brass tubes and a rubber band belt, shaking on a tank deck and puffing blue smoke rings',
@@ -391,8 +391,8 @@ const cards: CardDef[] = [
     id: 'demonteur-etincelle-contagieuse', pool: 'demonteur', rarity: 'rare', type: 'system',
     name: { fr: 'Étincelle contagieuse', en: 'Contagious Spark' },
     cost: 1, target: 'none',
-    effects: [{ op: 'power', hook: { on: 'pierce', perTurn: 4, do: [{ op: 'status', id: 'incendie', n: 1, to: 'target' }] } }],
-    up: { effects: [{ op: 'power', hook: { on: 'pierce', perTurn: 8, do: [{ op: 'status', id: 'incendie', n: 1, to: 'target' }] } }] },
+    effects: [{ op: 'power', hook: { on: 'pierce', perTurn: 4, do: [{ op: 'status', id: 'incendie', n: 2, to: 'target' }] } }],
+    up: { effects: [{ op: 'power', hook: { on: 'pierce', perTurn: 8, do: [{ op: 'status', id: 'incendie', n: 2, to: 'target' }] } }] },
     art: 'One bright orange spark leaping along a chain of small plastic tank models, each touched tank already smoldering with a tiny cotton flame',
   },
   {

@@ -89,17 +89,17 @@ S'il ricoche, Forteresse passe à 8 et l'obus frappe le Flanc 1 du Moustique à 
   Au DÉBUT du tour de leur camp, après avoir servi : `fumigene` et `blocage`. 1 Fumigène protège donc un tour adverse complet, 1 Arc-boutement
   garde le Renfort une fois ; le nombre affiché est celui des tours encore couverts.
 - `incendie` : ce qu'il détruit revient à la dernière unité qui l'a posé (statistiques, « quand tu détruis un ennemi »).
-- **Surrégime** : à partir du tour 30, au début de chaque tour des joueurs, tous les ennemis gagnent 2 `puissance` et 2 `calibrage`
+- **Surrégime** : à partir du tour 12, au début de chaque tour des joueurs, tous les ennemis gagnent 2 `puissance` et 2 `calibrage`
   (événement `overdrive`, mot-clé dans l'aide). Aucun combat ne peut durer indéfiniment.
 - `vernis` X : annule les X prochaines altérations négatives reçues.
 - Limite de sécurité : 100 cartes jouées par joueur et par tour ; 50 déclenchements imbriqués. Une carte gratuite ne doit pas pouvoir y mener seule :
   elle s'épuise si elle se remplace, ou son effet répétable est limité par tour.
 
 ### 3.3 Coop
-- PV ennemis × [1 ; 1,9 ; 2,75 ; 3,5] selon le nombre de joueurs (arrondi). Blindage inchangé.
-- Joueurs visés par attaque : [1 ; 1 ; 2 ; 3] joueurs différents en vie, tirés en privilégiant ceux que les autres ennemis ne visent pas.
-  Dégâts ennemis × [1 ; 1,25 ; 1,15 ; 1,1]. Une altération « target » touche les mêmes joueurs ; `foes` les touche tous.
-  Constantes regroupées dans `balance.ts`, réglées par simulation.
+- PV ennemis × [1 ; 2,05 ; 3,15 ; 4,4] selon le nombre de joueurs (arrondi). Blindage inchangé.
+- Joueurs visés par attaque : [1 ; 2 ; 2 ; 3] joueurs différents en vie, tirés en privilégiant ceux que les autres ennemis ne visent pas.
+  Dégâts ennemis × [1 ; 1,1 ; 1,5 ; 1,45]. Une altération « target » touche les mêmes joueurs ; `foes` les touche tous.
+  Constantes regroupées dans `balance.ts`, réglées par simulation (`docs/EQUILIBRAGE.md`).
 - Si une cible annoncée est hors combat, l'ennemi vise un autre joueur en vie.
 - Si un joueur quitte le combat, les PV (actuels et max) des ennemis en vie sont multipliés par le rapport des deux coefficients, arrondis, minimum 1.
 - Tour d'un absent passé après vote, hors combat : butin sans choix ramassé ; dans un événement, la première option ouverte sans contrepartie
@@ -108,10 +108,10 @@ S'il ricoche, Forteresse passe à 8 et l'obus frappe le Flanc 1 du Moustique à 
 ### 3.4 Les quatre tanks
 | Tank | PV | Blindage | Règle propre |
 |---|---|---|---|
-| **Casemate** (chasseur de chars) | 72 | 6 | **Traversée** : si la chance de percer est de 100 % et que l'obus perce, il continue et frappe l'Avant de l'ennemi suivant (à droite, sinon rien), à pleins dégâts, avec son propre jet. **Affût** : chaque énergie non dépensée en fin de tour donne 2 `visee` |
-| **Billard** (char léger) | 66 | 4 | **Carambolage** : ses obus gardent 100 % de leurs dégâts en rebondissant, gagnent +2 dégâts par rebond et rebondissent jusqu'à 3 fois. Sans voisin, l'obus revient sur le Flanc de la même cible |
-| **Rempart** (char lourd) | 84 | 8 | **Renvoi** : un obus ennemi qui ricoche sur lui repart vers son tireur avec 50 % de ses dégâts, sur le Flanc, avec un jet (PEN de l'obus). **Postures** : une fois par tour gratuitement, `face` (+3 à l'Avant, Flanc à 0) ou `mobile` (+1 carte piochée au début du tour). Commence `mobile` |
-| **Démonteur** (char du génie) | 74 | 6 | **Récupération** : chaque point de blindage arraché à un ennemi, par lui ou un allié, lui donne 1 Pièce. Les Pièces se gardent pendant le combat et se dépensent avec ses cartes |
+| **Casemate** (chasseur de chars) | 70 | 6 | **Traversée** : si la chance de percer est de 100 % et que l'obus perce, il continue et frappe l'Avant de l'ennemi suivant (à droite, sinon rien), à pleins dégâts, avec son propre jet. **Affût** : chaque énergie non dépensée en fin de tour donne 2 `visee` |
+| **Billard** (char léger) | 70 | 5 | **Carambolage** : ses obus gardent 100 % de leurs dégâts en rebondissant, gagnent +2 dégâts par rebond et rebondissent jusqu'à 3 fois. Sans voisin, l'obus revient sur le Flanc de la même cible |
+| **Rempart** (char lourd) | 80 | 6 (9 de face) | **Renvoi** : un obus ennemi qui ricoche sur lui repart vers son tireur avec 50 % de ses dégâts, sur le Flanc, avec un jet (PEN de l'obus). **Postures** : une fois par tour gratuitement, `face` (+3 à l'Avant, Flanc à 0) ou `mobile` (+1 carte piochée au début du tour). Commence `mobile`. Lourd : pioche 4 cartes par tour au lieu de 5 |
+| **Démonteur** (char du génie) | 78 | 6 | **Récupération** : chaque point de blindage arraché à un ennemi, par lui ou un allié, lui donne 1 Pièce. Les Pièces se gardent pendant le combat et se dépensent avec ses cartes |
 
 Ces règles sont codées dans le moteur (`tanks.ts` + `combat.ts`) ; `TankDef.mods`/`hooks` portent ce qui peut l'être en données.
 
@@ -153,8 +153,10 @@ Ces règles sont codées dans le moteur (`tanks.ts` + `combat.ts`) ; `TankDef.mo
 Règles d'écriture : FR d'abord, EN soigné (pas de traduction littérale) ; ton sec, malicieux, modélisme (colle, peinture, décalcomanies, pinces, notice). Aucun nom, marque, char ou conflit réel ; aucun nom
 ou effet recopié d'un jeu existant. Une carte de départ : 9 dégâts PEN 5 coût 1, ou 5 Renfort coût 1. Ordres de grandeur d'une carte à 1 énergie : commune 10–12 dégâts PEN 5–6, ou 7–8 Renfort ; peu commune +20 % ou un effet ; rare change
 la façon de jouer. Les raretés n'achètent pas que des chiffres : chaque tank a 3 ou 4 axes de deck identifiables qui se croisent.
-Ennemis : dégâts et PEN tels qu'un tank à blindage 6 subit en moyenne 8–10 par tour en début d'acte I, 14–18 en fin d'acte I, 20–28 à l'acte II, 28–40 à l'acte III, avant Renfort. PEN 3–8 acte I, 5–11 acte II, 7–14 acte III. PV normaux
-14–50 / 35–95 / 50–130 (exception voulue : la Forteresse de la maquette de référence, 54–60) ; élites 80–110 / 130–170 / 180–230 ; boss 220–260 / 350–400 / 480–560. Blindage 1–9.
+Ennemis : dégâts et PEN tels qu'un tank passif à blindage 6 subit en moyenne, avant Renfort et sur 6 tours : 10–16 par tour dans les 3 premiers combats de l'acte I,
+12–20 ensuite, 16–30 à l'acte II, 28–48 à l'acte III ; un boss frappe moins fort par tour (6–15 / 11–25 / 15–30) mais bien plus longtemps. PEN 5–9 acte I, 8–10 acte II, 10–14 acte III. PV normaux
+18–50 / 40–115 / 60–165 (exception voulue : la Forteresse de la maquette de référence, 54–60) ; élites 75–100 / 130–175 / 180–220 ; boss 140–180 / 245–270 / 315–370. Blindage 1–9.
+Peu d'actions tirent plus de 2 obus : chaque ricochet use le blindage du joueur pour tout le combat. Cibles et mesures : `docs/EQUILIBRAGE.md`.
 
 ## 6. Architecture
 ```

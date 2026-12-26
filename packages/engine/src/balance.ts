@@ -46,7 +46,7 @@ export const byPlayers = (table: readonly number[], players: number): number =>
   table[Math.min(Math.max(players, 1), table.length) - 1] ?? 1;
 
 /** Surrégime : à partir de ce tour, au début de chaque tour des joueurs, tous les ennemis gagnent ceci (SPEC § 3.2). */
-export const OVERDRIVE = { fromTurn: 13, puissance: 2, calibrage: 2 } as const;
+export const OVERDRIVE = { fromTurn: 12, puissance: 2, calibrage: 2 } as const;
 
 /** Garde-fous contre les boucles de déclencheurs et les valeurs démesurées. */
 export const SAFETY = {

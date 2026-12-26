@@ -101,10 +101,10 @@ describe('ennemis', () => {
 
   it('respecte les fourchettes de PV, de blindage et de PEN', () => {
     const HP = {
-      normal: [[14, 50], [35, 95], [50, 130]], minion: [[14, 50], [35, 95], [50, 130]],
-      elite: [[80, 110], [130, 170], [180, 230]], boss: [[220, 260], [350, 400], [480, 560]],
+      normal: [[18, 50], [40, 115], [60, 165]], minion: [[18, 50], [40, 115], [60, 165]],
+      elite: [[75, 100], [130, 175], [180, 220]], boss: [[140, 180], [245, 270], [315, 370]],
     } as const;
-    const PEN = [[3, 8], [5, 11], [7, 14]] as const;
+    const PEN = [[5, 9], [8, 10], [10, 14]] as const;
     for (const e of enemies) {
       // La Forteresse de la référence visuelle dépasse les 50 PV d'un normal de l'acte I : c'est voulu (SPEC § 5).
       const [lo, hi] = e.id === 'forteresse' ? [54, 60] : HP[e.tier][e.act - 1]!;
@@ -282,15 +282,15 @@ describe('rencontres', () => {
   });
 
   it('inflige les dégâts moyens prévus par acte', () => {
-    // [weak, normal, elite, boss] : bornes de la moyenne sur 6 tours. SPEC : 8-10 puis 14-18, 20-28, 28-40.
+    // [weak, normal, elite, boss] : bornes de la moyenne sur 6 tours (SPEC § 5). Un boss frappe moins fort par tour, mais plus longtemps.
     const BANDS: Record<EncounterDef['kind'], [number, number][]> = {
-      weak: [[7.5, 11.5], [15, 26], [23, 34]],
-      normal: [[9, 18], [20, 30], [28, 41]],
-      elite: [[7, 18], [16, 31], [27, 42]], // sans compter Blindage réactif, réactions ni renforts
-      boss: [[8, 20], [15, 36], [24, 42]],
+      weak: [[10, 16], [16, 26], [28, 37]],
+      normal: [[12, 20], [20, 30], [33, 48]],
+      elite: [[6, 16], [16, 31], [32, 38]], // sans compter Blindage réactif, réactions ni renforts
+      boss: [[6, 15], [11, 25], [15, 30]],
     };
     /** Pire tour moyen acceptable : jamais assez pour détruire d'un coup un tank en bonne santé. */
-    const PEAK = [34, 52, 62];
+    const PEAK = [42, 48, 70];
     for (const e of encounters) {
       const [lo, hi] = BANDS[e.kind][e.act - 1]!;
       const boss = e.kind === 'boss' ? phasesOf(enemy(e.enemies[0]!).ai).length : 1;

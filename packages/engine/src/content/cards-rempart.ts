@@ -145,7 +145,7 @@ const cards: CardDef[] = [
     flavor: { fr: 'Quarante tonnes à l’échelle, cent grammes sur la balance.', en: 'Forty tons to scale, four ounces on the scales.' },
     cost: 1, target: 'none',
     effects: [
-      { op: 'plating', n: 5, to: 'self' },
+      { op: 'plating', n: 6, to: 'self' },
       {
         op: 'if', c: { k: 'stance', is: 'face' },
         then: [{ op: 'stance', is: 'mobile' }, { op: 'draw', n: 2 }],
@@ -154,7 +154,7 @@ const cards: CardDef[] = [
     ],
     up: {
       effects: [
-        { op: 'plating', n: 7, to: 'self' },
+        { op: 'plating', n: 8, to: 'self' },
         {
           op: 'if', c: { k: 'stance', is: 'face' },
           then: [{ op: 'stance', is: 'mobile' }, { op: 'draw', n: 2 }],
@@ -177,16 +177,16 @@ const cards: CardDef[] = [
     name: { fr: 'Mastic époxy', en: 'Epoxy Putty' },
     flavor: { fr: 'Prise en cinq minutes. Regrets en vingt-quatre heures.', en: 'Sets in five minutes. Regrets in twenty-four hours.' },
     cost: 1, target: 'none', exhaust: true,
-    effects: [{ op: 'armor', n: 1, to: 'self', dur: 'combat' }, { op: 'plating', n: 4, to: 'self' }],
-    up: { effects: [{ op: 'armor', n: 2, to: 'self', dur: 'combat' }, { op: 'plating', n: 4, to: 'self' }] },
+    effects: [{ op: 'armor', n: 1, to: 'self', dur: 'combat' }, { op: 'plating', n: 3, to: 'self' }],
+    up: { effects: [{ op: 'armor', n: 2, to: 'self', dur: 'combat' }, { op: 'plating', n: 3, to: 'self' }] },
     art: 'A blue and yellow roll of two-part modeling putty, half kneaded into a green lump, with a metal spatula smoothing a patch over a dented plastic hull',
   },
   {
     id: 'rempart-jupes-laterales', pool: 'rempart', rarity: 'common', type: 'maneuver',
     name: { fr: 'Jupes latérales', en: 'Side Skirts' },
     cost: 1, target: 'none',
-    effects: [{ op: 'plating', n: 5, to: 'self' }, { op: 'status', id: 'reactif', n: 2, to: 'self' }],
-    up: { effects: [{ op: 'plating', n: 7, to: 'self' }, { op: 'status', id: 'reactif', n: 3, to: 'self' }] },
+    effects: [{ op: 'plating', n: 4, to: 'self' }, { op: 'status', id: 'reactif', n: 2, to: 'self' }],
+    up: { effects: [{ op: 'plating', n: 6, to: 'self' }, { op: 'status', id: 'reactif', n: 3, to: 'self' }] },
     art: 'Side view of a tank model with a row of thin photo-etched brass skirt panels covering its wheels, one panel bent loose and held by tweezers',
   },
   {
@@ -289,13 +289,13 @@ const cards: CardDef[] = [
     effects: [{
       op: 'if', c: { k: 'stance', is: 'mobile' },
       then: [{ op: 'shot', dmg: 18, pen: 7, mods: { flank: true } }],
-      else: [{ op: 'shot', dmg: 18, pen: 7 }, { op: 'plating', n: 7, to: 'self' }],
+      else: [{ op: 'shot', dmg: 18, pen: 7 }, { op: 'plating', n: 6, to: 'self' }],
     }],
     up: {
       effects: [{
         op: 'if', c: { k: 'stance', is: 'mobile' },
         then: [{ op: 'shot', dmg: 24, pen: 7, mods: { flank: true } }],
-        else: [{ op: 'shot', dmg: 24, pen: 7 }, { op: 'plating', n: 9, to: 'self' }],
+        else: [{ op: 'shot', dmg: 24, pen: 7 }, { op: 'plating', n: 8, to: 'self' }],
       }],
     },
     art: 'Bird-eye view of a heavy tank model driving a wide curve of tracks around a stack of paint pots to reach the unprotected side of another tank',
@@ -330,10 +330,10 @@ const cards: CardDef[] = [
     name: { fr: 'Plaque sur grappe', en: 'Slab on the Sprue' },
     flavor: { fr: 'Ne la détacher qu’en cas de besoin.', en: 'Snap off only when needed.' },
     cost: 2, target: 'none', retain: true,
-    effects: [{ op: 'plating', n: 11, to: 'self' }, { op: 'status', id: 'blocage', n: 1, to: 'self' }],
+    effects: [{ op: 'plating', n: 10, to: 'self' }, { op: 'status', id: 'blocage', n: 1, to: 'self' }],
     inHand: [{ on: 'turnEnd', do: [{ op: 'plating', n: 2, to: 'self' }] }],
     up: {
-      effects: [{ op: 'plating', n: 15, to: 'self' }, { op: 'status', id: 'blocage', n: 1, to: 'self' }],
+      effects: [{ op: 'plating', n: 14, to: 'self' }, { op: 'status', id: 'blocage', n: 1, to: 'self' }],
       inHand: [{ on: 'turnEnd', do: [{ op: 'plating', n: 3, to: 'self' }] }],
     },
     art: 'One thick unpainted plastic armor slab still attached to its grey sprue frame, leaning against a small wooden parts box, ready to be snapped off',
@@ -343,15 +343,15 @@ const cards: CardDef[] = [
     name: { fr: 'Larguer du lest', en: 'Drop Ballast' },
     cost: 0, target: 'none', exhaust: true,
     effects: [
-      { op: 'armor', n: -2, to: 'self', dur: 'combat' },
+      { op: 'armor', n: -1, to: 'self', dur: 'combat' },
       { op: 'energy', n: 2 },
       { op: 'draw', n: 1 },
     ],
     up: {
       effects: [
-        { op: 'armor', n: -2, to: 'self', dur: 'combat' },
+        { op: 'armor', n: -1, to: 'self', dur: 'combat' },
         { op: 'energy', n: 2 },
-        { op: 'draw', n: 3 },
+        { op: 'draw', n: 2 },
       ],
     },
     art: 'Several heavy plastic armor plates sliding off the sides of a tank model onto the bench with a cloud of dust, the lightened hull bouncing upward',
@@ -413,8 +413,8 @@ const cards: CardDef[] = [
     name: { fr: 'Jeter sa plaque avant', en: 'Hurl the Front Plate' },
     flavor: { fr: 'Techniquement, c’est un projectile.', en: 'Technically, it is a projectile.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'armor', n: -2, to: 'self', dur: 'combat' }, { op: 'shot', dmg: 26, pen: 9 }],
-    up: { effects: [{ op: 'armor', n: -2, to: 'self', dur: 'combat' }, { op: 'shot', dmg: 34, pen: 10 }] },
+    effects: [{ op: 'armor', n: -2, to: 'self', dur: 'combat' }, { op: 'shot', dmg: 24, pen: 9 }],
+    up: { effects: [{ op: 'armor', n: -2, to: 'self', dur: 'combat' }, { op: 'shot', dmg: 32, pen: 10 }] },
     art: 'A thick sloped front armor plate flying spinning through the air like a thrown disc, torn glue strands trailing, a tank with an exposed bare nose behind',
   },
   {

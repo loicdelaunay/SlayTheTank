@@ -199,8 +199,8 @@ describe('obus multiples', () => {
 describe('obus ennemis', () => {
   it('un obus qui ricoche sur un joueur est perdu ; le blindage du joueur s’use', () => {
     const l = endTurn(fight({ tanks: ['demonteur', 'casemate'], enemies: [gunner({ dmg: 10, pen: 0, mods: { force: 'ricochet', bounces: 3 } })] }));
-    expect(segments(l)).toHaveLength(1);
-    expect(l.s.combat!.players.map((p) => p.unit.armor).sort()).toEqual([5, 6]);
+    expect(segments(l).map((x) => [x.to, x.why])).toEqual([['p:j1', 'aimed'], ['p:j2', 'aimed']]); // un obus par joueur visé, aucun rebond
+    expect(l.s.combat!.players.map((p) => p.unit.armor)).toEqual([5, 5]);
   });
   it('un obus de joueur ne touche jamais un joueur', () => {
     const wild = shotCard({ pen: 0, mods: { force: 'ricochet', bounces: 5 } });

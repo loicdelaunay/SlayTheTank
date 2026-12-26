@@ -1,6 +1,7 @@
 /** Une partie complète jouée par des bots, et ce qu'on en retient pour les rapports. */
 import type { Action, ApplyResult, RunState, TankId } from '../src/types.ts';
 import { combatOf, seatOf } from '../src/combat-read.ts';
+import { lockedIds } from '../src/progression.ts';
 import { applyAction, createRun } from '../src/run.ts';
 import { botAction as greedyAction } from './bot.ts';
 import { roomMove } from './strategist.ts';
@@ -19,7 +20,7 @@ export function makePilot(name: BotName, tactics: TacticianOptions = DEFAULT_TAC
   return (s, id) => {
     const p = s.players.find((x) => x.id === id);
     if (!p) return null;
-    if (s.phase !== 'combat') return process.env.ROOMS === 'glouton' ? greedyAction(s, id) : roomMove(s, p);
+    if (s.phase !== 'combat') return roomMove(s, p);
     const me = seatOf(combatOf(s), id);
     if (!p.pending && (!me?.unit.alive || me.ready)) return null;
     return combatMove(s, id, plans, tactics);
@@ -31,6 +32,8 @@ export interface GameOptions {
   tanks: TankId[];
   difficulty: number;
   bot?: BotName;
+  /** Compte neuf : cartes et artefacts à débloquer absents des butins (progression.ts). */
+  fresh?: boolean;
   tactics?: TacticianOptions;
   /** Appelé après chaque action (tests). */
   onStep?: (r: ApplyResult, by: string, action: Action) => void;
@@ -57,7 +60,6 @@ export interface GameRecord {
   /** Cartes et artefacts proposés, puis pris, avec la salle (1 à 48) du choix. */
   offered: { id: string; at: number }[];
   taken: { id: string; at: number }[];
-  /** Dernier combat commencé avec chaque carte ou artefact : dit jusqu'où il a servi. */
   decks: string[][]; // ids finaux, sans doublon, par joueur
   relics: string[][];
   deckSize: number;
@@ -66,7 +68,7 @@ const MAX_ACTIONS = 40_000;
 const mean = (list: readonly number[]): number => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
 
 export function playGame(o: GameOptions): GameRecord {
-  let { state } = createRun({ seed: o.seed, difficulty: o.difficulty, players: o.tanks.map((tank, i) => ({ id: `bot${i + 1}`, name: `Bot ${i + 1}`, tank })) });
+  let { state } = createRun({ seed: o.seed, difficulty: o.difficulty, players: o.tanks.map((tank, i) => ({ id: `bot${i + 1}`, name: `Bot ${i + 1}`, tank, ...(o.fresh ? { locked: lockedIds({}) } : {}) })) });
   const pilot = makePilot(o.bot ?? 'glouton', o.tactics);
   const rec: GameRecord = {
     seed: o.seed, won: false, act: 1, floor: 0, totalFloors: 0, actions: 0, turns: 0, rooms: 0, fights: [], offered: [], taken: [], decks: [], relics: [], deckSize: 0,

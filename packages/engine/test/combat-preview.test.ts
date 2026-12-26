@@ -175,7 +175,7 @@ describe('previewIntent', () => {
   it('posture du Rempart, tir sur tous en coop, et coup sans obus', () => {
     const l = fight({ tanks: ['rempart', 'demonteur'], enemies: [gunner({ pen: 8, dmg: 20, to: 'foes' }), foe({ moves: [move('w', [{ op: 'status', id: 'aveugle', n: 1, to: 'target' }], 'debuff')] })] });
     expect(previewIntent(viewFor(l.s, 'j2'), 'e:1')).toEqual({
-      kind: 'attack', targets: ['j1', 'j2'], shots: { dmg: 25, pen: 8, hits: 1, chance: { j1: 50, j2: 70 } }, numbers: { dmg: [25], pen: [8], plating: [], first: [null] },
+      kind: 'attack', targets: ['j1', 'j2'], shots: { dmg: 22, pen: 8, hits: 1, chance: { j1: 50, j2: 70 } }, numbers: { dmg: [22], pen: [8], plating: [], first: [null] },
     });
     expect(previewIntent(act(l, { t: 'stance', is: 'face' }).s, 'e:1').shots!.chance.j1).toBe(20);
     expect(previewIntent(l.s, 'e:2')).toEqual({ kind: 'debuff', targets: enemy(l, 2).targets, numbers: { dmg: [], pen: [], plating: [], first: [] } });
@@ -201,22 +201,22 @@ describe('previewIntent', () => {
     });
     const plan = previewIntent(l.s, 'e:1');
     const [who] = plan.targets;
-    expect(plan).toMatchObject({ direct: { [who!]: 17 }, shots: { dmg: 43 }, numbers: { dmg: [17, 43], pen: [9] } });
+    expect(plan).toMatchObject({ direct: { [who!]: 15 }, shots: { dmg: 38 }, numbers: { dmg: [15, 38], pen: [9] } });
     expect(plainText(describeMove({ effects: crunch }, 'fr', plan.numbers)).replaceAll('\u00A0', ' '))
-      .toBe('Si la cible a au plus 3 Blindage : inflige 17 dégâts directs. Inflige 43 dégâts, PEN 9.');
+      .toBe('Si la cible a au plus 3 Blindage : inflige 15 dégâts directs. Inflige 38 dégâts, PEN 9.');
     const hits = endTurn(l);
-    expect(events(hits, 'damage')[0]).toMatchObject({ n: 17, source: 'direct' });
+    expect(events(hits, 'damage')[0]).toMatchObject({ n: 15, source: 'direct' });
     // Blindage entier : la morsure n'aura pas lieu.
     expect(previewIntent(tweak(l, (s) => { for (const p of s.combat!.players) p.unit.armor = 6; }).s, 'e:1')).not.toHaveProperty('direct');
   });
   it('réactions d’un ennemi : leurs dégâts directs suivent aussi la taille de l’équipe', () => {
     const ball = foe({ hooks: [{ on: 'deflect', do: [{ op: 'damage', n: 4, to: 'target' }] }] });
-    const l = fight({ tanks: ['demonteur', 'demonteur'], enemies: [ball] });
-    expect(traitNumbers(l.s, 'e:1').dmg).toEqual([5]);
-    expect(plainText(describeEnemyTraits(ball, 'fr', traitNumbers(l.s, 'e:1')))).toContain('inflige 5 dégâts directs au tireur');
+    const l = fight({ tanks: ['demonteur', 'demonteur', 'demonteur'], enemies: [ball] });
+    expect(traitNumbers(l.s, 'e:1').dmg).toEqual([6]); // 4 × 1,5
+    expect(plainText(describeEnemyTraits(ball, 'fr', traitNumbers(l.s, 'e:1')))).toContain('inflige 6 dégâts directs au tireur');
     const miss = shotCard({ mods: { force: 'ricochet' } });
     const m = play(tweak(l, (s) => { s.combat!.players[0]!.hand = [{ uid: 'z', id: miss, up: false }]; }), miss, 'e:1');
-    expect(events(m, 'damage')).toMatchObject([{ unit: 'p:j1', n: 5 }]);
+    expect(events(m, 'damage')).toMatchObject([{ unit: 'p:j1', n: 6 }]);
   });
   it('une condition sur la cible est jugée sur le joueur visé, et la Soudure s’ajoute au Renfort annoncé', () => {
     const copycat = foe({

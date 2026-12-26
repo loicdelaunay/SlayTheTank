@@ -10,14 +10,14 @@ const starters: RelicDef[] = [
   {
     id: 'casemate-lunette', name: { fr: 'Lunette de pointage', en: 'Gunner’s Scope' }, rarity: 'starter', tank: 'casemate',
     // Rapproche des 100 % qui déclenchent la Traversée ; même monnaie que l'Affût.
-    hooks: [{ on: 'turnStart', do: [{ op: 'status', id: 'visee', n: 3, to: 'self' }] }],
+    hooks: [{ on: 'turnStart', do: [{ op: 'status', id: 'visee', n: 2, to: 'self' }] }],
     flavor: { fr: 'Fond de bouteille, mais fond de bouteille gradué.', en: 'Bottle glass, but graduated bottle glass.' },
     art: 'A miniature brass gun sight with a glowing round glass lens, standing on a green cutting mat next to a tiny screwdriver',
   },
   {
     id: 'billard-craie', name: { fr: 'Craie bleue', en: 'Blue Chalk' }, rarity: 'starter', tank: 'billard',
     mods: { bouncePen: 1 },
-    hooks: [{ on: 'ricochet', perTurn: 1, do: [{ op: 'draw', n: 1 }, { op: 'plating', n: 3, to: 'self' }] }],
+    hooks: [{ on: 'ricochet', perTurn: 1, do: [{ op: 'draw', n: 1 }, { op: 'plating', n: 4, to: 'self' }] }],
     flavor: { fr: 'Sur la bouche du canon, avant chaque coup.', en: 'On the muzzle, before every shot.' },
     art: 'A worn cube of blue billiard chalk leaving powder on the muzzle of a tiny tank gun, blue dust hanging in the light',
   },
@@ -29,7 +29,7 @@ const starters: RelicDef[] = [
   },
   {
     id: 'demonteur-pince', name: { fr: 'Pince coupante', en: 'Sprue Nippers' }, rarity: 'starter', tank: 'demonteur',
-    hooks: [{ on: 'combatStart', do: [{ op: 'tear', n: 2, to: 'foes' }, { op: 'parts', n: 1 }] }],
+    hooks: [{ on: 'combatStart', do: [{ op: 'tear', n: 2, to: 'foes' }, { op: 'parts', n: 2 }] }],
     flavor: { fr: 'Tout est une grappe si on insiste.', en: 'Everything is a sprue if you squeeze hard enough.' },
     art: 'Red-handled sprue nippers biting a small armor plate clean off a grey plastic hull, the cut piece falling away',
   },
@@ -389,7 +389,7 @@ const rares: RelicDef[] = [
 const bosses: RelicDef[] = [
   {
     id: 'boss-moteur-gonfle', name: { fr: 'Moteur gonflé', en: 'Souped-Up Motor' }, rarity: 'boss',
-    mods: { energy: 1, armor: -2 },
+    mods: { energy: 1, armor: -1 },
     flavor: { fr: 'On a retiré le poids inutile. Et l’utile.', en: 'We removed the dead weight. And some of the live weight.' },
     art: 'An oversized toy electric motor with copper coils crammed into a small tank hull, armor plates unbolted and lying around it',
   },
@@ -409,14 +409,14 @@ const bosses: RelicDef[] = [
   },
   {
     id: 'boss-dossier-de-concours', name: { fr: 'Dossier de concours', en: 'Contest Entry' }, rarity: 'boss',
-    mods: { energy: 1, draw: 1 },
-    hooks: [{ on: 'combatStart', do: [{ op: 'armor', n: 3, to: 'foes', dur: 'combat' }] }],
+    mods: { energy: 1 },
+    hooks: [{ on: 'combatStart', do: [{ op: 'armor', n: 1, to: 'foes', dur: 'combat' }] }],
     flavor: { fr: 'Catégorie supérieure. Les autres aussi savent coller.', en: 'Upper bracket. Everyone there can glue, too.' },
     art: 'A glossy finished tank model on a polished wooden plinth under a spotlight, surrounded by taller, more heavily armored rival models',
   },
   {
     id: 'boss-canon-fendu', name: { fr: 'Canon fendu', en: 'Split Barrel' }, rarity: 'boss',
-    mods: { dmg: 4, pierceChance: -20 },
+    mods: { dmg: 3, pierceChance: -25 },
     flavor: { fr: 'Moins précis. Beaucoup plus convaincant.', en: 'Less accurate. Far more persuasive.' },
     art: 'A huge tank gun barrel split open lengthwise like a peeled banana, smoke and orange sparks pouring from the ragged gap',
   },
@@ -440,13 +440,13 @@ const bosses: RelicDef[] = [
   },
   {
     id: 'boss-colle-instantanee', name: { fr: 'Colle instantanée', en: 'Instant Glue' }, rarity: 'boss',
-    mods: { pen: 2, dmg: 3, noRestHeal: 1 },
+    mods: { pen: 2, dmg: 4, noRestHeal: 1 },
     flavor: { fr: 'Plus rien ne bouge. Plus rien ne se répare.', en: 'Nothing moves. Nothing gets mended either.' },
     art: 'A tiny precision glue bottle dripping onto a gun barrel joint, the frosted white bond spreading like ice over the turret',
   },
   {
     id: 'boss-plateau-tournant', name: { fr: 'Plateau tournant', en: 'Turntable' }, rarity: 'boss',
-    mods: { bounces: 2, bounceDmg: 4, bouncePen: 2, incomingChance: 10 },
+    mods: { bounces: 2, bounceDmg: 4, bouncePen: 2, incomingChance: 5 },
     flavor: { fr: 'Présente bien tous les angles. Tous.', en: 'Shows off every angle. Every single one.' },
     art: 'A tan model tank spinning on a round display turntable with motion blur, shells bouncing off it in several directions',
   },

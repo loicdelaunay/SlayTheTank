@@ -123,7 +123,6 @@ export function digest(effects: readonly Effect[] | undefined, t: Typical, w = 1
         } else {
           const flow = FOE_FLOW[e.id];
           if (e.id === 'incendie') { if (e.to === 'foes') f.fireAll += n; else f.fire += n; } else if (flow) f[flow] += n * (e.to === 'foes' ? 1.5 : 1);
-          else if (e.id === 'puissance' || e.id === 'calibrage') f.misc += 0;
         }
         break;
       }
@@ -191,7 +190,7 @@ export function digestHook(h: Hook, t: Typical, w = 1): HookDigest {
 }
 
 // ─── Débit d'un paquet ────────────────────────────────────────────────────────────────────────────
-interface CardFlow { d: Digest; cost: number; once: boolean; type: string; innate: boolean; x: boolean; /** Ce que la carte installe pour le reste du combat. */ engines: HookDigest[] }
+interface CardFlow { d: Digest; cost: number; once: boolean; type: string; /** Ce que la carte installe pour le reste du combat. */ engines: HookDigest[] }
 /** Ce qu'un joueur produit par tour. */
 export interface Output {
   focus: number; spill: number; ricochets: number; pierces: number; block: number; tear: number; heal: number; hurt: number;
@@ -216,7 +215,7 @@ export interface Kit {
 /** Modificateurs gagnés pendant le combat, ramenés à ce qu'ils rapportent par tour. */
 function engineOf(m: Mods): HookDigest[] {
   const d = newDigest();
-  d.flows.direct = (m.pen ?? 0) * 3 + (m.dmg ?? 0) * 2.4 + (m.pierceChance ?? 0) * 0.3 + (m.bounceDmg ?? 0) * 2 + (m.bouncePen ?? 0) * 0.9 + (m.bounces ?? 0) * 1.6
+  d.flows.direct = (m.pen ?? 0) * 3 + (m.dmg ?? 0) * 2.4 + (m.pierceChance ?? 0) * 0.3 + (m.bounceDmg ?? 0) * 1.3 + (m.bouncePen ?? 0) * 0.6 + (m.bounces ?? 0) * 0.8
     + (m.bounceDmgPct ?? 0) * 0.05 + (m.tearOnRicochet ?? 0) * 2.5 + (m.tearOnPierce ?? 0) * 3;
   d.flows.block = (m.platingKept ?? 0) * 0.35 - (m.wear ?? 0) * 2.5;
   d.flows.energy = m.energy ?? 0;
@@ -238,8 +237,8 @@ export function cardFlow(card: Pick<CardInst, 'id' | 'up'>, t: Typical, key: str
       d.flows.block += inner.block;
     }
     flow = {
-      d, cost: body.cost === 'X' ? 3 : body.cost === 'unplayable' ? 99 : body.cost, x: body.cost === 'X',
-      once: (body.exhaust ?? false) || type === 'system' || (body.ethereal ?? false), type, innate: body.innate ?? false,
+      d, cost: body.cost === 'X' ? 3 : body.cost === 'unplayable' ? 99 : body.cost,
+      once: (body.exhaust ?? false) || type === 'system' || (body.ethereal ?? false), type,
       engines: [...d.hooks.filter((h) => !h.once), ...engineOf(d.mods)],
     };
     cardFlows.set(id, flow);

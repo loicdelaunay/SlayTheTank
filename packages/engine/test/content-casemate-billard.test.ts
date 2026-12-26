@@ -50,7 +50,7 @@ const countersOf = (list: readonly Seen[]): Counter[] => list.flatMap(({ effect,
 
 describe('tanks', () => {
   it('décrit les quatre tanks de la SPEC', () => {
-    expect(tanks.map((t) => [t.id, t.maxHp, t.armor, t.energy])).toEqual([['casemate', 72, 6, 3], ['billard', 66, 4, 3], ['rempart', 84, 8, 3], ['demonteur', 74, 6, 3]]);
+    expect(tanks.map((t) => [t.id, t.maxHp, t.armor, t.energy])).toEqual([['casemate', 70, 6, 3], ['billard', 70, 5, 3], ['rempart', 80, 6, 3], ['demonteur', 78, 6, 3]]);
   });
   it('donne à chacun 4 tirs, 4 renforts, 2 spéciales et son artefact de départ', () => {
     for (const t of tanks) {
@@ -247,7 +247,7 @@ describe('jeu réel', () => {
     applyCombatAction(s, 'j1', { t: 'ready', on: true }, ev);
     const gained = (id: StatusId): number => ev.reduce((n, e) => n + (e.e === 'status' && e.unit === 'p:j1' && e.id === id && e.n > 0 ? e.n : 0), 0);
     expect(gained('visee')).toBe(6 + 2); // Affût, puis l'artefact de départ au tour suivant
-    expect(ev.find((e) => e.e === 'plating' && e.unit === 'p:j1')).toMatchObject({ n: 12 });
+    expect(ev.find((e) => e.e === 'plating' && e.unit === 'p:j1')).toMatchObject({ n: 15 });
   });
   it('la Bille fétiche revient en main quand elle ricoche', () => {
     for (let i = 0; i < 30; i++) {

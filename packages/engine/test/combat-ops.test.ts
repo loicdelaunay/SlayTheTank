@@ -152,7 +152,7 @@ describe('ops', () => {
       s.combat!.enemies[0]!.targets = ['j1', 'j2'];
       s.combat!.players[1]!.unit.armor = 2;
     });
-    expect(endTurn(l).s.combat!.players.map((p) => 74 - p.unit.hp)).toEqual([0, 11, 0]); // 10 × 1,15
+    expect(endTurn(l).s.combat!.players.map((p) => 74 - p.unit.hp)).toEqual([0, 15, 0]); // 10 × 1,5
   });
 });
 

@@ -259,23 +259,24 @@ describe('ennemis', () => {
 describe('coop', () => {
   const trio = { tanks: ['demonteur', 'casemate', 'billard'] as ['demonteur', 'casemate', 'billard'] };
 
-  it('PV × [1 ; 1,9 ; 2,75 ; 3,5], blindage inchangé', () => {
+  it('PV × [1 ; 2,05 ; 3,15 ; 4,4], blindage inchangé', () => {
     const e = foe({ hp: [40, 40], armor: 5 });
     const four = ['demonteur', 'casemate', 'billard', 'rempart'] as const;
-    expect([1, 2, 3, 4].map((n) => enemy(fight({ tanks: four.slice(0, n), enemies: [e] })).maxHp)).toEqual([40, 76, 110, 140]);
+    expect([1, 2, 3, 4].map((n) => enemy(fight({ tanks: four.slice(0, n), enemies: [e] })).maxHp)).toEqual([40, 82, 126, 176]);
     expect(enemy(fight({ tanks: [...four], enemies: [e] })).armor).toBe(5);
   });
-  it('cibles [1 ; 1 ; 2 ; 3] différentes, réparties entre ennemis ; dégâts × [1 ; 1,25 ; 1,15 ; 1,1]', () => {
+  it('cibles [1 ; 2 ; 2 ; 3] différentes, réparties entre ennemis ; dégâts × [1 ; 1,1 ; 1,5 ; 1,45]', () => {
     const g = gunner({ dmg: 20 });
     const duo = fight({ tanks: ['demonteur', 'demonteur'], enemies: [g, g] });
-    expect(new Set([...enemy(duo, 1).targets, ...enemy(duo, 2).targets])).toEqual(new Set(['j1', 'j2']));
-    expect(segments(endTurn(duo)).map((x) => x.dmg)).toEqual([25, 25]);
-    const three = fight({ ...trio, enemies: [g] });
-    expect(new Set(enemy(three).targets).size).toBe(2);
-    expect(segments(endTurn(three)).map((x) => x.dmg)).toEqual([23, 23]);
+    for (const n of [1, 2]) expect(new Set(enemy(duo, n).targets)).toEqual(new Set(['j1', 'j2']));
+    expect(segments(endTurn(duo)).map((x) => x.dmg)).toEqual([22, 22, 22, 22]);
+    const three = fight({ ...trio, enemies: [g, g] });
+    expect(enemy(three, 1).targets).toHaveLength(2);
+    expect(new Set([...enemy(three, 1).targets, ...enemy(three, 2).targets]).size).toBe(3); // le second préfère qui n'est pas encore visé
+    expect(segments(endTurn(three)).map((x) => x.dmg)).toEqual([30, 30, 30, 30]);
     const four = fight({ tanks: ['demonteur', 'casemate', 'billard', 'rempart'], enemies: [g] });
     expect(new Set(enemy(four).targets).size).toBe(3);
-    expect(segments(endTurn(four)).map((x) => x.dmg)).toEqual([22, 22, 22]);
+    expect(segments(endTurn(four)).map((x) => x.dmg)).toEqual([29, 29, 29]);
   });
   it('tir croisé : le premier obus sur un ennemi touché par un allié frappe le Flanc, une fois par tour', () => {
     const shell = shotCard({ dmg: 1, pen: 5 });
@@ -319,9 +320,9 @@ describe('coop', () => {
   });
   it('quand un joueur quitte le combat, les PV des ennemis suivent la nouvelle taille d’équipe', () => {
     const l = fight({ tanks: ['demonteur', 'casemate', 'billard', 'rempart'], enemies: [foe({ hp: [100, 100] }), foe({ hp: [1, 1] })] });
-    const hurt = tweak(l, (s) => { s.combat!.enemies[0]!.hp = 175; }); // la moitié de 350
+    const hurt = tweak(l, (s) => { s.combat!.enemies[0]!.hp = 220; }); // la moitié de 440
     const two = leave(leave(hurt, 'j4'), 'j3');
-    expect(enemy(two)).toMatchObject({ maxHp: 190, hp: 95 });
+    expect(enemy(two)).toMatchObject({ maxHp: 205, hp: 102 }); // arrondi à chaque départ
     const alone = leave(two, 'j2');
     expect(enemy(alone)).toMatchObject({ maxHp: 100, hp: 50 });
     expect(enemy(alone, 2)).toMatchObject({ maxHp: 1, hp: 1 });
@@ -352,12 +353,12 @@ describe('coop', () => {
 });
 
 describe('surrégime', () => {
-  it('au tour 13, puis à chaque tour, tous les ennemis gagnent 2 Puissance et 2 Calibrage, et on l’annonce', () => {
+  it('au tour 12, puis à chaque tour, tous les ennemis gagnent 2 Puissance et 2 Calibrage, et on l’annonce', () => {
     const at = (turn: number) => endTurn(tweak(fight({ enemies: [gunner({ dmg: 1, pen: 1 }), foe()] }), (s) => { s.combat!.turn = turn - 1; }));
-    expect(events(at(12), 'overdrive')).toEqual([]);
-    expect(enemy(at(12)).statuses).toEqual({});
-    const l = at(13);
-    expect(events(l, 'overdrive')).toEqual([{ e: 'overdrive', turn: 13 }]);
+    expect(events(at(11), 'overdrive')).toEqual([]);
+    expect(enemy(at(11)).statuses).toEqual({});
+    const l = at(12);
+    expect(events(l, 'overdrive')).toEqual([{ e: 'overdrive', turn: 12 }]);
     for (const n of [1, 2]) expect(enemy(l, n).statuses).toEqual({ puissance: 2, calibrage: 2 });
     expect(enemy(endTurn(l)).statuses).toEqual({ puissance: 4, calibrage: 4 });
     expect(previewIntent(l.s, 'e:1').shots).toMatchObject({ dmg: 3, pen: 3 }); // compris dans l'intention affichée

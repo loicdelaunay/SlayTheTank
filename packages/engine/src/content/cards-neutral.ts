@@ -211,8 +211,8 @@ const rares: CardDef[] = [
   {
     id: 'neutral-main-sure', name: { fr: 'Main sûre', en: 'Steady Hand' },
     pool: 'neutral', rarity: 'rare', type: 'shot', cost: 2, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 20, pen: 10, mods: { force: 'pierce' } }],
-    up: { effects: [{ op: 'shot', dmg: 27, pen: 10, mods: { force: 'pierce' } }] },
+    effects: [{ op: 'shot', dmg: 24, pen: 10, mods: { force: 'pierce' } }],
+    up: { effects: [{ op: 'shot', dmg: 32, pen: 10, mods: { force: 'pierce' } }] },
     flavor: { fr: 'Respiration bloquée. Café interdit.', en: 'Breath held. Coffee banned.' },
     art: 'A shell suspended between steel tweezers aligned perfectly with a single clean round hole drilled through a thick grey armor plate',
   },
