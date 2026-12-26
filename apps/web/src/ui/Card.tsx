@@ -1,5 +1,5 @@
 import { memo, useId, useMemo, useRef, type ButtonHTMLAttributes, type CSSProperties } from 'react';
-import { STATUSES, type StatusId, cardBody, CARDS, CARD_TYPE_NAMES, describeCard, KEYWORDS, plainText, termsIn, type CardInst, type DescribeCtx } from '@angle-mort/engine';
+import { STATUSES, type StatusId, cardBody, CARDS, CARD_TYPE_NAMES, CARD_TYPE_TEXTS, describeCard, KEYWORDS, plainText, termsIn, type CardInst, type DescribeCtx } from '@angle-mort/engine';
 import { assetImage } from '../art/manifest.ts';
 import { faultArt, features, planArt, shotArt, sprueArt } from '../art/cardArt.ts';
 import { Icon, StatusIcon } from '../art/icons.tsx';
@@ -73,7 +73,7 @@ export const Card = memo(function Card({ card, live, versus, mini, cost, classNa
     <div ref={root} className={`card card-${def.type} rarity-${def.rarity} ${card.up ? 'painted' : 'bare'} ${mini ? 'mini' : ''} ${className ?? ''} ${mini ? '' : fitClass(fit)}`} style={style}>
       {def.type === 'maneuver' ? <SprueFrame painted={card.up} y={!mini && fit >= ROOMY ? 88 : 112} /> : def.type === 'shot' ? <KitFrame /> : <span className="card-sheet" />}
       <div className="card-art">{img ? <img src={img.src} alt="" draggable={false} loading="lazy" /> : <svg viewBox={box} preserveAspectRatio="xMidYMid slice" dangerouslySetInnerHTML={{ __html: art }} />}</div>
-      <div className="card-title"><span className={name.length > 21 ? 'xlong' : name.length > 14 ? 'long' : ''}>{name}</span></div>
+      <div className="card-title"><span className={name.length > 21 ? 'xlong' : name.length > 14 ? 'long' : ''}>{name}</span><em className="card-type" aria-hidden="true">{l(CARD_TYPE_NAMES[def.type])}</em></div>
       {!mini && <div className="card-text"><p><RichText text={text} base={base} icons={false} /></p></div>}
       {shown !== 'unplayable' && <span className={`card-cost ${cheaper ? 'cheap' : dearer ? 'dear' : ''}`}><b>{shown}</b></span>}
       {pen !== null && <span className={`card-pen ${pen > penWas ? 'up' : pen < penWas ? 'down' : ''}`}><Icon name="pen" size="1.5em" />{pen}</span>}
@@ -96,9 +96,9 @@ export function CardGlossary({ card, flavor = true }: { card: Pick<CardInst, 'id
   const def = CARDS[card.id];
   if (!def) return null;
   const ids = termsIn(describeCard(card, lang), lang);
-  if (!ids.length && !(flavor && def.flavor)) return null;
   return (
     <dl className="glossary">
+      <div><dt><i className={`type-dot type-${def.type}`} />{l(CARD_TYPE_NAMES[def.type])}</dt><dd>{l(CARD_TYPE_TEXTS[def.type])}</dd></div>
       {ids.map((id) => KEYWORDS[id] && <div key={id}><dt>{id in STATUSES && <StatusIcon id={id as StatusId} size={20} />}{l(KEYWORDS[id].name)}</dt><dd>{l(KEYWORDS[id].text)}</dd></div>)}
       {flavor && def.flavor && <div className="flavor"><dd>{l(def.flavor)}</dd></div>}
     </dl>

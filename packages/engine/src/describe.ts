@@ -120,6 +120,13 @@ export const CARD_TYPE_NAMES: Record<CardType, L10n> = {
   shot: { fr: 'Tir', en: 'Shot' }, maneuver: { fr: 'Manœuvre', en: 'Maneuver' },
   system: { fr: 'Système', en: 'System' }, malus: { fr: 'Panne', en: 'Fault' },
 };
+/** Ce que chaque type de carte a de particulier. */
+export const CARD_TYPE_TEXTS: Record<CardType, L10n> = {
+  shot: { fr: 'Une attaque\u00a0: elle tire un ou plusieurs obus.', en: 'An attack: it fires one or more shells.' },
+  maneuver: { fr: 'Se protéger, piocher, préparer un coup\u00a0: tout ce qui ne tire pas d’obus.', en: 'Protect yourself, draw, set up a move: anything that fires no shell.' },
+  system: { fr: 'Une fois jouée, la carte agit jusqu’à la fin du combat.', en: 'Once played, the card stays active until the end of combat.' },
+  malus: { fr: 'Une carte gênante\u00a0: elle encombre ta main, souvent avec un effet néfaste.', en: 'A nuisance: it clogs your hand, often with a harmful effect.' },
+};
 const STANCE_NAME: Record<Stance, L10n> = {
   face: { fr: '**Posture de face**', en: '**Head-on Stance**' },
   mobile: { fr: '**Posture mobile**', en: '**Mobile Stance**' },

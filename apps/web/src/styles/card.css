@@ -44,3 +44,7 @@
 .glossary { display: grid; gap: .55rem; font-size: .95rem; margin-bottom: .9rem; } .glossary dt { font-weight: 800; }
 @media (max-width: 560px) { .zoom-in { grid-template-columns: 1fr; justify-items: center; } .zoom .card { --cw: min(calc(240px * var(--ts)), 66vw, 40dvh); } .card-grid { --gw: min(calc(150px * var(--ts)), calc(50vw - 40px)); --gc: 4px; grid-template-columns: 1fr 1fr; padding-inline: 0; } .paint-preview { gap: .4rem; } .paint-preview .card { --cw: min(calc(150px * var(--ts)), calc(50vw - 40px), 19dvh); } }
 @media (max-height: 460px) and (min-width: 561px) { .card-grid { --gw: calc(130px * var(--ts)); } .zoom .card { --cw: min(calc(190px * var(--ts)), 50dvh); } .paint-preview .card { --cw: min(calc(132px * var(--ts)), 38dvh); } }
+
+/* Type de carte : étiquette à cheval sur le haut du titre, donc toujours au même endroit quelle que soit la place de l'illustration. */
+.card-type { position: absolute; left: 50%; bottom: calc(100% + .06em); translate: -50% 0; font-style: normal; font-size: 1.02em; line-height: 1.32; font-weight: 800; font-stretch: 84%; white-space: nowrap; padding: 0 .55em; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 .12em var(--ink); border-radius: .2em; }
+.card.mini .card-type { font-size: 1.5em; } .type-dot { width: .8em; height: .8em; flex: none; border: 1.5px solid var(--ink); background: #ff7a24; } .type-maneuver { background: #ffc91f; } .type-system { background: #0b7285; } .type-malus { background: #51636a; }

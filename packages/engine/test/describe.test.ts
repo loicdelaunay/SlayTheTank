@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   describeBody, describeCard, describeEnemyTraits, describeEventOption, describeHooks, describeMods, describeMove, describePotion,
-  describeRelic, describeRunCond, describeRunEffects, describeStatus, KEYWORDS, keywordOf, keywordsIn, plainText, termsIn,
+  describeRelic, describeRunCond, describeRunEffects, describeStatus, CARD_TYPE_TEXTS, KEYWORDS, keywordOf, keywordsIn, plainText, termsIn,
 } from '../src/describe.ts';
 import { cardNumbers } from '../src/preview.ts';
 import { CARDS, ENEMIES, EVENTS, POTIONS, registerForTest, RELICS, TANKS } from '../src/registry.ts';
@@ -398,7 +398,7 @@ describe('balayage du contrat', () => {
     }
   });
   it('définit chaque mot-clé proprement et sans doublon', () => {
-    proofread((function* () { for (const lang of LANGS) for (const [id, k] of Object.entries(KEYWORDS)) yield [id, k.text[lang], lang]; })());
+    proofread((function* () { for (const lang of LANGS) for (const [id, k] of Object.entries(KEYWORDS)) yield [id, k.text[lang], lang]; for (const lang of LANGS) for (const [id, k] of Object.entries(CARD_TYPE_TEXTS)) yield [id, k[lang], lang]; })());
     for (const lang of LANGS) {
       const names = Object.values(KEYWORDS).map((k) => k.name[lang].toLowerCase());
       expect(new Set(names).size).toBe(names.length);
