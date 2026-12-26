@@ -87,6 +87,12 @@ describe('altérations', () => {
     expect(seat(endTurn(endTurn(braced))).unit.plating).toBe(0);
     expect(seat(plated({ relics: [relic({ mods: { platingKept: 4 } })] })).unit.plating).toBe(4);
   });
+  it('le Renfort qu’un ennemi donne à son camp protège aussi ses voisins de droite', () => {
+    const giver = foe({ moves: [move('mur', [{ op: 'plating', n: 12, to: 'team' }], 'defend')] });
+    const l = endTurn(fight({ enemies: [foe(), giver, foe()] }));
+    expect([1, 2, 3].map((n) => enemy(l, n).plating)).toEqual([12, 12, 12]);
+    expect([1, 2, 3].map((n) => enemy(endTurn(l), n).plating)).toEqual([12, 12, 12]); // perdu puis redonné, jamais cumulé
+  });
   it('X Fumigène couvre X tours adverses en entier, des deux côtés', () => {
     const smoke = card([{ op: 'status', id: 'fumigene', n: 1, to: 'self' }]);
     const l = play(fight({ tanks: ['demonteur'], enemies: [gunner({ dmg: 1, pen: 6, hits: 2 })], deck: [smoke] }), smoke);
@@ -252,7 +258,7 @@ describe('ennemis', () => {
     expect(enemy(l, 2)).toMatchObject({ maxHp: 108, armor: 0 });
     const hits = segments(endTurn(tweak(l, (s) => { s.combat!.players[0]!.unit.statuses.dechenille = 2; })));
     expect(hits.map((x) => x.pen)).toEqual([7, 7]);
-    expect(hits.filter((x) => x.result === 'pierce').every((x) => x.dmg === 22)).toBe(true);
+    expect(hits.filter((x) => x.result === 'pierce').every((x) => x.dmg === 23)).toBe(true);
   });
 });
 

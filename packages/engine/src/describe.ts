@@ -1141,7 +1141,7 @@ const MOD_TEXT: Record<keyof Mods, ModText> = {
   shopPct: (n, c) => pick(c, `prix du marchand : ${signed(n, 'fr')} %`, `shop prices: ${signed(n, 'en')}%`),
   rewardCards: (n, c) => pick(c, `${plusCards(c, n)} au choix dans les récompenses`, `${plusCards(c, n)} to choose from in rewards`),
   restHealPct: (n, c) => pick(c, `réparer au repos rend ${signed(n, 'fr')} % des PV max`, `repairing at a rest stop restores ${signed(n, 'en')}% of max HP`),
-  scrapPct: (n, c) => pick(c, `${signed(n, 'fr')} % de ferraille gagnée`, `${signed(n, 'en')}% scrap earned`),
+  scrapPct: (n, c) => pick(c, `${signed(n, 'fr')} % de Ferraille gagnée`, `${signed(n, 'en')}% Scrap earned`),
   combatHeal: (n, c) => (n < 0
     ? pick(c, `perds ${-n} PV après chaque combat gagné`, `lose ${-n} HP after each combat you win`)
     : pick(c, `récupère ${n} PV après chaque combat gagné`, `recover ${n} HP after each combat you win`)),
@@ -1149,7 +1149,7 @@ const MOD_TEXT: Record<keyof Mods, ModText> = {
     ? pick(c, 'les cartes en récompense sont toujours **peintes**', 'reward cards are always **painted**')
     : pick(c, `les cartes en récompense ont ${signed(n, 'fr')} % de chance d’être **peintes**`, `reward cards have ${signed(n, 'en')}% chance to be **painted**`)),
   noRestHeal: (_, c) => pick(c, 'tu ne peux plus réparer au repos', 'you can no longer repair at rest stops'),
-  noScrap: (_, c) => pick(c, 'tu ne gagnes plus de ferraille', 'you no longer earn scrap'),
+  noScrap: (_, c) => pick(c, 'tu ne gagnes plus de Ferraille', 'you no longer earn Scrap'),
   retainHand: (_, c) => pick(c, 'garde ta main à la fin du tour', 'keep your hand at the end of the turn'),
 };
 /** Un fragment par modificateur non nul, dans l'ordre du contrat ; dégâts et PEN vont ensemble. */
@@ -1190,25 +1190,25 @@ function deckText(c: Ctx, e: Extract<RunEffect, { op: 'deck' }>): string {
     transform: { fr: '**transforme**', en: '**transform**' }, duplicate: { fr: 'copie', en: 'duplicate' },
   };
   return pick(c,
-    `${verb[e.action].fr} ${count(c, null, e.n, CARD)}${e.random ? ' au hasard' : ''} de ton paquet`,
+    `${verb[e.action].fr} ${count(c, null, e.n, CARD)}${e.random ? ' au hasard' : ''} de ton deck`,
     `${verb[e.action].en} ${e.n} ${e.random ? 'random ' : ''}${e.n === 1 ? 'card' : 'cards'} ${e.action === 'remove' ? 'from' : 'in'} your deck`);
 }
 /** `times` : le même effet, plusieurs fois de suite. */
 function runClause(c: Ctx, e: Exclude<RunEffect, { op: 'chance' }>, times = 1): string {
   if (times > 1) {
     if (e.op === 'potion' && !e.id) return pick(c, `obtiens ${times} ravitaillements`, `obtain ${times} supplies`);
-    if (e.op === 'gainCard') return pick(c, `ajoute ${times} ${quote(c, cardName(e.id), e.upgraded)} à ton paquet`, `add ${times} ${quote(c, cardName(e.id), e.upgraded)} to your deck`);
+    if (e.op === 'gainCard') return pick(c, `ajoute ${times} ${quote(c, cardName(e.id), e.upgraded)} à ton deck`, `add ${times} ${quote(c, cardName(e.id), e.upgraded)} to your deck`);
     return `${pick(c, `${times} fois`, times === 2 ? 'twice' : `${times} times`)}, ${runClause(c, e)}`;
   }
   switch (e.op) {
-    case 'scrap': return pick(c, `${e.n < 0 ? 'perds' : 'gagne'} ${Math.abs(e.n)} ferraille`, `${e.n < 0 ? 'lose' : 'gain'} ${Math.abs(e.n)} scrap`);
+    case 'scrap': return pick(c, `${e.n < 0 ? 'perds' : 'gagne'} ${Math.abs(e.n)} Ferraille`, `${e.n < 0 ? 'lose' : 'gain'} ${Math.abs(e.n)} Scrap`);
     case 'heal': return pick(c, `récupère ${hpAmount(c, e)}`, `recover ${hpAmount(c, e)}`);
     case 'hurt': return pick(c, `perds ${hpAmount(c, e)}`, `lose ${hpAmount(c, e)}`);
     case 'maxHp': return `${signed(e.n, c.lang)} ${pick(c, 'PV max', 'max HP')}`;
     case 'relic': return pick(c, `obtiens ${e.id ? quote(c, relicName(e.id)) : RARITY_OR_ANY(e.rarity).fr}`, `obtain ${e.id ? quote(c, relicName(e.id)) : RARITY_OR_ANY(e.rarity).en}`);
     case 'loseRelic': return pick(c, 'perds un artefact au hasard', 'lose a random relic');
     case 'potion': return pick(c, `obtiens ${e.id ? quote(c, potionName(e.id)) : 'un ravitaillement'}`, `obtain ${e.id ? quote(c, potionName(e.id)) : 'a supply'}`);
-    case 'gainCard': return pick(c, `ajoute ${quote(c, cardName(e.id), e.upgraded)} à ton paquet`, `add ${quote(c, cardName(e.id), e.upgraded)} to your deck`);
+    case 'gainCard': return pick(c, `ajoute ${quote(c, cardName(e.id), e.upgraded)} à ton deck`, `add ${quote(c, cardName(e.id), e.upgraded)} to your deck`);
     case 'cardReward': {
       const rarityFr = { starter: ' de départ', common: ' commune', uncommon: ' peu commune', rare: ' rare', special: ' spéciale' } as const;
       const rarityEn = { starter: 'starter ', common: 'common ', uncommon: 'uncommon ', rare: 'rare ', special: 'special ' } as const;
@@ -1310,7 +1310,7 @@ export function describeRunEffects(effects: readonly RunEffect[], lang: Lang): s
 export function describeRunCond(cond: RunCond, lang: Lang): string {
   const c = newCtx(lang);
   switch (cond.k) {
-    case 'scrap': return pick(c, `Il faut ${cond.gte} ferraille.`, `Requires ${cond.gte} scrap.`);
+    case 'scrap': return pick(c, `Il faut ${cond.gte} Ferraille.`, `Requires ${cond.gte} Scrap.`);
     case 'hp': return pick(c, `Il faut plus de ${cond.gt} PV.`, `Requires more than ${cond.gt} HP.`);
     case 'hasRelics': return pick(c,
       `Il faut au moins ${cond.gte} ${many(cond.gte, 'fr') ? 'artefacts' : 'artefact'} en plus de celui de départ.`,

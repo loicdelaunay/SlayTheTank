@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CARDS, cardNumbers, describeEnemyTraits, ENEMIES, previewIntent, previewShot, TANKS, traitNumbers, type CardInst, type IntentPreview, type RunView, type ShotPreview } from '@angle-mort/engine';
+import { CARDS, cardNumbers, describeEnemyTraits, ENEMIES, KEYWORDS, OVERDRIVE, previewIntent, previewShot, TANKS, traitNumbers, type CardInst, type IntentPreview, type RunView, type ShotPreview } from '@angle-mort/engine';
 import { Icon } from '../art/icons.tsx';
 import { assetImage } from '../art/manifest.ts';
 import { Scene } from '../art/scenes.tsx';
@@ -194,6 +194,9 @@ export function Combat({ view }: { view: RunView }) {
     play: (uid) => game.current.fire({ k: 'card', uid }, null),
   }), []);
 
+  const toOverdrive = OVERDRIVE.fromTurn - c.turn;
+  const overdrive = toOverdrive <= 0 ? t('combat.overdriveOn') : toOverdrive === 1 ? t('combat.overdriveNext') : t('combat.overdriveIn', { n: toOverdrive });
+
   // ── fin de tour et clavier ──
   // Le nouveau tour n'est pas encore annoncé à l'écran : on n'en finit pas un qu'on n'a pas vu commencer.
   const starting = useGame((s) => s.queue.some((b) => b.events.some((e) => e.e === 'turnStart' && e.side === 'players' && e.turn === c.turn)));
@@ -357,6 +360,7 @@ export function Combat({ view }: { view: RunView }) {
         {pointing && <PointBar id={pointing} onSkip={() => signal(pointing, null)} onCancel={() => setPointing(null)} />}
         {!you.unit.alive && !over && <p className="down-note sheet" role="status">{t('combat.down')}</p>}
         <div className="end">
+          {!over && c.turn >= OVERDRIVE.fromTurn - 2 && <Tip className="overdrive-note sheet" label={overdrive} body={<p>{l(KEYWORDS.surregime!.text)}</p>}>{overdrive}</Tip>}
           {coop && <SignalPad onPoint={over ? undefined : pointSignal} />}
           {confirmTo && sel ? <Btn key="shoot" kind="arrow" className="end-btn confirm-shot" onClick={() => { fire(sel, confirmTo); hush(gate.current, performance.now()); }}>
             {preview?.segments[0] ? t('combat.fireAt', { n: preview.segments[0].chance }) : t(sel.k === 'potion' ? 'run.usePotion' : 'combat.play')}

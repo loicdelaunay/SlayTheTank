@@ -322,9 +322,9 @@ describe('phrases sans équivoque', () => {
   });
   it('« 2 fois » ou un total, jamais la même phrase deux fois de suite', () => {
     const say = (effects: RunEffect[]): string => plainText(describeEventOption({ effects }, 'fr')).replaceAll(NBSP, ' ');
-    expect(say([{ op: 'scrap', n: -40 }, { op: 'potion' }, { op: 'potion' }])).toBe('Perds 40 ferraille. Obtiens 2 ravitaillements.');
+    expect(say([{ op: 'scrap', n: -40 }, { op: 'potion' }, { op: 'potion' }])).toBe('Perds 40 Ferraille. Obtiens 2 ravitaillements.');
     expect(say([{ op: 'cardReward' }, { op: 'cardReward' }])).toBe('2 fois, choisis une carte parmi 3.');
-    expect(say([{ op: 'gainCard', id: 'malus-rouille' }, { op: 'gainCard', id: 'malus-rouille' }])).toBe('Ajoute 2 « Rouille » à ton paquet.');
+    expect(say([{ op: 'gainCard', id: 'malus-rouille' }, { op: 'gainCard', id: 'malus-rouille' }])).toBe('Ajoute 2 « Rouille » à ton deck.');
   });
 });
 

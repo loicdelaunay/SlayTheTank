@@ -82,7 +82,7 @@ S'il ricoche, Forteresse passe à 8 et l'obus frappe le Flanc 1 du Moustique à 
 - **Actions** : les joueurs jouent en même temps ; le serveur applique les actions une par une dans l'ordre d'arrivée.
 - **Prêt** : quand tous les joueurs en vie sont prêts et sans choix en attente, fin du tour : `turnEnd`, `soudure`, `reparation`, pannes en main, Volatile,
   défausse de la main, puis −1 aux altérations à durée des joueurs. Un joueur prêt peut annuler tant que le tour n'est pas fini.
-- **Tour des ennemis** : `fumigene` −1 pour tout leur camp, puis, de gauche à droite : début (Renfort à 0 sauf `blocage`, `incendie`), exécution
+- **Tour des ennemis** : pour tout leur camp à la fois, `fumigene` −1, Renfort à 0 (sauf `blocage`) et blindage temporaire retiré ; puis, de gauche à droite : début (`incendie`), exécution
   de l'intention, fin (−1 aux altérations à durée). Puis chacun annonce son intention suivante et ses cibles.
 - **Durées**. À la fin du tour de leur porteur : `fissure`, `enraye`, `dessoude`, `dechenille`, `aveugle`. Une altération posée par un ennemi
   pendant son tour n'est pas décomptée avant la fin du prochain tour du joueur.
@@ -90,7 +90,7 @@ S'il ricoche, Forteresse passe à 8 et l'obus frappe le Flanc 1 du Moustique à 
   garde le Renfort une fois ; le nombre affiché est celui des tours encore couverts.
 - `incendie` : ce qu'il détruit revient à la dernière unité qui l'a posé (statistiques, « quand tu détruis un ennemi »).
 - **Surrégime** : à partir du tour 12, au début de chaque tour des joueurs, tous les ennemis gagnent 2 `puissance` et 2 `calibrage`
-  (événement `overdrive`, mot-clé dans l'aide). Aucun combat ne peut durer indéfiniment.
+  (événement `overdrive`, mot-clé dans l'aide, annoncé à l'écran deux tours avant). Aucun combat ne peut durer indéfiniment.
 - `vernis` X : annule les X prochaines altérations négatives reçues.
 - Limite de sécurité : 100 cartes jouées par joueur et par tour ; 50 déclenchements imbriqués. Une carte gratuite ne doit pas pouvoir y mener seule :
   elle s'épuise si elle se remplace, ou son effet répétable est limité par tour.
@@ -128,7 +128,7 @@ Ces règles sont codées dans le moteur (`tanks.ts` + `combat.ts`) ; `TankDef.mo
 - 3 emplacements de ravitaillement. Un ravitaillement gagné hors butin sans emplacement libre attend dans la salle (`rewards`) : il se prend une fois
   de la place faite ; laissé là, il est perdu (événement `potionLost`). Ferraille de départ : 99. Chaque joueur a sa ferraille, ses choix et ses artefacts, tirés pour lui.
 - La carte revient quand tous les joueurs ont cliqué « Continuer ». Le nœud suivant est voté ; le vote se dépouille quand tous ont voté.
-- **Difficulté** (cumulative) : 1 élites plus nombreuses (×1,6) ; 2 ennemis normaux +10 % dégâts ; 3 élites +10 % dégâts ; 4 boss +10 % dégâts ; 5 soin entre actes 50 % ; 6 départ à 90 % des PV ;
+- **Difficulté** (cumulative) : 1 élites plus nombreuses (×1,6) ; 2 ennemis normaux +15 % dégâts ; 3 élites +15 % dégâts ; 4 boss +15 % dégâts ; 5 soin entre actes 50 % ; 6 départ à 90 % des PV ;
   7 ennemis normaux et élites +8 % PV ; 8 boss +8 % PV, +1 blindage ; 9 une Panne « Rouille » dans le deck de départ ; 10 tous les ennemis +1 PEN.
   Le niveau N+1 d'un tank s'ouvre en gagnant au niveau N avec ce tank (en coop : le niveau de l'hôte, chacun progresse).
 

@@ -20,7 +20,7 @@ export function enemyScaling(difficulty: number, tier: EnemyDef['tier']): EnemyS
   const dmgFrom = boss ? 4 : elite ? 3 : 2;
   const hpFrom = boss ? 8 : 7;
   return {
-    dmg: difficulty >= dmgFrom ? 1.1 : 1,
+    dmg: difficulty >= dmgFrom ? 1.15 : 1,
     hp: difficulty >= hpFrom ? 1.08 : 1,
     armor: boss && difficulty >= 8 ? 1 : 0,
     pen: difficulty >= 10 ? 1 : 0,

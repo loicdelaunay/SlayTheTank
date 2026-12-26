@@ -30,8 +30,8 @@ export function runStep(x: Exec, f: Extract<Frame, { t: 'step' }>): void {
   if (f.step === 'enemySide') {
     c.side = 'enemies';
     x.ev.push({ e: 'turnStart', turn: c.turn, side: 'enemies' });
-    // Tout le camp à la fois : un Fumigène offert par un voisin pendant ce tour servira face aux joueurs.
-    for (const e of livingEnemies(c)) wane(x, e, 'fumigene');
+    // Tout le camp à la fois : le Renfort, le Blindage ou le Fumigène offerts par un voisin pendant ce tour serviront face aux joueurs.
+    for (const e of livingEnemies(c)) { wane(x, e, 'fumigene'); shed(x, e); }
     // Un ennemi arrivé pendant ce tour n'agit qu'au suivant.
     for (const e of livingEnemies(c)) x.after.push(step('enemyStart', e.id), step('enemyMove', e.id), step('enemyEnd', e.id));
     x.after.push(step('newTurn'));
@@ -53,7 +53,7 @@ export function runStep(x: Exec, f: Extract<Frame, { t: 'step' }>): void {
     case 'enemyStart':
       if (!enemy) break;
       resetHooks([...enemy.hookState, ...(enemy.powers ?? []).map((power) => power.state)]);
-      beginTurn(x, enemy);
+      burn(x, enemy);
       if (enemy.alive) x.after.push(triggerFrame('turnStart', enemy, enemy.targets.map(unitId)));
       break;
     case 'enemyMove': {
@@ -76,8 +76,8 @@ const resetHooks = (states: Iterable<HookState>): void => { for (const state of 
 function wane(x: Exec, u: Unit, id: StatusId): void {
   if (statusOf(u, id) > 0) addStatus(x, u, id, -1);
 }
-/** Début du tour d'une unité : Renfort perdu (Arc-boutement sert, puis perd 1), blindage temporaire expiré, Incendie. */
-function beginTurn(x: Exec, u: Unit): void {
+/** Ce qu'une unité perd au début du tour de son camp : Renfort (Arc-boutement sert, puis perd 1) et blindage temporaire. */
+function shed(x: Exec, u: Unit): void {
   const kept = statusOf(u, 'blocage') > 0 ? u.plating : Math.min(u.plating, Math.max(0, modOf(x.s, u, 'platingKept')));
   if (kept < u.plating) {
     x.ev.push({ e: 'plating', unit: u.id, n: kept - u.plating });
@@ -89,6 +89,8 @@ function beginTurn(x: Exec, u: Unit): void {
     u.armor -= u.tempArmor;
     u.tempArmor = 0;
   }
+}
+function burn(x: Exec, u: Unit): void {
   const fire = statusOf(u, 'incendie');
   if (fire > 0) {
     loseHp(x, u, fire, 'incendie', newCtx(u.burnedBy ?? u.id, 'incendie')); // ce que le feu détruit revient à qui l'a mis
@@ -118,7 +120,8 @@ function refresh(x: Exec, p: CombatPlayer): void {
   p.crossfired = [];
   if (combatOf(x.s).turn > 1) { // rien n'a encore été gagné ni posé au premier tour
     wane(x, p.unit, 'fumigene');
-    beginTurn(x, p.unit);
+    shed(x, p.unit);
+    burn(x, p.unit);
   }
   // `counters.energy` et `counters.draw` : ce qui a été reçu trop tard au tour précédent.
   p.energy = Math.max(0, tankDef(p.unit.def).energy + modOf(x.s, p.unit, 'energy') + (p.counters.energy ?? 0));

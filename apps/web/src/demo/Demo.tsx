@@ -80,6 +80,7 @@ function setup(kind: string): RunState {
   const c = s.combat;
   if (c) {
     for (let i = 0; c.enemies.length < Number(q.get('foes') ?? 0); i++) c.enemies.push({ ...structuredClone(c.enemies[i % c.enemies.length]!), id: `e:9${i}` });
+    if (q.has('turn')) c.turn = num('turn', 1);
     if (q.has('full')) for (const u of [...c.enemies, ...c.players.map((p) => p.unit)]) { u.plating = 12; u.statuses = { puissance: 2, fissure: 1, incendie: 3, visee: 4, dechenille: 1 }; }
     (q.get('cards')?.split(',') ?? []).forEach((id, i) => { const h = c.players[0]!.hand[i]; if (h) Object.assign(h, { id, up: q.has('painted') }); });
     for (const p of c.players) for (let i = p.hand.length; i < Number(q.get('hand') ?? 0); i++) { const d = p.draw.pop(); if (d) p.hand.push(d); }

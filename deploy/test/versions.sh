@@ -71,6 +71,7 @@ echo '--- Base'
 sql() { compose exec -T db psql -v ON_ERROR_STOP=1 -qAt -U angle_mort -d angle_mort -c "$1"; }
 holds() { [ "$(sql 'SELECT n FROM essai')" = "$1" ] && wait_healthy; }
 sql 'DROP TABLE IF EXISTS essai; CREATE TABLE essai AS SELECT 1 AS n'
+# shellcheck disable=SC2016 # développé par le bash lancé ici, pas par ce script
 check "deux sauvegardes à la fois" bash -c '"$1/backup.sh" un & a=$!; "$1/backup.sh" deux && wait "$a"' _ "$DEPLOY"
 file="$(find "$BACKUP_DIR" -name '*-un.dump')"
 sql 'UPDATE essai SET n = 2'
