@@ -352,12 +352,12 @@ describe('coop', () => {
 });
 
 describe('surrégime', () => {
-  it('au tour 30, puis à chaque tour, tous les ennemis gagnent 2 Puissance et 2 Calibrage, et on l’annonce', () => {
+  it('au tour 13, puis à chaque tour, tous les ennemis gagnent 2 Puissance et 2 Calibrage, et on l’annonce', () => {
     const at = (turn: number) => endTurn(tweak(fight({ enemies: [gunner({ dmg: 1, pen: 1 }), foe()] }), (s) => { s.combat!.turn = turn - 1; }));
-    expect(events(at(29), 'overdrive')).toEqual([]);
-    expect(enemy(at(29)).statuses).toEqual({});
-    const l = at(30);
-    expect(events(l, 'overdrive')).toEqual([{ e: 'overdrive', turn: 30 }]);
+    expect(events(at(12), 'overdrive')).toEqual([]);
+    expect(enemy(at(12)).statuses).toEqual({});
+    const l = at(13);
+    expect(events(l, 'overdrive')).toEqual([{ e: 'overdrive', turn: 13 }]);
     for (const n of [1, 2]) expect(enemy(l, n).statuses).toEqual({ puissance: 2, calibrage: 2 });
     expect(enemy(endTurn(l)).statuses).toEqual({ puissance: 4, calibrage: 4 });
     expect(previewIntent(l.s, 'e:1').shots).toMatchObject({ dmg: 3, pen: 3 }); // compris dans l'intention affichée

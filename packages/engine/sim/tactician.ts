@@ -523,8 +523,10 @@ function shuffleInPlace(list: CardInst[], salt: number): void {
 }
 
 /** Mémoire d'une partie : la suite déjà calculée, tant qu'aucun hasard ne l'a démentie. */
-export interface TurnPlan { act: number; floor: number; turn: number; queue: Action[]; hand: string; kits: Map<string, Kit> }
+export interface TurnPlan { act: number; floor: number; turn: number; queue: Action[]; hand: string; others: string; kits: Map<string, Kit> }
 const handKey = (seat: CombatPlayer): string => seat.hand.map((h) => h.uid).join();
+/** Change dès qu'un allié joue : la suite prévue n'est plus sûre. */
+const othersKey = (c: CombatState, me: string): string => c.players.map((q) => (q.playerId === me ? '' : `${q.hand.length}:${q.energy}:${q.discard.length}:${q.ready}`)).join();
 
 export function combatMove(s: RunState, me: string, plans: Map<string, TurnPlan>, o: TacticianOptions = DEFAULT_TACTICS): Action {
   const p = s.players.find((x) => x.id === me)!;
@@ -532,8 +534,8 @@ export function combatMove(s: RunState, me: string, plans: Map<string, TurnPlan>
   const c = combatOf(s);
   const seat = seatOf(c, me)!;
   const plan = plans.get(me);
-  const alone = c.players.length === 1;
-  if (plan && alone && plan.act === s.act && plan.floor === s.floor && plan.turn === c.turn && plan.hand === handKey(seat) && plan.queue.length > 0) {
+  const others = othersKey(c, me);
+  if (plan && plan.others === others && plan.act === s.act && plan.floor === s.floor && plan.turn === c.turn && plan.hand === handKey(seat) && plan.queue.length > 0) {
     const next = plan.queue.shift()!;
     if (next.t === 'play') plan.hand = seat.hand.filter((h) => h.uid !== next.card).map((h) => h.uid).join();
     return next;
@@ -542,9 +544,9 @@ export function combatMove(s: RunState, me: string, plans: Map<string, TurnPlan>
   const { path, sure } = planTurn(s, me, o, kits);
   const first = path[0] ?? { t: 'ready', on: true };
   const queue = path.slice(1, sure);
-  if (path.length > 0 && path.length === sure && alone) queue.push({ t: 'ready', on: true });
+  if (path.length > 0 && path.length === sure) queue.push({ t: 'ready', on: true });
   const hand = first.t === 'play' ? seat.hand.filter((h) => h.uid !== first.card).map((h) => h.uid).join() : handKey(seat);
-  plans.set(me, { act: s.act, floor: s.floor, turn: c.turn, queue, hand, kits });
+  plans.set(me, { act: s.act, floor: s.floor, turn: c.turn, queue, hand, others, kits });
   return first;
 }
 

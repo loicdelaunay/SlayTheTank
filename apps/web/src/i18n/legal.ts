@@ -45,7 +45,7 @@ export const LEGAL: Record<LegalDoc, Section[]> = {
     { h: { fr: 'Qui traite tes données', en: 'Who handles your data' }, p: [EDITOR] },
     { h: { fr: 'Ce que le jeu enregistre', en: 'What the game stores' }, p: [
       { fr: 'Ton adresse e-mail, ton nom de joueur, ta langue et ton mot de passe, gardé sous une forme chiffrée que personne ne peut relire.', en: 'Your email address, player name, language and password, kept in a scrambled form that nobody can read back.' },
-      { fr: 'Tes parties : historique, statistiques, collection, niveaux de difficulté ouverts et partie en cours. En jeu à plusieurs, les autres joueurs voient ton nom, ton tank et ce que tu joues.', en: 'Your runs: history, statistics, collection, unlocked difficulty levels and the run in progress. In multiplayer, other players see your name, your tank and what you play.' },
+      { fr: 'Tes parties : historique, statistiques, collection, expérience de tes tanks, paliers de difficulté ouverts et partie en cours. En jeu à plusieurs, les autres joueurs voient ton nom, ton tank et ce que tu joues.', en: 'Your runs: history, statistics, collection, your tanks’ experience, unlocked difficulty tiers and the run in progress. In multiplayer, other players see your name, your tank and what you play.' },
       { fr: 'Des journaux techniques du serveur web, dont l’adresse IP, pour la sécurité et le dépannage.', en: 'Technical logs from the web server, including your IP address, for security and troubleshooting.' },
     ] },
     { h: { fr: 'Pourquoi', en: 'Why' }, p: [

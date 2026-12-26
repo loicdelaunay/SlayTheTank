@@ -22,3 +22,4 @@ export { CARDS, cardBody, ENCOUNTERS, ENEMIES, EVENTS, isUpgradable, POTIONS, RE
 export * from './describe.ts';
 export { STATUSES } from './statuses.ts';
 export type { StatusDef } from './statuses.ts';
+export * from './progression.ts';

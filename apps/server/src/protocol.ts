@@ -22,10 +22,15 @@ export interface Me {
   lang: Lang;
   /** Plus haut niveau de difficulté ouvert par tank (0 à 10). */
   unlocked: Record<TankId, number>;
+  /** Plus haut niveau de difficulté gagné par tank, -1 si aucun. Le dernier (10) n'en ouvre pas d'autre : seul ce champ dit qu'il est gagné. */
+  best: Record<TankId, number>;
+  /** Expérience totale par tank ; niveaux et déblocages : engine/progression.ts. */
+  xp: Record<TankId, number>;
   /** Salon ou partie en cours, à rejoindre au retour. */
   lobby: string | null;
 }
 /*
+ Liens des e-mails : <site>/verify#token=<jeton> et <site>/reset#token=<jeton> (avant : ?token=, encore dans d'anciens messages).
  POST /api/auth/register   { email, password, name, lang, acceptTerms: true }  → { me }          (envoie l'e-mail de confirmation)
  POST /api/auth/login      { email, password }                                 → { me }
  POST /api/auth/logout                                                          → { ok: true }
@@ -61,6 +66,8 @@ export interface HistoryRun {
   stats: RunStats;
   killedBy?: string; // id de rencontre
 }
+/** Expérience gagnée par le joueur avec le tank joué, et ce qu'elle débloque. */
+export interface RunProgress { tank: TankId; xpBefore: number; xpAfter: number; levelBefore: number; levelAfter: number; cards: string[]; relics: string[] }
 export interface Collection {
   cards: string[]; relics: string[]; enemies: string[]; potions: string[]; // déjà rencontrés
   tanks: Record<TankId, { runs: number; wins: number; best: number }>; // best = meilleure difficulté gagnée, -1 si aucune
@@ -120,7 +127,8 @@ export type ServerMsg =
   | { m: 'awayVote'; votes: AwayVote[] }
   | { m: 'signal'; from: string; id: SignalId; target?: string }
   | { m: 'hover'; from: string; card: string | null; target: string | null }
-  | { m: 'result'; run: HistoryRun; unlocked?: number }
+  /** unlocked : nouveau palier de difficulté ouvert avec ce tank. progress : absent d'une partie d'avant l'expérience. */
+  | { m: 'result'; run: HistoryRun; unlocked?: number; progress?: RunProgress }
   | { m: 'error'; code: ErrorCode }
   | { m: 'replaced' } // compte ouvert dans un autre onglet
   | { m: 'pong' };

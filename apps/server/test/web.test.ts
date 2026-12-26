@@ -18,7 +18,8 @@ describe('site construit et en-têtes', () => {
     await mkdir(join(dist, 'assets'));
     await writeFile(join(dist, 'index.html'), '<!doctype html><title>Angle Mort</title>');
     await writeFile(join(dist, 'build/app-1a2b.js'), 'console.log(1)');
-    await writeFile(join(dist, 'assets/tank.webp'), 'image');
+    await mkdir(join(dist, 'assets/enemy'));
+    for (const file of ['tank.webp', 'enemy/moustique.1a2b3c4d.webp', 'enemy/x.1a2b3c4d.mp3', 'manifest.json']) await writeFile(join(dist, 'assets', file), '{}');
     await writeFile(join(dist, '.env'), 'SECRET=1');
     server = await startServer({ webDist: dist, production: true, publicUrl: 'https://jeu.example.com', origins: ['https://jeu.example.com'] });
   });
@@ -43,7 +44,11 @@ describe('site construit et en-têtes', () => {
   });
   it('met en cache selon la nature du fichier', async () => {
     expect((await get('/build/app-1a2b.js')).headers.get('cache-control')).toContain('immutable');
-    expect((await get('/assets/tank.webp')).headers.get('cache-control')).toMatch(/max-age=86400/);
+    for (const path of ['/assets/enemy/moustique.1a2b3c4d.webp', '/assets/enemy/x.1a2b3c4d.mp3']) {
+      expect((await get(path)).headers.get('cache-control'), path).toBe('public, max-age=31536000, immutable');
+    }
+    expect((await get('/assets/manifest.json')).headers.get('cache-control')).toBe('no-cache'); // la liste des noms à jour
+    expect((await get('/assets/tank.webp')).headers.get('cache-control')).toMatch(/max-age=86400/); // sans empreinte
     expect((await get('/api/me')).headers.get('cache-control')).toBe('no-store');
   });
   it('pose les en-têtes de sécurité partout', async () => {

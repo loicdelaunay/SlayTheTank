@@ -337,6 +337,13 @@ describe('musique et agrandissement', () => {
     expect(music.menu).toMatchObject({ loopStart: 0.5, loopEnd: 1.5 });
     expect(music['map-1']?.src).toMatch(/^\/assets\/music\/map-1\.[0-9a-f]{8}\.mp3$/);
   });
+  it('morceau refusé par les filtres : non facturé, et les suivants sont quand même composés', async () => {
+    const ctx = open();
+    google.fail(/interactions$/, 400, { message: 'Request blocked due to copyright/recitation content.' });
+    await composeMusic(ctx, musicAssets().slice(0, 2), { variants: 1, yes: true });
+    expect(google.count(/interactions$/)).toBe(2);
+    expect(ctx.ledger.committed()).toBeCloseTo(0.08, 6);
+  });
   it('réponse perdue : compté par prudence, jamais rejoué tout seul', async () => {
     const ctx = open();
     google.fail(/interactions$/, 'drop');

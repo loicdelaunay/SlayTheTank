@@ -76,9 +76,14 @@ export function playGame(o: GameOptions): GameRecord {
   let armorLeft = 0;
   while (state.phase !== 'victory' && state.phase !== 'defeat') {
     let moved = false;
-    for (const { id } of state.players) {
+    // Chacun joue tout son tour à la suite, en commençant par un joueur différent à chaque fois ; hors combat, une action chacun.
+    const first = state.combat ? state.combat.turn % state.players.length : 0;
+    const order = state.players.map((_, i) => state.players[(first + i) % state.players.length]!.id);
+    for (let i = 0; i < order.length; i++) {
+      const id = order[i]!;
       const action = pilot(state, id);
       if (!action) continue;
+      if (state.phase === 'combat') i--; // il rejouera tant qu'il n'est pas prêt
       moved = true;
       const before = state;
       if (action.t === 'takeReward') {

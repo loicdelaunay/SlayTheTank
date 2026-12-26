@@ -49,7 +49,7 @@ export class Rooms {
     user: { id: string; name: string },
     o: { visibility: Visibility; difficulty: number; maxPlayers: number; tank: TankId },
   ): Promise<string> {
-    if (o.difficulty > (await this.#d.store.unlocked(user.id))[o.tank]) throw new AppError('difficulty-locked');
+    if (o.difficulty > (await this.#d.store.progress(user.id)).unlocked[o.tank]) throw new AppError('difficulty-locked');
     await this.#free(user.id);
     let code = newCode();
     while (this.#rooms.has(code)) code = newCode();

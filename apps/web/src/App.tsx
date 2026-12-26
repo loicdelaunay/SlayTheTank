@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { RunView } from '@angle-mort/engine';
 import { ArtDefs } from './art/defs.tsx';
 import { useManifest } from './art/manifest.ts';
@@ -41,7 +41,7 @@ export function RunScreen() {
   const track = shown ? trackFor(shown) : null;
   useEffect(() => { if (track) playMusic(track); }, [track]);
   useEffect(() => { hideTips(); }, [shown?.phase]);
-  if (result && !linger) return <End view={view} run={result.run} unlocked={result.unlocked} />;
+  if (result && !linger) return <End view={view} run={result.run} unlocked={result.unlocked} progress={result.progress} />;
   if (!shown) return null;
   switch (shown.phase) {
     case 'combat': return shown.combat ? <Combat key={`${shown.act}-${shown.nodeId}`} view={shown} /> : null;
@@ -68,14 +68,18 @@ function Session({ code }: { code: string }) {
   const playing = !!view;
   useEffect(() => { if (playing) rememberRun(code); }, [playing, code]);
   // Session tombée : `me` se vide et l'écran de connexion prend le relais.
-  useEffect(() => { if (socket === 'denied') void refresh(); }, [socket, refresh]);
+  const [refused, setRefused] = useState(false);
+  useEffect(() => { let off = false; setRefused(false); if (socket === 'denied') void refresh().then(() => { if (!off) setRefused(true); }); return () => { off = true; }; }, [socket, refresh]);
   if (replaced) return <Notice title={t('net.replacedTitle')} text={t('net.replaced')} action={t('net.takeBack')} run={() => attach(code)} />;
-  if (result || view) return <><RunScreen />{((socket !== 'open' && socket !== 'idle') || slow) && <p className="net-lost sheet" role="status"><span className="dot" />{t(socket === 'open' ? 'net.slow' : 'net.lost')}</p>}</>;
-  // Partie finie ou abandonnée, puis page rechargée : le salon n'existe plus, mais le code était bon.
-  if (error === 'not-found' && !me?.lobby && wasPlaying(code)) return <Notice title={t('net.overTitle')} text={t('net.over')} action={t('end.new')} run={() => go('/play')} other={t('history.title')} runOther={() => go('/history')} />;
+  // Refusé alors que la session tient toujours : on le dit, au lieu d'attendre une connexion qui ne viendra pas.
+  if (refused && me) return <Notice title={t('net.cannotJoin')} text={t(me.emailVerified ? 'net.refused' : 'err.email-unverified')} action={t(me.emailVerified ? 'ui.retry' : 'auth.verifyTitle')} run={() => (me.emailVerified ? attach(code) : go('/verify'))} />;
+  if (result || view) return <><RunScreen />{((socket !== 'open' && socket !== 'idle') || slow) && <p className="net-lost sheet" role="status"><span className="dot" />{t(socket === 'open' ? 'net.slow' : socket === 'busy' ? 'net.busy' : 'net.lost')}</p>}</>;
+  // Partie finie ou abandonnée, puis page rechargée : le salon n'existe plus, ou les alliés y jouent encore, mais le code était bon.
+  const gone = error === 'not-found' ? (['net.overTitle', 'net.over'] as const) : error === 'lobby-started' ? (['net.leftTitle', 'net.left'] as const) : null;
+  if (gone && !me?.lobby && wasPlaying(code)) return <Notice title={t(gone[0])} text={t(gone[1])} action={t('end.new')} run={() => go('/play')} other={t('history.title')} runOther={() => go('/history')} />;
   if (error) return <Notice title={t('net.cannotJoin')} text={errorText(lang, error)} action={t(me?.lobby && me.lobby !== code ? 'title.resume' : 'coop.title')} run={() => { void refresh(); go(me?.lobby && me.lobby !== code ? `/j/${me.lobby}` : '/coop'); }} />;
   if (lobby?.status === 'waiting') return <LobbyRoom lobby={lobby} />;
-  return <Page title="Angle Mort"><Sheet className="form"><Spinner label={t(socket === 'lost' ? 'net.lost' : 'net.joining')} /></Sheet></Page>;
+  return <Page title="Angle Mort"><Sheet className="form"><Spinner label={t(socket === 'lost' ? 'net.lost' : socket === 'busy' ? 'net.busy' : 'net.joining')} /></Sheet></Page>;
 }
 function Notice({ title, text, action, run, other, runOther }: { title: string; text: string; action: string; run: () => void; other?: string; runOther?: () => void }) {
   return <Page title={title}><Sheet className="form"><p>{text}</p><Btn kind="arrow" onClick={run}>{action}</Btn>{other && <Btn onClick={runOther}>{other}</Btn>}</Sheet></Page>;
@@ -84,7 +88,10 @@ function Notice({ title, text, action, run, other, runOther }: { title: string; 
 /** Écrans réservés aux joueurs connectés : on revient ici après la connexion. */
 function Members({ children }: { children: ReactNode }) {
   const { t } = useI18n(), { me, status, refresh } = useSession(), path = usePath();
-  useEffect(() => { if (status === 'ready' && !me) go(`/${path.startsWith('/j/') ? 'register' : 'login'}?next=${encodeURIComponent(path)}`, { replace: true }); }, [status, me, path]);
+  // Une invitation ouvre plutôt la création de compte, sauf pour qui était connecté : sa session vient de tomber.
+  const known = useRef(false);
+  useEffect(() => { if (me) known.current = true; }, [me]);
+  useEffect(() => { if (status === 'ready' && !me) go(`/${path.startsWith('/j/') && !known.current ? 'register' : 'login'}?next=${encodeURIComponent(path)}`, { replace: true }); }, [status, me, path]);
   if (status === 'offline') return <Notice title={t('net.offlineTitle')} text={t('title.offline')} action={t('ui.retry')} run={() => void refresh()} />;
   if (!me) return <Page title="Angle Mort"><Sheet className="form"><Spinner label={t('ui.loading')} /></Sheet></Page>;
   return children;

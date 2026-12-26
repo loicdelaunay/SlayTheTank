@@ -407,6 +407,8 @@ export interface PlayerRun {
   vote?: string; // id du nœud voté
   done: boolean; // a cliqué « Continuer » dans la salle en cours
   removals: number; // suppressions déjà achetées (prix croissant)
+  /** Cartes et artefacts que ce compte n'a pas encore débloqués : jamais proposés à ce joueur (progression.ts). */
+  locked?: string[];
   stats: RunStats;
 }
 export interface RunStats {

@@ -24,7 +24,7 @@ export async function fakeImage(aspect: string, transparent: boolean, tint = 120
 export const fakeMp3 = (): Buffer => Buffer.concat(Array.from({ length: 77 }, () => { const f = Buffer.alloc(417); f.set([0xff, 0xfb, 0x90, 0x00]); return f; }));
 
 interface Job { id: string; displayName: string; input: string; out: string; state: string; ok: number }
-type Fault = { when: RegExp; status: number | 'drop' | 'cut'; after?: boolean; times: number };
+type Fault = { when: RegExp; status: number | 'drop' | 'cut'; after?: boolean; times: number; message?: string };
 
 export class FakeGoogle {
   readonly objects = new Map<string, Buffer>();
@@ -51,7 +51,7 @@ export class FakeGoogle {
   }
   stop(): Promise<void> { this.#server.closeAllConnections(); return new Promise((r) => this.#server.close(() => r())); }
   /** Prochain appel qui correspond : statut d'erreur, ou coupure. `after` = la demande est exécutée puis la réponse perdue. `cut` = exécutée, réponse 200 coupée au milieu du corps. */
-  fail(when: RegExp, status: Fault['status'], o: { after?: boolean; times?: number } = {}): void { this.#faults.push({ when, status, after: o.after || status === 'cut', times: o.times ?? 1 }); }
+  fail(when: RegExp, status: Fault['status'], o: { after?: boolean; times?: number; message?: string } = {}): void { this.#faults.push({ when, status, ...(o.message !== undefined && { message: o.message }), after: o.after || status === 'cut', times: o.times ?? 1 }); }
   count(re: RegExp): number { return this.calls.filter((c) => re.test(c)).length; }
 
   /**
@@ -92,7 +92,7 @@ export class FakeGoogle {
     if (fault) fault.times--;
     if (fault && !fault.after) {
       if (typeof fault.status !== 'number') { req.socket.destroy(); return; }
-      return json(res, fault.status, { error: { code: fault.status, status: 'TEST_ERROR', message: `panne ${fault.status}, Bearer ${this.goodToken}` } });
+      return json(res, fault.status, { error: { code: fault.status, status: 'TEST_ERROR', message: fault.message ?? `panne ${fault.status}, Bearer ${this.goodToken}` } });
     }
     const send = (status: number, body: unknown): void => { if (fault?.status === 'cut') cutBody(res, body); else if (fault) req.socket.destroy(); else json(res, status, body); };
 

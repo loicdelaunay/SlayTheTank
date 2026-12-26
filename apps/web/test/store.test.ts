@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyAction, createRun, viewFor, type GameEvent, type RunState } from '@angle-mort/engine';
-import type { ClientMsg } from '@angle-mort/server/protocol';
-import { act, attach, batchDone, detach, onSocket, receive, sendHover, setTransport, SLOW_MS, useGame } from '../src/store/game.ts';
+import type { ClientMsg, HistoryRun, LobbyState, RunProgress } from '@angle-mort/server/protocol';
+import { act, attach, batchDone, detach, onSocket, playAgain, receive, sendHover, setTransport, SLOW_MS, useGame } from '../src/store/game.ts';
 
 let sent: ClientMsg[] = [], checks = 0;
 const run = (): RunState => createRun({ seed: 'store', difficulty: 0, players: [{ id: 'a', name: 'A', tank: 'casemate' }] }).state;
@@ -46,6 +46,47 @@ describe('réception des états', () => {
     expect(g.stage?.combat).toBeDefined();
     batchDone(g.queue[0]!.id);
     expect(useGame.getState().stage).toBeNull();
+  });
+});
+
+describe('fin de partie', () => {
+  it('garde l’expérience gagnée et le nouveau palier avec le bilan', () => {
+    const stats = run().players[0]!.stats, bilan: HistoryRun = { id: 'r1', endedAt: '2026-01-01T00:00:00Z', won: true, abandoned: false, difficulty: 2, act: 3, floor: 16, durationSec: 60, tank: 'casemate', players: [], deck: [], relics: [], stats };
+    const progress: RunProgress = { tank: 'casemate', xpBefore: 0, xpAfter: 120, levelBefore: 1, levelAfter: 2, cards: ['casemate-tracante'], relics: [] };
+    receive({ m: 'result', run: bilan, unlocked: 3, progress });
+    expect(useGame.getState().result).toEqual({ run: bilan, unlocked: 3, progress });
+    receive({ m: 'result', run: bilan });
+    expect(useGame.getState().result).toEqual({ run: bilan });
+  });
+
+  const lobby = (status: LobbyState['status']): void => receive({ m: 'lobby', lobby: { code: 'K7PQ4N', visibility: 'private', difficulty: 0, maxPlayers: 2, status, players: [] } });
+  const finish = (): void => {
+    lobby('playing');
+    push(run(), 1, [], true);
+    lobby('ended');
+    const { stats } = run().players[0]!;
+    receive({ m: 'result', run: { id: 'r2', endedAt: '', won: false, abandoned: false, difficulty: 0, act: 1, floor: 3, durationSec: 60, tank: 'casemate', players: [], deck: [], relics: [], stats } });
+  };
+  it('laisse lire son bilan quand un allié rouvre le salon le premier', () => {
+    finish();
+    lobby('waiting');
+    expect(useGame.getState()).toMatchObject({ view: null, result: { run: { id: 'r2' } } });
+    sent = [];
+    playAgain(); // le salon est déjà rouvert : on y entre, sans rien redemander
+    expect(useGame.getState().result).toBeNull();
+    expect(sent).toEqual([]);
+  });
+  it('ferme le bilan de qui a demandé à rejouer, et celui de la partie d’avant quand une autre commence', () => {
+    finish();
+    playAgain();
+    expect(sent.at(-1)).toEqual({ m: 'lobby', op: 'again' });
+    expect(useGame.getState().result).not.toBeNull(); // rien ne disparaît avant la réponse du serveur
+    lobby('waiting');
+    expect(useGame.getState()).toMatchObject({ view: null, result: null, again: false });
+    finish();
+    lobby('waiting');
+    lobby('playing');
+    expect(useGame.getState().result).toBeNull();
   });
 });
 

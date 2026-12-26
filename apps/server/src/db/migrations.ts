@@ -117,14 +117,24 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 4,
+    name: 'experience',
+    sql: `
+      ALTER TABLE tank_progress ADD COLUMN xp integer NOT NULL DEFAULT 0;
+      -- Ce que la partie a rapporté (RunProgress), gardé tel quel pour le remontrer à l'identique au joueur qui revient.
+      -- Vide pour les parties d'avant l'expérience.
+      ALTER TABLE run_history ADD COLUMN progress jsonb;
+    `,
+  },
 ];
 
 /** Applique les migrations manquantes. Renvoie les numéros appliqués. */
-export async function migrate(db: Db): Promise<number[]> {
+export async function migrate(db: Db, list = MIGRATIONS): Promise<number[]> {
   await db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
     id integer PRIMARY KEY, name text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
   const applied: number[] = [];
-  for (const m of MIGRATIONS) {
+  for (const m of list) {
     const done = await db.tx(async (q) => {
       // Deux serveurs lancés en même temps ne migrent pas ensemble.
       await q.query('SELECT pg_advisory_xact_lock(7203511)');

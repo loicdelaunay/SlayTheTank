@@ -2,14 +2,16 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { LIMITS } from '@angle-mort/server/protocol';
 import { api, errorCode, type ClientError } from '../net/api.ts';
 import { errorText, useI18n } from '../i18n/index.ts';
-import { go, query } from '../router.ts';
+import { go, query, readToken, useToken } from '../router.ts';
 import { useSession } from '../store/session.ts';
 import { Btn, Field, Sheet, Spinner } from '../ui/kit.tsx';
 import { Link, Page } from '../ui/Page.tsx';
 
 /** Adresse demandée avant la connexion ; seulement un chemin interne. */
 const nextPath = (): string => { const n = query('next'); return n && /^\/(?!\/)/.test(n) ? n : '/'; };
-const keepNext = (to: string): string => (query('next') ? `${to}?next=${encodeURIComponent(nextPath())}` : to);
+/** Un jeton d'e-mail attend dans le fragment pendant la connexion : jamais dans la requête, que les journaux du serveur gardent. */
+const tokenHash = (token = readToken(location)): string => (token ? `#token=${encodeURIComponent(token)}` : '');
+const keepNext = (to: string): string => (query('next') ? `${to}?next=${encodeURIComponent(nextPath())}${tokenHash()}` : to);
 
 function useSubmit(run: () => Promise<void>): { busy: boolean; error: ClientError | null; submit: (e: FormEvent) => void; setError: (e: ClientError | null) => void } {
   const [busy, setBusy] = useState(false), [error, setError] = useState<ClientError | null>(null);
@@ -26,7 +28,7 @@ function FormSheet({ children, onSubmit, error }: { children: ReactNode; onSubmi
 export function Login() {
   const { t } = useI18n(), setMe = useSession((s) => s.setMe);
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
-  const f = useSubmit(async () => { const { me } = await api.login({ email: email.trim(), password }); setMe(me); go(nextPath(), { replace: true }); });
+  const f = useSubmit(async () => { const { me } = await api.login({ email: email.trim(), password }); setMe(me); go(nextPath() + tokenHash(), { replace: true }); });
   return (
     <Page title={t('auth.login')}><FormSheet onSubmit={f.submit} error={f.error}>
       <Field label={t('auth.email')} type="email" autoComplete="username" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
@@ -45,7 +47,7 @@ export function Register() {
     if (bad.email || bad.name || bad.password || !v.terms) return;
     const { me } = await api.register({ email: v.email.trim(), password: v.password, name: v.name.trim(), lang, acceptTerms: true });
     setMe(me);
-    go(query('next') ? nextPath() : '/verify', { replace: true });
+    go(query('next') ? nextPath() + tokenHash() : '/verify', { replace: true });
   });
   return (
     <Page title={t('auth.register')}><FormSheet onSubmit={f.submit} error={f.error}>
@@ -60,12 +62,13 @@ export function Register() {
 }
 export function Verify() {
   const { t, lang } = useI18n(), { me, setMe, status } = useSession();
-  const token = query('token'), once = useRef(false);
+  const token = useToken(), tried = useRef<string | null>(null);
   const [state, setState] = useState<'wait' | 'ok' | ClientError>('wait'), [sent, setSent] = useState(false);
   useEffect(() => {
-    if (!token || once.current) return;
-    once.current = true;
-    api.verify(token).then(({ me: m }) => { setMe(m); setState('ok'); }, (e: unknown) => setState(errorCode(e)));
+    if (!token || tried.current === token) return;
+    tried.current = token;
+    setState('wait');
+    api.verify(token).then(({ me: m }) => { setMe(m); setState('ok'); history.replaceState(null, '', location.pathname); }, (e: unknown) => setState(errorCode(e)));
   }, [token, setMe]);
   const resend = <Btn disabled={sent} onClick={() => void api.resend().then(() => setSent(true), (e: unknown) => setState(errorCode(e)))}>{t(sent ? 'auth.resent' : 'auth.resend')}</Btn>;
   const done = state === 'ok' || (!token && me?.emailVerified);
@@ -74,7 +77,7 @@ export function Verify() {
       {done ? <><p className="form-ok">{t('auth.verified')}</p><Btn kind="arrow" onClick={() => go('/')}>{t('auth.toGame')}</Btn></>
         : token && state === 'wait' ? <Spinner label={t('auth.verifying')} />
           // Lien ouvert dans un navigateur qui n'est pas connecté à ce compte : on revient ici après la connexion.
-          : token && state === 'unauthorized' ? <><p>{t('auth.needLogin')}</p><Btn kind="arrow" onClick={() => go(`/login?next=${encodeURIComponent(`/verify?token=${token}`)}`)}>{t('auth.login')}</Btn></>
+          : token && state === 'unauthorized' ? <><p>{t('auth.needLogin')}</p><Btn kind="arrow" onClick={() => go(`/login?next=/verify${tokenHash(token)}`)}>{t('auth.login')}</Btn></>
           : token || state !== 'wait' ? <><p className="form-error" role="alert">{errorText(lang, state)}</p>{me && resend}<Btn kind="plain" onClick={() => go('/')}>{t('ui.home')}</Btn></>
             : me ? <><p>{t('auth.verifySent', { email: me.email })}</p>{resend}<Btn kind="arrow" onClick={() => go('/')}>{t('auth.toGame')}</Btn></>
               : status === 'loading' ? <Spinner label={t('ui.loading')} /> : <><p>{t('auth.needLogin')}</p><Btn kind="arrow" onClick={() => go('/login?next=/verify')}>{t('auth.login')}</Btn></>}
@@ -94,7 +97,7 @@ export function Forgot() {
   );
 }
 export function Reset() {
-  const { t } = useI18n(), setMe = useSession((s) => s.setMe), token = query('token') ?? '';
+  const { t } = useI18n(), setMe = useSession((s) => s.setMe), token = useToken() ?? '';
   const [password, setPassword] = useState('');
   const f = useSubmit(async () => { const { me } = await api.reset(token, password); setMe(me); go('/', { replace: true }); });
   return (

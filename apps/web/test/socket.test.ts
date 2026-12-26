@@ -65,6 +65,22 @@ describe('connexion de partie', () => {
     vi.advanceTimersByTime(PING.checkMs);
     expect(FakeWs.all).toHaveLength(2);
   });
+  it('tient la pause demandée après trop de messages, même si le réseau ou l’onglet revient', () => {
+    last().down(WS_CLOSE.policy);
+    expect(status.at(-1)).toBe('busy');
+    vi.advanceTimersByTime(2000);
+    online(); online();
+    sock.attach('K7PQ4N');
+    expect(FakeWs.all).toHaveLength(1);
+    vi.advanceTimersByTime(PING.longWaitMs * 1.2);
+    expect(FakeWs.all).toHaveLength(2);
+    last().up();
+    expect(last().sent).toEqual([{ m: 'attach', code: 'K7PQ4N' }]);
+    // La pause est finie : une simple coupure se rouvre aussitôt que le réseau revient.
+    last().down(1006);
+    online();
+    expect(FakeWs.all).toHaveLength(3);
+  });
   it('ne rouvre pas quand la session est tombée, et attend quand le serveur est saturé', () => {
     last().down(WS_CLOSE.tooMany);
     vi.advanceTimersByTime(8000);

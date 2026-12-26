@@ -20,7 +20,7 @@ Ce document fait foi. Types : `packages/engine/src/types.ts`.
 | Fin de tour | Quand tous sont « Prêt ». Reconnexion à tout moment ; après 60 s d'absence, vote pour finir le tour de l'absent |
 | Tir croisé | Ton premier obus du tour sur un ennemi déjà touché ce tour par un allié frappe le Flanc |
 | Tank détruit | Hors combat, puis retour à 1 PV si l'équipe gagne. Butin individuel, route votée à la majorité (égalité : tirage) |
-| Progression | Tout est ouvert. Difficulté 0 à 10 par tank, historique, collection. Aucun bonus de puissance permanent |
+| Progression | Niveau 1 à 10 par tank : l'expérience débloque peu à peu cartes et artefacts (§ 4.1). Paliers de difficulté 0 à 10 par tank, ouverts un par un en gagnant. Historique, collection. Aucun bonus de puissance permanent |
 | Appareils | Ordinateur et téléphone à égalité. Français et anglais |
 | Comptes | E-mail + mot de passe, SMTP du client |
 | Hébergement | VPS Debian 13, derrière le nginx existant, nom de domaine et HTTPS |
@@ -131,6 +131,13 @@ Ces règles sont codées dans le moteur (`tanks.ts` + `combat.ts`) ; `TankDef.mo
 - **Difficulté** (cumulative) : 1 élites plus nombreuses (×1,6) ; 2 ennemis normaux +10 % dégâts ; 3 élites +10 % dégâts ; 4 boss +10 % dégâts ; 5 soin entre actes 50 % ; 6 départ à 90 % des PV ;
   7 ennemis normaux et élites +8 % PV ; 8 boss +8 % PV, +1 blindage ; 9 une Panne « Rouille » dans le deck de départ ; 10 tous les ennemis +1 PEN.
   Le niveau N+1 d'un tank s'ouvre en gagnant au niveau N avec ce tank (en coop : le niveau de l'hôte, chacun progresse).
+
+### 4.1 Progression d'un compte
+- **Expérience** : chaque partie terminée ou abandonnée en rapporte au tank joué : 10 par salle atteinte, 25 par élite, 75 par boss, 150 pour la victoire, le tout +10 % par palier de difficulté. Un abandon sans aucune salle terminée ne rapporte rien.
+- **Niveaux** 1 à 10 par tank, aux totaux 0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600 et 4500. Chaque niveau débloque 2 ou 3 éléments (`progression.ts`) : au total 15 cartes et 7 artefacts par tank.
+- Un élément verrouillé n'est jamais proposé (butin, marchand, trésor, événement, transformation, carte tirée en combat). Les cartes et artefacts neutres débloqués avec un tank servent ensuite à tous.
+- En coop, chacun reçoit des propositions selon son propre compte. Un compte neuf a déjà de quoi gagner : 25 cartes de butin par tank, dont 3 rares. Les déblocages apportent de la variété, pas de la puissance.
+- **Paliers de difficulté** : gagner au palier N avec un tank ouvre le palier N+1 pour ce tank.
 
 ## 5. Contenu à produire (`packages/engine/src/content/`)
 | Fichier | Contenu |

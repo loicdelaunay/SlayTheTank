@@ -31,8 +31,8 @@ const cards: CardDef[] = [
     name: { fr: 'Coup de pince', en: 'Plier Pinch' },
     flavor: { fr: 'On tire d’abord. Ensuite on tire.', en: 'First you pull. Then you pull the trigger.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'tear', n: 2, to: 'target' }, { op: 'shot', dmg: 5, pen: 5 }],
-    up: { effects: [{ op: 'tear', n: 3, to: 'target' }, { op: 'shot', dmg: 7, pen: 5 }] },
+    effects: [{ op: 'tear', n: 2, to: 'target' }, { op: 'shot', dmg: 7, pen: 5 }],
+    up: { effects: [{ op: 'tear', n: 3, to: 'target' }, { op: 'shot', dmg: 10, pen: 5 }] },
     art: 'Red-handled pliers ripping a riveted armor plate off the front of a plastic tank model, stretched glue strings and broken rivets flying',
   },
   {
@@ -41,12 +41,12 @@ const cards: CardDef[] = [
     flavor: { fr: 'C’est solide. Ne vous appuyez pas dessus.', en: 'It is solid. Just do not lean on it.' },
     cost: 1, target: 'none',
     effects: [
-      { op: 'plating', n: 5, to: 'self' },
+      { op: 'plating', n: 6, to: 'self' },
       { op: 'spendParts', n: 2, then: [{ op: 'plating', n: 4, to: 'self' }, { op: 'draw', n: 1 }] },
     ],
     up: {
       effects: [
-        { op: 'plating', n: 7, to: 'self' },
+        { op: 'plating', n: 8, to: 'self' },
         { op: 'spendParts', n: 2, then: [{ op: 'plating', n: 6, to: 'self' }, { op: 'draw', n: 1 }] },
       ],
     },
@@ -58,8 +58,8 @@ const cards: CardDef[] = [
     id: 'demonteur-obus-devisseur', pool: 'demonteur', rarity: 'common', type: 'shot',
     name: { fr: 'Obus dévisseur', en: 'Unscrewing Shell' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 10, pen: 5, mods: { tearOnRicochet: 1 } }],
-    up: { effects: [{ op: 'shot', dmg: 12, pen: 5, mods: { tearOnRicochet: 2 } }] },
+    effects: [{ op: 'shot', dmg: 11, pen: 5, mods: { tearOnRicochet: 1 } }],
+    up: { effects: [{ op: 'shot', dmg: 13, pen: 5, mods: { tearOnRicochet: 2 } }] },
     art: 'A brass shell whose tip is a spiral drill thread, spinning against a grey armor plate and pulling three tiny screws out of it',
   },
   {
@@ -69,12 +69,12 @@ const cards: CardDef[] = [
     cost: 1, target: 'enemy',
     effects: [
       { op: 'tear', n: 3, to: 'target' },
-      { op: 'if', c: { k: 'counter', of: 'targetArmor', lte: 0 }, then: [{ op: 'damage', n: 7, to: 'target' }] },
+      { op: 'if', c: { k: 'counter', of: 'targetArmor', lte: 0 }, then: [{ op: 'damage', n: 10, to: 'target' }] },
     ],
     up: {
       effects: [
         { op: 'tear', n: 4, to: 'target' },
-        { op: 'if', c: { k: 'counter', of: 'targetArmor', lte: 0 }, then: [{ op: 'damage', n: 10, to: 'target' }] },
+        { op: 'if', c: { k: 'counter', of: 'targetArmor', lte: 0 }, then: [{ op: 'damage', n: 14, to: 'target' }] },
       ],
     },
     art: 'A miniature steel crowbar wedged under the edge of a thick plastic hatch on a tank model, the hatch popping open with a white stress crack',
@@ -100,16 +100,16 @@ const cards: CardDef[] = [
     name: { fr: 'Fer trop chaud', en: 'Overheated Iron' },
     flavor: { fr: 'Le plastique fond à 80 degrés. Le fer est à 400.', en: 'Plastic melts at 80 degrees. The iron runs at 400.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 7, pen: 5 }, { op: 'status', id: 'incendie', n: 3, to: 'target' }],
-    up: { effects: [{ op: 'shot', dmg: 9, pen: 5 }, { op: 'status', id: 'incendie', n: 4, to: 'target' }] },
+    effects: [{ op: 'shot', dmg: 8, pen: 5 }, { op: 'status', id: 'incendie', n: 3, to: 'target' }],
+    up: { effects: [{ op: 'shot', dmg: 11, pen: 5 }, { op: 'status', id: 'incendie', n: 4, to: 'target' }] },
     art: 'A glowing orange soldering iron tip pressed into the side of a plastic tank model, melting a drooping bubbling hole with a wisp of black smoke',
   },
   {
     id: 'demonteur-rafale-de-rivets', pool: 'demonteur', rarity: 'common', type: 'shot',
     name: { fr: 'Rafale de rivets', en: 'Rivet Burst' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 4, pen: 4, hits: 3 }],
-    up: { effects: [{ op: 'shot', dmg: 4, pen: 4, hits: 4 }] },
+    effects: [{ op: 'shot', dmg: 5, pen: 4, hits: 3 }],
+    up: { effects: [{ op: 'shot', dmg: 5, pen: 4, hits: 4 }] },
     art: 'A handheld rivet gun spitting a tight line of round-headed copper rivets, the rivets lined up in mid-air with short motion streaks',
   },
   {
@@ -119,12 +119,12 @@ const cards: CardDef[] = [
     cost: 2, target: 'enemy',
     effects: [
       { op: 'spendParts', n: 2, then: [{ op: 'status', id: 'visee', n: 4, to: 'self' }] },
-      { op: 'shot', dmg: 20, pen: 5 },
+      { op: 'shot', dmg: 22, pen: 5 },
     ],
     up: {
       effects: [
         { op: 'spendParts', n: 2, then: [{ op: 'status', id: 'visee', n: 5, to: 'self' }] },
-        { op: 'shot', dmg: 26, pen: 5 },
+        { op: 'shot', dmg: 28, pen: 5 },
       ],
     },
     art: 'A large brass shell clamped in a small bench vise while a steel needle file sharpens its tip, golden filings piling up underneath',
@@ -133,8 +133,8 @@ const cards: CardDef[] = [
     id: 'demonteur-obus-ramasseur', pool: 'demonteur', rarity: 'common', type: 'shot',
     name: { fr: 'Obus ramasseur', en: 'Scavenger Shell' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 10, pen: 6, onPierce: [{ op: 'parts', n: 1 }] }],
-    up: { effects: [{ op: 'shot', dmg: 13, pen: 6, onPierce: [{ op: 'parts', n: 2 }] }] },
+    effects: [{ op: 'shot', dmg: 11, pen: 6, onPierce: [{ op: 'parts', n: 1 }] }],
+    up: { effects: [{ op: 'shot', dmg: 14, pen: 6, onPierce: [{ op: 'parts', n: 2 }] }] },
     art: 'A brass shell with a small horseshoe magnet strapped to its nose, trailing a cloud of nuts, springs and washers through the air',
   },
   {
@@ -142,16 +142,16 @@ const cards: CardDef[] = [
     name: { fr: 'Bain de décapant', en: 'Paint-Stripper Bath' },
     flavor: { fr: 'Aérer la pièce. Évacuer la pièce.', en: 'Ventilate the room. Leave the room.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'tear', n: 1, to: 'target' }, { op: 'status', id: 'incendie', n: 4, to: 'target' }],
-    up: { effects: [{ op: 'tear', n: 2, to: 'target' }, { op: 'status', id: 'incendie', n: 5, to: 'target' }] },
+    effects: [{ op: 'tear', n: 1, to: 'target' }, { op: 'status', id: 'incendie', n: 5, to: 'target' }],
+    up: { effects: [{ op: 'tear', n: 2, to: 'target' }, { op: 'status', id: 'incendie', n: 6, to: 'target' }] },
     art: 'A plastic tank model half sunk in a glass tray of fizzing amber liquid, its paint peeling off in long wrinkled strips, bubbles rising',
   },
   {
     id: 'demonteur-caisse-de-vrac', pool: 'demonteur', rarity: 'common', type: 'maneuver',
     name: { fr: 'Caisse de vrac', en: 'Bulk Crate' },
     cost: 1, target: 'none',
-    effects: [{ op: 'plating', n: 6, to: 'self' }, { op: 'parts', n: 2 }],
-    up: { effects: [{ op: 'plating', n: 8, to: 'self' }, { op: 'parts', n: 3 }] },
+    effects: [{ op: 'plating', n: 7, to: 'self' }, { op: 'parts', n: 2 }],
+    up: { effects: [{ op: 'plating', n: 9, to: 'self' }, { op: 'parts', n: 3 }] },
     art: 'An open wooden crate overflowing with mixed plastic wheels, gears, hatches and springs, strapped as a barrier to the front of a boxy tank model',
   },
   {
@@ -159,8 +159,8 @@ const cards: CardDef[] = [
     name: { fr: 'Fouille du bac', en: 'Parts-Bin Dig' },
     flavor: { fr: 'La pièce cherchée est toujours au fond.', en: 'The part you want is always at the bottom.' },
     cost: 1, target: 'none',
-    effects: [{ op: 'draw', n: 2 }, { op: 'parts', n: 1 }],
-    up: { effects: [{ op: 'draw', n: 2 }, { op: 'parts', n: 3 }] },
+    effects: [{ op: 'draw', n: 2 }, { op: 'parts', n: 2 }],
+    up: { effects: [{ op: 'draw', n: 2 }, { op: 'parts', n: 4 }] },
     art: 'A hand of steel tweezers digging deep into a transparent plastic drawer full of tiny spare tank parts, lifting out one shiny brass cog',
   },
   {
@@ -176,8 +176,8 @@ const cards: CardDef[] = [
     name: { fr: 'Tourelle de poche', en: 'Pocket Turret' },
     flavor: { fr: 'Fournie sans interrupteur.', en: 'Off switch not included.' },
     cost: 1, target: 'none',
-    effects: [{ op: 'power', hook: { on: 'turnEnd', do: [{ op: 'shot', dmg: 5, pen: 5, to: 'randomFoe' }] } }],
-    up: { effects: [{ op: 'power', hook: { on: 'turnEnd', do: [{ op: 'shot', dmg: 7, pen: 6, to: 'randomFoe' }] } }] },
+    effects: [{ op: 'power', hook: { on: 'turnEnd', do: [{ op: 'shot', dmg: 6, pen: 5, to: 'randomFoe' }] } }],
+    up: { effects: [{ op: 'power', hook: { on: 'turnEnd', do: [{ op: 'shot', dmg: 8, pen: 6, to: 'randomFoe' }] } }] },
     art: 'A tiny automatic gun turret built from a bottle cap and a ballpoint pen spring, standing on three matchstick legs, its thin barrel smoking',
   },
   {
@@ -204,12 +204,12 @@ const cards: CardDef[] = [
     flavor: { fr: 'Ce qu’elle cache est encore pire.', en: 'What is under it is worse.' },
     cost: 1, target: 'none',
     effects: [
-      { op: 'plating', n: 7, to: 'self' },
+      { op: 'plating', n: 8, to: 'self' },
       { op: 'if', c: { k: 'counter', of: 'parts', gte: 3 }, then: [{ op: 'plating', n: 3, to: 'self' }] },
     ],
     up: {
       effects: [
-        { op: 'plating', n: 9, to: 'self' },
+        { op: 'plating', n: 10, to: 'self' },
         { op: 'if', c: { k: 'counter', of: 'parts', gte: 3 }, then: [{ op: 'plating', n: 4, to: 'self' }] },
       ],
     },
@@ -313,8 +313,8 @@ const cards: CardDef[] = [
     id: 'demonteur-trophee-demonte', pool: 'demonteur', rarity: 'uncommon', type: 'shot',
     name: { fr: 'Trophée démonté', en: 'Dismantled Trophy' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: { base: 7, per: 1, of: 'tornThisCombat', max: 22 }, pen: 6 }],
-    up: { effects: [{ op: 'shot', dmg: { base: 10, per: 1, of: 'tornThisCombat', max: 30 }, pen: 7 }] },
+    effects: [{ op: 'shot', dmg: { base: 8, per: 1, of: 'tornThisCombat', max: 22 }, pen: 6 }],
+    up: { effects: [{ op: 'shot', dmg: { base: 11, per: 1, of: 'tornThisCombat', max: 30 }, pen: 7 }] },
     art: 'A tank turret mounted on a varnished wooden wall plaque like a hunting trophy, surrounded by a garland of torn-off armor plates on string',
   },
   {
@@ -409,8 +409,8 @@ const cards: CardDef[] = [
     name: { fr: 'Désossage intégral', en: 'Full Strip-Down' },
     flavor: { fr: 'Le remontage est en option.', en: 'Reassembly sold separately.' },
     cost: 2, target: 'enemy', exhaust: true,
-    effects: [{ op: 'tear', n: { per: 1, of: 'targetArmor' }, to: 'target' }, { op: 'shot', dmg: 16, pen: 7 }],
-    up: { effects: [{ op: 'tear', n: { per: 1, of: 'targetArmor' }, to: 'target' }, { op: 'shot', dmg: 24, pen: 7 }] },
+    effects: [{ op: 'tear', n: { per: 1, of: 'targetArmor' }, to: 'target' }, { op: 'shot', dmg: 20, pen: 7 }],
+    up: { effects: [{ op: 'tear', n: { per: 1, of: 'targetArmor' }, to: 'target' }, { op: 'shot', dmg: 28, pen: 7 }] },
     art: 'Exploded view of a tank model with every armor plate, wheel and hatch floating apart in neat layers around a bare skeletal frame, dark background',
   },
   {

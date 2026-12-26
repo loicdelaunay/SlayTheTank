@@ -1,10 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { Action, ApplyResult, GameEvent, RunState, TankId } from '@angle-mort/engine';
+import { lockedIds, type Action, type ApplyResult, type GameEvent, type RunState, type TankId } from '@angle-mort/engine';
 import type { Config } from '../config.ts';
 import { AppError, safeError } from '../errors.ts';
 import type { Logger } from '../log.ts';
 import { WS_CLOSE, type AwayVote, type LobbyState, type PublicLobby, type ServerMsg, type SignalId, type Visibility } from '../protocol.ts';
-import { discover, engineErrorCode, eventsFor, isAwaited, isOver, type GameEngine, type Seen, type SeenKind } from './engine.ts';
+import { discover, engineErrorCode, eventsFor, isAwaited, isOver, viewOf, type GameEngine, type Seen, type SeenKind } from './engine.ts';
+import { runXp } from './progress.ts';
 import type { GameStore, LobbyRow, MemberRow, Result, ResultRow } from './store.ts';
 
 /** Une connexion WebSocket authentifiée, vue par les salons. */
@@ -215,11 +216,9 @@ export class Room {
     this.#needWaiting();
     if (this.#members.some((m) => !m.ready && m.id !== userId)) throw new AppError('not-ready');
     if (this.difficulty > (await this.#hostLimit())) throw new AppError('difficulty-locked');
-    const result = this.#d.engine.createRun({
-      seed: randomBytes(16).toString('hex'),
-      difficulty: this.difficulty,
-      players: this.#members.map(({ id, name, tank }) => ({ id, name, tank })),
-    });
+    // Lu au départ de chaque partie : ce que la précédente vient de débloquer compte déjà.
+    const players = await Promise.all(this.#members.map(async ({ id, name, tank }) => ({ id, name, tank, locked: lockedIds((await this.#d.store.progress(id)).xp) })));
+    const result = this.#d.engine.createRun({ seed: randomBytes(16).toString('hex'), difficulty: this.difficulty, players });
     this.#runId = randomUUID();
     this.#rev = 0;
     this.#playedMs = 0;
@@ -243,7 +242,7 @@ export class Room {
     let rest: ApplyResult | null = null;
     try {
       const state = await this.#load();
-      if (record) row = this.#resultRow(state, userId, true);
+      if (record) row = this.#resultRow(state, userId, !isOver(state));
       if (this.#members.length > 1) rest = this.#d.engine.removePlayer(state, userId);
     } catch (err) {
       // Une partie illisible ne doit retenir personne.
@@ -335,7 +334,7 @@ export class Room {
     m.conn.send({ m: 'lobby', lobby: this.view() });
     if (this.status === 'waiting') return;
     const state = await this.#load();
-    m.conn?.send({ m: 'state', rev: this.#rev, view: this.#d.engine.viewFor(state, m.id), events: [], full: true });
+    m.conn?.send({ m: 'state', rev: this.#rev, view: viewOf(this.#d.engine, state, m.id), events: [], full: true });
     m.conn?.send({ m: 'awayVote', votes: this.#votes() });
     if (this.status !== 'ended' || this.#unrecorded || !this.#runId) return;
     const result = this.#results.get(m.id) ?? (await this.#d.store.result(this.#runId, m.id));
@@ -562,7 +561,7 @@ export class Room {
 
   async #hostLimit(): Promise<number> {
     const host = this.#need(this.hostId);
-    return (await this.#d.store.unlocked(host.id))[host.tank];
+    return (await this.#d.store.progress(host.id)).unlocked[host.tank];
   }
   /** La difficulté suit ce que l'hôte a ouvert avec son tank. */
   async #clampDifficulty(): Promise<void> {
@@ -612,7 +611,7 @@ export class Room {
 
   #sendState(m: Member, state: RunState, events: GameEvent[], by: string | undefined): void {
     m.conn?.send({
-      m: 'state', rev: this.#rev, view: this.#d.engine.viewFor(state, m.id), events: eventsFor(events, m.id), ...(by ? { by } : {}),
+      m: 'state', rev: this.#rev, view: viewOf(this.#d.engine, state, m.id), events: eventsFor(events, m.id), ...(by ? { by } : {}),
     });
   }
 
@@ -670,6 +669,7 @@ export class Room {
       relics: p.relics.map((r) => r.id),
       stats: p.stats,
       killedBy: won || abandoned ? null : (s.combat?.encounter ?? s.seenEncounters.at(-1) ?? null),
+      xp: runXp(s, p, { won, abandoned }),
     };
   }
 

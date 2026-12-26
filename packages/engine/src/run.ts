@@ -28,7 +28,7 @@ const emptyStats = (): RunStats => ({
 });
 
 // ─── Création ─────────────────────────────────────────────────────────────────────────────────────
-export interface CreateRunOptions { seed: string; difficulty: number; players: { id: string; name: string; tank: TankId }[] }
+export interface CreateRunOptions { seed: string; difficulty: number; players: { id: string; name: string; tank: TankId; locked?: readonly string[] }[] }
 
 export function createRun(o: CreateRunOptions): ApplyResult {
   const ids = new Set(o.players.map((p) => p.id));
@@ -43,13 +43,13 @@ export function createRun(o: CreateRunOptions): ApplyResult {
     map: { act: 1, nodes: [], bossEncounter: '' }, nodeId: null, visited: [], phase: 'map',
     players: [], seenEncounters: [], seenEvents: [], relicPool: [], uid: 1,
   };
-  for (const { id, name, tank } of o.players) {
+  for (const { id, name, tank, locked } of o.players) {
     const def = tankDef(tank);
     s.players.push({
       id, name, tank, hp: Math.ceil((def.maxHp * startHpPct(o.difficulty)) / 100), maxHp: def.maxHp, scrap: START.scrap,
       deck: [...def.deck, ...(startsRusty(o.difficulty) ? [RUST] : [])].map((card) => newCard(s, card)),
       relics: [], potions: Array.from({ length: START.potionSlots + (def.mods.potionSlots ?? 0) }, () => null),
-      done: false, removals: 0, stats: emptyStats(),
+      done: false, removals: 0, ...(locked?.length ? { locked: [...locked] } : {}), stats: emptyStats(),
     });
   }
   // La réserve dépend du nombre de joueurs : une fois l'équipe complète.

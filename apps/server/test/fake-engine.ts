@@ -1,9 +1,10 @@
-import type { Action, ApplyResult, CardInst, CombatState, GameEvent, PlayerRun, RunState, RunView, TankId, Unit } from '@angle-mort/engine';
+import type { Action, ApplyResult, CardInst, CombatState, GameEvent, PlayerRun, RunState, RunView, Unit } from '@angle-mort/engine';
 import type { GameEngine } from '../src/game/engine.ts';
 
 /**
  * Moteur minimal pour tester le serveur sans dépendre des règles : trois combats à la suite, un ennemi à 20 PV
- * par joueur, chaque carte lui retire 10 PV. `die` : jouer cette carte détruit son propre tank.
+ * par joueur, chaque carte lui retire 10 PV. Le deuxième est une élite, le troisième un boss.
+ * `die` : jouer cette carte détruit son propre tank.
  */
 class FakeError extends Error {
   readonly code: string;
@@ -14,6 +15,7 @@ class FakeError extends Error {
   }
 }
 const FLOORS = 3;
+const KINDS = ['combat', 'elite', 'boss'] as const;
 const hidden = (_card: CardInst, i: number): CardInst => ({ uid: `h${i}`, id: 'hidden', up: false });
 const card = (s: RunState, id: string): CardInst => ({ uid: `c${s.uid++}`, id, up: false });
 
@@ -33,13 +35,14 @@ function deal(s: RunState, c: CombatState, ev: GameEvent[]): void {
 
 function openCombat(s: RunState, ev: GameEvent[]): void {
   s.floor++;
+  s.totalFloors++;
   s.nodeId = `n${s.floor}`;
   s.visited.push(s.nodeId);
   s.seenEncounters.push(`encounter-${s.floor}`);
   s.phase = 'combat';
   for (const p of s.players) { delete p.vote; p.done = false; }
   s.combat = {
-    encounter: `encounter-${s.floor}`, kind: 'combat', turn: 1, side: 'players', nextEnemy: 2,
+    encounter: `encounter-${s.floor}`, kind: KINDS[s.floor - 1]!, turn: 1, side: 'players', nextEnemy: 2,
     enemies: [{ ...unit('e:1', 'enemy', 'moustique', 20 * s.players.length), side: 'enemy', move: 'm', history: [], phase: 0, targets: [], touchedBy: [], hookState: [] }],
     players: s.players.map((p) => ({
       playerId: p.id, unit: unit(`p:${p.id}`, 'player', p.tank, p.hp), energy: 3, hand: [], draw: [card(s, 'z-card'), card(s, 'a-card')], discard: [], exhaust: [],
@@ -58,6 +61,10 @@ function advance(s: RunState, ev: GameEvent[]): void {
     if (!alive.length) end(s, false, ev);
     else if (c.enemies.every((e) => !e.alive)) {
       ev.push({ e: 'combatEnd', won: true });
+      for (const { stats } of s.players) {
+        if (c.kind === 'elite') stats.elites++;
+        if (c.kind === 'boss') stats.bosses++;
+      }
       delete s.combat;
       if (s.floor === FLOORS) end(s, true, ev);
       else {
@@ -94,8 +101,8 @@ export const fakeEngine: GameEngine = {
       v: 1, seed, rng: { shot: 1 }, difficulty, act: 1, floor: 0, totalFloors: 0, map: { act: 1, nodes: [], bossEncounter: 'boss' }, nodeId: null, visited: [],
       phase: 'map', players: [], seenEncounters: [], seenEvents: [], relicPool: [['future-relic']], uid: 1,
     };
-    s.players = players.map(({ id, name, tank }: { id: string; name: string; tank: TankId }) => ({
-      id, name, tank, hp: 50, maxHp: 50, scrap: 99, deck: [card(s, 'starter-shot'), card(s, 'starter-plate')], relics: [{ id: 'starter-relic' }], potions: ['glue', null, null],
+    s.players = players.map(({ id, name, tank, locked }) => ({
+      id, name, tank, ...(locked?.length ? { locked: [...locked] } : {}), hp: 50, maxHp: 50, scrap: 99, deck: [card(s, 'starter-shot'), card(s, 'starter-plate')], relics: [{ id: 'starter-relic' }], potions: ['glue', null, null],
       done: false, removals: 0,
       stats: { dmgDealt: 0, dmgTaken: 0, pierces: 0, ricochets: 0, bestHit: 0, kills: 0, elites: 0, bosses: 0, torn: 0, crossfires: 0, cardsPlayed: 0, scrapEarned: 0 },
     }));

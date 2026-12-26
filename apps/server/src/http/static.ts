@@ -29,9 +29,13 @@ export async function registerWeb(app: FastifyInstance, dist: string | null): Pr
   });
 }
 
-/** Le code porte une empreinte dans son nom ; images, musiques et polices non, elles se revalident. */
+/**
+ * Le code, les images et les musiques portent une empreinte dans leur nom (moustique.1a2b3c4d.webp) : jamais à revérifier. Leur liste
+ * garde le sien : toujours à revérifier. Mêmes règles que deploy/nginx/angle-mort.conf.
+ */
 function cachePolicy(path: string): string {
-  if (path.startsWith('/build/')) return `public, max-age=${365 * DAY}, immutable`;
+  if (path.startsWith('/build/') || /^\/assets\/.+\.[0-9a-f]{8}\.(webp|mp3)$/.test(path)) return `public, max-age=${365 * DAY}, immutable`;
+  if (path === '/assets/manifest.json') return 'no-cache';
   if (/^\/(assets|fonts|icons)\//.test(path)) return `public, max-age=${DAY}, stale-while-revalidate=${7 * DAY}`;
   return 'no-cache';
 }

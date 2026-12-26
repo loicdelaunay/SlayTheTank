@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Action, GameEvent, RunView } from '@angle-mort/engine';
-import type { AwayVote, ClientMsg, HistoryRun, LobbyState, ServerMsg, SignalId } from '@angle-mort/server/protocol';
+import type { AwayVote, ClientMsg, HistoryRun, LobbyState, RunProgress, ServerMsg, SignalId } from '@angle-mort/server/protocol';
 import { GameSocket, type SocketStatus } from '../net/socket.ts';
 
 /** Lot d'événements à animer. `after` est la vue qui en résulte. */
@@ -32,7 +32,9 @@ interface GameStore {
   log: LogLine[];
   /** Noms des unités vues dans ce combat (les invoqués et détruits compris). */
   unitDefs: Record<string, string>;
-  result: { run: HistoryRun; unlocked?: number } | null;
+  result: { run: HistoryRun; unlocked?: number; progress?: RunProgress } | null;
+  /** Le joueur a demandé à rejouer : son bilan se ferme dès que le salon rouvre. Sinon il reste lu jusqu'au bout, même si un allié est plus pressé. */
+  again: boolean;
   /** Actions envoyées et pas encore confirmées. */
   waiting: number[];
   /** Une action attend sa confirmation depuis trop longtemps. */
@@ -47,7 +49,7 @@ interface GameStore {
 
 const EMPTY: GameStore = {
   code: null, socket: 'idle', lobby: null, view: null, rev: 0, stage: null, queue: [], votes: [], hovers: {}, bubbles: [], log: [], unitDefs: {},
-  result: null, waiting: [], slow: false, dropped: false, replaced: false, refusal: null, lobbyError: null,
+  result: null, again: false, waiting: [], slow: false, dropped: false, replaced: false, refusal: null, lobbyError: null,
 };
 export const useGame = create<GameStore>(() => EMPTY);
 const { setState: set, getState: get } = useGame;
@@ -79,7 +81,8 @@ export function receive(m: ServerMsg): void {
   switch (m.m) {
     case 'lobby': {
       const restarted = m.lobby.status === 'waiting' && s.lobby?.status !== 'waiting';
-      set({ lobby: m.lobby, lobbyError: null, ...(restarted && { view: null, stage: null, queue: [], result: null, votes: [], hovers: {}, log: [] }) });
+      const closes = (restarted && s.again) || (m.lobby.status === 'playing' && s.lobby?.status === 'waiting');
+      set({ lobby: m.lobby, lobbyError: null, ...(restarted && { view: null, stage: null, queue: [], again: false, votes: [], hovers: {}, log: [] }), ...(closes && { result: null }) });
       break;
     }
     case 'state': {
@@ -115,7 +118,7 @@ export function receive(m: ServerMsg): void {
       break;
     }
     case 'hover': set({ hovers: { ...s.hovers, [m.from]: { card: m.card, target: m.target } } }); break;
-    case 'result': set({ result: { run: m.run, ...(m.unlocked !== undefined && { unlocked: m.unlocked }) } }); break;
+    case 'result': set({ result: { run: m.run, ...(m.unlocked !== undefined && { unlocked: m.unlocked }), ...(m.progress && { progress: m.progress }) } }); break;
     case 'error': set({ lobbyError: m.code }); break;
     case 'replaced': set({ replaced: true }); transport.close(); break;
     case 'pong': break;
@@ -142,6 +145,11 @@ export function detach(): void {
   set({ ...EMPTY });
 }
 export const send = (m: ClientMsg): boolean => transport.send(m);
+/** « Rejouer ensemble » : rouvre le salon, ou y entre si un allié l'a déjà rouvert. */
+export function playAgain(): void {
+  if (get().lobby?.status === 'waiting') set({ result: null });
+  else if (transport.send({ m: 'lobby', op: 'again' })) set({ again: true });
+}
 export function act(action: Action): boolean {
   const seq = ++nextSeq;
   if (!transport.send({ m: 'act', seq, action })) { refuse('network'); return false; }

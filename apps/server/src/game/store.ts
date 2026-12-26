@@ -1,7 +1,8 @@
 import type { RunState, RunStats, TankId } from '@angle-mort/engine';
-import type { Db } from '../db/db.ts';
-import type { Collection, HistoryRun, LobbyState, Visibility } from '../protocol.ts';
+import type { Db, Queryable } from '../db/db.ts';
+import type { Collection, HistoryRun, LobbyState, Me, RunProgress, Visibility } from '../protocol.ts';
 import { MAX_DIFFICULTY, TANK_IDS, type SeenKind } from './engine.ts';
+import { progressOf } from './progress.ts';
 
 export interface MemberRow {
   id: string;
@@ -41,11 +42,15 @@ export interface ResultRow {
   relics: string[];
   stats: RunStats;
   killedBy: string | null;
+  /** Expérience gagnée avec ce tank. */
+  xp: number;
 }
 export interface Result {
   run: HistoryRun;
   /** Niveau de difficulté que cette victoire vient d'ouvrir. */
   unlocked?: number;
+  /** Absent des parties d'avant l'expérience. */
+  progress?: RunProgress;
 }
 
 interface HistoryDbRow {
@@ -64,10 +69,11 @@ interface HistoryDbRow {
   stats: RunStats;
   killed_by: string | null;
   unlocked: number | null;
+  progress: RunProgress | null;
 }
 
 const HISTORY_COLUMNS =
-  'id, ended_at, won, abandoned, difficulty, act, floor, duration_sec, tank, players, deck, relics, stats, killed_by, unlocked';
+  'id, ended_at, won, abandoned, difficulty, act, floor, duration_sec, tank, players, deck, relics, stats, killed_by, unlocked, progress';
 
 const toHistory = (r: HistoryDbRow): HistoryRun => ({
   id: String(r.id),
@@ -85,7 +91,9 @@ const toHistory = (r: HistoryDbRow): HistoryRun => ({
   stats: r.stats,
   ...(r.killed_by ? { killedBy: r.killed_by } : {}),
 });
-const toResult = (r: HistoryDbRow): Result => ({ run: toHistory(r), ...(r.unlocked === null ? {} : { unlocked: r.unlocked }) });
+const toResult = (r: HistoryDbRow): Result => ({
+  run: toHistory(r), ...(r.unlocked === null ? {} : { unlocked: r.unlocked }), ...(r.progress ? { progress: r.progress } : {}),
+});
 
 /** Pseudo laissé dans l'historique des autres quand un compte disparaît. */
 export const ERASED_NAME = '—';
@@ -136,42 +144,48 @@ export class GameStore {
     await this.#db.query('DELETE FROM lobbies WHERE code = $1', [code]);
   }
 
-  /** Enregistre des fins de partie : historique, statistiques et difficulté ouverte. Rejouable sans doublon. */
+  /**
+   * Enregistre des fins de partie : historique, statistiques, difficulté ouverte et expérience. Rejouable sans doublon : la ligne
+   * d'historique, unique par joueur et par partie, commande tout le reste.
+   */
   async recordResults(rows: ResultRow[]): Promise<Map<string, Result>> {
     return this.#db.tx(async (q) => {
       const out = new Map<string, Result>();
       for (const r of [...rows].sort((a, b) => (a.userId < b.userId ? -1 : 1))) {
-        const [inserted] = await q.query<HistoryDbRow>(
+        const inserted = await q.query(
           `INSERT INTO run_history (run_id, user_id, won, abandoned, difficulty, act, floor, duration_sec, tank, players, deck, relics, stats, killed_by)
            SELECT $1::text, u.id, $3::boolean, $4::boolean, $5::int, $6::int, $7::int, $8::int, $9::text, $10::jsonb, $11::jsonb, $12::jsonb, $13::jsonb, $14::text
              FROM users u WHERE u.id = $2
-           ON CONFLICT (run_id, user_id) DO NOTHING RETURNING ${HISTORY_COLUMNS}`,
+           ON CONFLICT (run_id, user_id) DO NOTHING RETURNING id`,
           [
             r.runId, r.userId, r.won, r.abandoned, r.difficulty, r.act, r.floor, r.durationSec, r.tank,
             JSON.stringify(r.players), JSON.stringify(r.deck), JSON.stringify(r.relics), JSON.stringify(r.stats), r.killedBy,
           ],
         );
-        if (!inserted) {
-          const [known] = await q.query<HistoryDbRow>(`SELECT ${HISTORY_COLUMNS} FROM run_history WHERE run_id = $1 AND user_id = $2`, [r.runId, r.userId]);
-          if (known) out.set(r.userId, toResult(known));
-          continue;
-        }
-        const [before] = await q.query<{ unlocked: number }>('SELECT unlocked FROM tank_progress WHERE user_id = $1 AND tank = $2', [r.userId, r.tank]);
-        const opens = r.won ? Math.min(MAX_DIFFICULTY, r.difficulty + 1) : 0;
-        await q.query(
-          `INSERT INTO tank_progress AS t (user_id, tank, runs, wins, best, unlocked) VALUES ($1, $2, 1, $3, $4, $5)
-           ON CONFLICT (user_id, tank) DO UPDATE SET runs = t.runs + 1, wins = t.wins + EXCLUDED.wins,
-             best = GREATEST(t.best, EXCLUDED.best), unlocked = GREATEST(t.unlocked, EXCLUDED.unlocked)`,
-          [r.userId, r.tank, r.won ? 1 : 0, r.won ? r.difficulty : -1, opens],
-        );
-        if (opens > (before?.unlocked ?? 0)) {
-          await q.query('UPDATE run_history SET unlocked = $3 WHERE run_id = $1 AND user_id = $2', [r.runId, r.userId, opens]);
-          inserted.unlocked = opens;
-        }
-        out.set(r.userId, toResult(inserted));
+        if (inserted.length) await this.#credit(q, r);
+        const [row] = await q.query<HistoryDbRow>(`SELECT ${HISTORY_COLUMNS} FROM run_history WHERE run_id = $1 AND user_id = $2`, [r.runId, r.userId]);
+        if (row) out.set(r.userId, toResult(row));
       }
       return out;
     });
+  }
+
+  /** Porte une fin de partie au compte du joueur, et note sur sa ligne d'historique ce qu'elle a ouvert. */
+  async #credit(q: Queryable, r: ResultRow): Promise<void> {
+    const [before] = await q.query<{ unlocked: number }>('SELECT unlocked FROM tank_progress WHERE user_id = $1 AND tank = $2', [r.userId, r.tank]);
+    const opens = r.won ? Math.min(MAX_DIFFICULTY, r.difficulty + 1) : 0;
+    // L'addition se fait en base et le total en revient : deux fins de partie simultanées ne s'effacent pas l'une l'autre.
+    const [after] = await q.query<{ xp: number }>(
+      `INSERT INTO tank_progress AS t (user_id, tank, runs, wins, best, unlocked, xp) VALUES ($1, $2, 1, $3, $4, $5, $6)
+       ON CONFLICT (user_id, tank) DO UPDATE SET runs = t.runs + 1, wins = t.wins + EXCLUDED.wins, best = GREATEST(t.best, EXCLUDED.best),
+         unlocked = GREATEST(t.unlocked, EXCLUDED.unlocked), xp = t.xp + EXCLUDED.xp
+       RETURNING xp`,
+      [r.userId, r.tank, r.won ? 1 : 0, r.won ? r.difficulty : -1, opens, r.xp],
+    );
+    if (!after) throw new Error('progression non enregistrée');
+    await q.query('UPDATE run_history SET unlocked = $3, progress = $4::jsonb WHERE run_id = $1 AND user_id = $2', [
+      r.runId, r.userId, opens > (before?.unlocked ?? 0) ? opens : null, JSON.stringify(progressOf(r.tank, after.xp - r.xp, after.xp)),
+    ]);
   }
 
   async result(runId: string, userId: string): Promise<Result | null> {
@@ -180,17 +194,29 @@ export class GameStore {
   }
 
   async history(userId: string, before: string | null, limit: number): Promise<HistoryRun[]> {
+    return (await this.results(userId, before, limit)).map((r) => r.run);
+  }
+
+  /** L'historique avec ce que chaque partie a rapporté. */
+  async results(userId: string, before: string | null, limit: number): Promise<Result[]> {
     const rows = await this.#db.query<HistoryDbRow>(
       `SELECT ${HISTORY_COLUMNS} FROM run_history WHERE user_id = $1 AND ($2::bigint IS NULL OR id < $2::bigint) ORDER BY id DESC LIMIT $3`,
       [userId, before, limit],
     );
-    return rows.map(toHistory);
+    return rows.map(toResult);
   }
 
-  async unlocked(userId: string): Promise<Record<TankId, number>> {
-    const rows = await this.#db.query<{ tank: TankId; unlocked: number }>('SELECT tank, unlocked FROM tank_progress WHERE user_id = $1', [userId]);
-    const out: Record<TankId, number> = { casemate: 0, billard: 0, rempart: 0, demonteur: 0 };
-    for (const r of rows) if (TANK_IDS.includes(r.tank)) out[r.tank] = r.unlocked;
+  /** Difficulté ouverte, difficulté gagnée et expérience, par tank. */
+  async progress(userId: string): Promise<Pick<Me, 'unlocked' | 'best' | 'xp'>> {
+    const rows = await this.#db.query<{ tank: TankId; unlocked: number; best: number; xp: number }>('SELECT tank, unlocked, best, xp FROM tank_progress WHERE user_id = $1', [userId]);
+    const all = (n: number): Record<TankId, number> => ({ casemate: n, billard: n, rempart: n, demonteur: n });
+    const out = { unlocked: all(0), best: all(-1), xp: all(0) };
+    for (const { tank, unlocked, best, xp } of rows) {
+      if (!TANK_IDS.includes(tank)) continue;
+      out.unlocked[tank] = unlocked;
+      out.best[tank] = best;
+      out.xp[tank] = xp;
+    }
     return out;
   }
 

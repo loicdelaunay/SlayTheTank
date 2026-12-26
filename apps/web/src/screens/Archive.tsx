@@ -1,6 +1,6 @@
 /** Collection et historique. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CARDS, describeEnemyTraits, describeMove, ENEMIES, POTIONS, RELICS, TANKS, type CardDef, type CardPool, type EnemyDef, type TankId } from '@angle-mort/engine';
+import { CARDS, describeEnemyTraits, describeMove, ENEMIES, POTIONS, RELICS, TANK_IDS, TANKS, unlockedBy, type CardDef, type CardPool, type EnemyDef, type TankId } from '@angle-mort/engine';
 import type { Collection, HistoryRun } from '@angle-mort/server/protocol';
 import { Icon } from '../art/icons.tsx';
 import { TankSprite } from '../art/TankSprite.tsx';
@@ -12,10 +12,13 @@ import { useSession } from '../store/session.ts';
 import { Card } from '../ui/Card.tsx';
 import { CardGrid, CardZoom, sortCards } from '../ui/CardGrid.tsx';
 import { ItemInfo, PotionPic, RelicPic } from '../ui/Item.tsx';
+import { LevelLine } from '../ui/level.tsx';
+import { LockedCard, PiecePic, PieceZoom, tiedTo } from '../ui/Piece.tsx';
+import { Workshop } from '../ui/Workshop.tsx';
+import { isNamed, lockOf, xpOf, type Lock, type Piece } from '../progress.ts';
 import { Btn, Choice, Empty, Modal, Sheet, Spinner } from '../ui/kit.tsx';
 import { Page } from '../ui/Page.tsx';
 import { RichText } from '../ui/RichText.tsx';
-import { TANK_IDS } from './Garage.tsx';
 import { duration, encounterName, StatTable } from './End.tsx';
 
 type Tab = 'cards' | 'relics' | 'potions' | 'enemies';
@@ -24,6 +27,7 @@ const POOLS: CardPool[] = [...TANK_IDS, 'neutral', 'malus'];
 export function CollectionPage() {
   const { t, l, lang } = useI18n(), me = useSession((s) => s.me);
   const [tab, setTab] = useState<Tab>('cards'), [pool, setPool] = useState<CardPool>('casemate'), [data, setData] = useState<Collection | null>(null);
+  const [owner, setOwner] = useState<TankId | 'all'>('all'), [locked, setLocked] = useState<Piece | null>(null), [bench, setBench] = useState<TankId | null>(null);
   const [card, setCard] = useState<CardDef | null>(null), [foe, setFoe] = useState<EnemyDef | null>(null), [item, setItem] = useState<{ kind: 'relic' | 'potion'; id: string } | null>(null);
   useEffect(() => { playMusic('menu'); if (me) api.collection().then(setData, () => undefined); }, [me]);
   const seen = useMemo(() => ({ cards: new Set(data?.cards), relics: new Set(data?.relics), potions: new Set(data?.potions), enemies: new Set(data?.enemies) }), [data]);
@@ -31,17 +35,28 @@ export function CollectionPage() {
   const count = (k: Tab, all: number): string => (me ? `${seen[k].size}/${all}` : String(all));
   // Sans compte, rien n'est grisé : la collection sert de vitrine.
   const known = (k: Tab, id: string): boolean => !me || seen[k].has(id);
+  const lockFor = (id: string): Lock | undefined => (me ? lockOf(id, me.xp) : undefined), named = (at: Lock): boolean => isNamed(at, xpOf(me?.xp, at.tank));
+  const where = (at: Lock): string => t('bench.where', { n: at.level, tank: l(TANKS[at.tank].name) }), poolTank = TANK_IDS.find((x) => x === pool);
+  const relics = owner === 'all' ? Object.values(RELICS) : Object.values(RELICS).filter((r) => tiedTo(r.id, owner)).sort((a, b) => (unlockedBy(a.id)?.level ?? 0) - (unlockedBy(b.id)?.level ?? 0));
   return (
     <Page title={t('collection.title')} wide className="page-coll">
       <Sheet className="coll">
         <Choice hideLabel label={t('collection.title')} value={tab} onChange={setTab} options={[{ value: 'cards', label: `${t('collection.cards')} ${count('cards', Object.keys(CARDS).length)}` }, { value: 'relics', label: `${t('run.relics')} ${count('relics', Object.keys(RELICS).length)}` }, { value: 'potions', label: `${t('run.supplies')} ${count('potions', Object.keys(POTIONS).length)}` }, { value: 'enemies', label: `${t('collection.enemies')} ${count('enemies', Object.keys(ENEMIES).length)}` }]} />
-        {!me && <p className="note">{t('collection.login')}</p>}
+        <p className="note">{t(me ? 'collection.legend' : 'collection.login')}</p>
         {tab === 'cards' && <><Choice hideLabel label={t('collection.pool')} value={pool} onChange={setPool} options={POOLS.map((p) => ({ value: p, label: p in TANKS ? l(TANKS[p as TankId].name) : t(p === 'neutral' ? 'collection.neutral' : 'collection.malus') }))} />
-          <ul className="card-grid">{cards.map((c) => <li key={c.id} className={known('cards', c.id) ? '' : 'unseen'}><button type="button" className="card-btn" onClick={() => setCard(CARDS[c.id] ?? null)}><Card card={c} /></button></li>)}</ul></>}
-        {tab === 'relics' && <ul className="item-grid">{Object.values(RELICS).map((r) => <li key={r.id} className={known('relics', r.id) ? '' : 'unseen'}><button type="button" onClick={() => setItem({ kind: 'relic', id: r.id })}><RelicPic id={r.id} /><span>{l(r.name)}</span></button></li>)}</ul>}
+          {me && poolTank && <div className="coll-lvl"><LevelLine xp={xpOf(me.xp, poolTank)} /><Btn small icon="brush" onClick={() => setBench(poolTank)}>{t('bench.open')}</Btn></div>}
+          <ul className="card-grid">{cards.map((c) => { const lock = lockFor(c.id);
+            return lock ? <li key={c.id}><button type="button" className="card-btn" aria-label={`${named(lock) ? l(CARDS[c.id]?.name) : t('bench.mystery')}. ${where(lock)}`} onClick={() => setLocked({ kind: 'card', id: c.id })}><LockedCard id={c.id} lock={lock} named={named(lock)} /></button></li>
+              : <li key={c.id} className={known('cards', c.id) ? '' : 'unseen'}><button type="button" className="card-btn" onClick={() => setCard(CARDS[c.id] ?? null)}><Card card={c} /></button></li>; })}</ul></>}
+        {tab === 'relics' && <><Choice hideLabel label={t('collection.owner')} value={owner} onChange={setOwner} options={[{ value: 'all', label: t('collection.all') }, ...TANK_IDS.map((x) => ({ value: x, label: l(TANKS[x].name) }))]} />
+          <ul className="item-grid">{relics.map((r) => { const lock = lockFor(r.id);
+            return lock ? <li key={r.id} className="item-locked"><button type="button" aria-label={`${named(lock) ? l(r.name) : t('bench.mystery')}. ${where(lock)}`} onClick={() => setLocked({ kind: 'relic', id: r.id })}><span className="item-pic"><PiecePic piece={{ kind: 'relic', id: r.id }} painted={false} /></span><span>{named(lock) ? l(r.name) : '?'}</span><small><Icon name="lock" size={15} />{where(lock)}</small></button></li>
+              : <li key={r.id} className={known('relics', r.id) ? '' : 'unseen'}><button type="button" onClick={() => setItem({ kind: 'relic', id: r.id })}><RelicPic id={r.id} /><span>{l(r.name)}</span></button></li>; })}</ul></>}
         {tab === 'potions' && <ul className="item-grid">{Object.values(POTIONS).map((r) => <li key={r.id} className={known('potions', r.id) ? '' : 'unseen'}><button type="button" onClick={() => setItem({ kind: 'potion', id: r.id })}><PotionPic id={r.id} /><span>{l(r.name)}</span></button></li>)}</ul>}
         {tab === 'enemies' && ([1, 2, 3] as const).map((a) => <section key={a}><h2>{t('map.title', { act: roman(a) })}</h2><ul className="foe-grid">{Object.values(ENEMIES).filter((e) => e.act === a).map((e) => <li key={e.id} className={known('enemies', e.id) ? '' : 'unseen'}><button type="button" onClick={() => setFoe(e)}><TankSprite look={e.look} asset={`enemy/${e.id}`} flip /><span>{l(e.name)}</span>{e.tier !== 'normal' && e.tier !== 'minion' && <Icon name={e.tier === 'boss' ? 'boss' : 'elite'} size={22} title={t(e.tier === 'boss' ? 'room.boss' : 'room.elite')} />}</button></li>)}</ul></section>)}
       </Sheet>
+      {locked && <PieceZoom piece={locked} xp={me?.xp} onClose={() => setLocked(null)} />}
+      {bench && <Workshop tank={bench} xp={me?.xp} onClose={() => setBench(null)} />}
       {card && <CardZoom card={{ id: card.id, up: false }} onClose={() => setCard(null)} />}
       {item && <Modal title={l((item.kind === 'relic' ? RELICS : POTIONS)[item.id]?.name)} onClose={() => setItem(null)}><div className="potion-panel"><div className="potion-big">{item.kind === 'relic' ? <RelicPic id={item.id} /> : <PotionPic id={item.id} />}</div><ItemInfo kind={item.kind} id={item.id} /></div></Modal>}
       {foe && <Modal title={l(foe.name)} onClose={() => setFoe(null)}><div className="foe-sheet"><TankSprite look={foe.look} asset={`enemy/${foe.id}`} flip ground /><ul className="spec-stats"><li><Icon name="heart" size={22} /><b>{foe.hp[0]}–{foe.hp[1]}</b></li><li><Icon name="armor" size={22} /><b>{foe.armor}</b></li></ul>{describeEnemyTraits(foe, lang) && <p><RichText text={describeEnemyTraits(foe, lang)} /></p>}<h3>{t('collection.moves')}</h3><dl className="glossary">{foe.moves.map((m) => <div key={m.id}><dt>{l(m.name)}</dt><dd><RichText text={describeMove(m, lang)} /></dd></div>)}</dl></div></Modal>}

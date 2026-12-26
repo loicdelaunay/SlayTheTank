@@ -7,7 +7,7 @@ import type { Ctx } from './context.ts';
 import { messageOf, UserError } from './errors.ts';
 import { writeAtomic } from './files.ts';
 import { jobEnded, type BatchJob } from './google.ts';
-import { AmbiguousError } from './http.ts';
+import { AmbiguousError, HttpError } from './http.ts';
 import { list, num, str } from './json.ts';
 import { failKey, fixedPrice, imagePrice, itemsOf, MUSIC_USD, sumPrices, takeId, UPSCALE_USD, usageCost, usd, type Entry, type Item, type Kind, type Price } from './ledger.ts';
 import { mp3Seconds } from './mp3.ts';
@@ -277,6 +277,8 @@ async function paid<T>(ctx: Ctx, o: Order, call: () => Promise<T>, read: (answer
   try { ledger.settle(e, { ...cost, ...(!copied && { failed: lost(unwritten) }) }); } catch { /* le registre garde la réservation : elle sera comptée à la prochaine commande */ }
   throw new UserError(stop);
 }
+/** Sujet refusé par les filtres de Google (droits d'auteur, sécurité) : non facturé, et propre à ce sujet. */
+const isBlocked = (e: unknown): boolean => e instanceof HttpError && e.status === 400 && /blocked|recitation|prohibited|safety/i.test(e.message);
 /** Appels payants l'un après l'autre. Un refus isolé n'arrête rien ; on s'arrête quand insister ne ferait que payer. */
 async function inTurn<T>(ctx: Ctx, all: T[], name: (t: T) => string, run: (t: T) => Promise<void>): Promise<number> {
   let ok = 0, unsure = 0;
@@ -284,7 +286,7 @@ async function inTurn<T>(ctx: Ctx, all: T[], name: (t: T) => string, run: (t: T)
     try { await run(t); ok++; unsure = 0; } catch (e) {
       if (e instanceof UserError) throw e;
       ctx.out(`${name(t)} : ${messageOf(e)}`);
-      if (e instanceof Refused) { unsure = 0; continue; }
+      if (e instanceof Refused || isBlocked(e)) { unsure = 0; continue; }
       if (!(e instanceof AmbiguousError)) throw new UserError('Arrêt : l’appel n’a pas abouti (raison ci-dessus). Il n’est pas facturé. Lancez « check ».');
       if (++unsure === 2) throw new UserError('Arrêt : deux appels de suite sans résultat, comptés comme payés. Voyez les raisons ci-dessus avant de relancer.');
     }

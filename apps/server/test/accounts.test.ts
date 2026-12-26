@@ -17,6 +17,8 @@ describe('inscription, confirmation, connexion', () => {
     expect(r.status).toBe(200);
     expect(r.body.me).toMatchObject({ email: 'claire@example.test', emailVerified: false, name: 'Claire 35', lang: 'fr', lobby: null });
     expect(r.body.me.unlocked).toEqual({ casemate: 0, billard: 0, rempart: 0, demonteur: 0 });
+    expect(r.body.me.best).toEqual({ casemate: -1, billard: -1, rempart: -1, demonteur: -1 });
+    expect(r.body.me.xp).toEqual({ casemate: 0, billard: 0, rempart: 0, demonteur: 0 });
     const cookie = r.headers.getSetCookie()[0]!;
     expect(cookie).toMatch(/^am_session=[A-Za-z0-9_-]{43};/);
     expect(cookie).toContain('HttpOnly');
@@ -60,7 +62,7 @@ describe('inscription, confirmation, connexion', () => {
     await victim.post('/auth/forgot', { email });
     await server.app.background.idle();
     const mine = await victim.post<{ me: Me }>('/auth/reset', { token: tokenIn(lastMail(email)), password: 'peinture mate 42' });
-    expect(mine.body.me).toMatchObject({ email, emailVerified: true });
+    expect(mine.body.me).toMatchObject({ email, emailVerified: true, xp: { casemate: 0 } });
     expect((await intruder.get('/me')).body).toEqual({ me: null });
     expect((await intruder.post('/auth/login', { email, password: PASSWORD })).body).toEqual({ error: 'bad-credentials' });
   });
@@ -167,6 +169,15 @@ it('un nouveau mot de passe annule le lien « mot de passe oublié » en attente
   expect(await server.db.query('SELECT 1 FROM email_tokens WHERE token_hash = $1', [hashToken(token)])).toHaveLength(1);
   expect((await c.request('PATCH', '/me', { password: { current: PASSWORD, next: 'peinture mate 42' } })).status).toBe(200);
   expect((await new Client(server).post('/auth/reset', { token, password: 'peinture mate 43' })).body).toEqual({ error: 'bad-token' });
+});
+
+it('met les jetons des liens dans le fragment, que le navigateur garde pour lui', async () => {
+  const c = await Client.player(server);
+  await c.post('/auth/forgot', { email: c.me.email });
+  await server.app.background.idle();
+  const links = server.mails.filter((m) => m.to === c.me.email).map(({ mail }) => new URL('link' in mail ? mail.link : ''));
+  expect(links.map((l) => [l.origin, l.pathname, l.search])).toEqual([['http://localhost:5173', '/verify', ''], ['http://localhost:5173', '/reset', '']]);
+  for (const l of links) expect(l.hash).toMatch(/^#token=[A-Za-z0-9_-]{43}$/);
 });
 
 describe('profil', () => {

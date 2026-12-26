@@ -1,7 +1,7 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 25.84783,
+ "committedUsd": 26.24783,
  "entries": [
   {
    "id": "b001",
@@ -939,9 +939,81 @@
    "kind": "music",
    "at": "2026-12-26T11:38:05.151Z",
    "label": "musique menu",
-   "status": "reserved",
+   "status": "done",
    "items": [
     "music/menu 3 6df44b42"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m014",
+   "kind": "music",
+   "at": "2026-12-26T11:38:31.813Z",
+   "label": "musique map-1",
+   "status": "done",
+   "items": [
+    "music/map-1 1 cc9db762"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m015",
+   "kind": "music",
+   "at": "2026-12-26T11:38:59.852Z",
+   "label": "musique map-1",
+   "status": "done",
+   "items": [
+    "music/map-1 2 cc9db762"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m016",
+   "kind": "music",
+   "at": "2026-12-26T11:39:24.754Z",
+   "label": "musique map-2",
+   "status": "done",
+   "items": [
+    "music/map-2 1 a851d99e"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m017",
+   "kind": "music",
+   "at": "2026-12-26T11:39:49.123Z",
+   "label": "musique map-2",
+   "status": "void",
+   "items": [
+    "music/map-2 2 a851d99e"
+   ],
+   "reservedUsd": 0.08,
+   "note": "400 : Request blocked due to copyright/recitation content. Please modify your input and retry."
+  },
+  {
+   "id": "m018",
+   "kind": "music",
+   "at": "2026-12-26T12:15:49.877Z",
+   "label": "musique map-2",
+   "status": "done",
+   "items": [
+    "music/map-2 2 a851d99e"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m019",
+   "kind": "music",
+   "at": "2026-12-26T12:16:16.821Z",
+   "label": "musique map-3",
+   "status": "reserved",
+   "items": [
+    "music/map-3 1 c7e2068d"
    ],
    "reservedUsd": 0.08
   }

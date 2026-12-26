@@ -36,7 +36,7 @@ function KitFrame({ color }: { color: string }) {
   );
 }
 /** Cadre de grappe : tube de plastique gris, ou de la couleur de la peinture une fois peinte. */
-function SprueFrame({ painted, y }: { painted: boolean; /** Hauteur de la barre qui sépare l'image du texte. */ y: number }) {
+export function SprueFrame({ painted, y }: { painted: boolean; /** Hauteur de la barre qui sépare l'image du texte. */ y: number }) {
   const [d, m, l] = painted ? ['#7a5006', '#d99b1c', '#ffe08a'] : ['#555a5e', '#9aa1a3', '#dcdedf'];
   const bar = `M12 ${y}H138`;
   return (

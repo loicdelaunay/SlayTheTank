@@ -71,7 +71,7 @@ export const cardPool = (s: RunState, pool: CardPool): CardDef[] =>
 /** Tire une carte, ou undefined si le paquet est vide. */
 export function rollCard(s: RunState, p: PlayerRun, o: CardRoll = {}): string | undefined {
   const flow = stream(s, p, o.flow ?? 'reward');
-  const all = cardPool(s, o.pool ?? p.tank).filter((c) => !o.exclude?.includes(c.id) && (!o.type || c.type === o.type));
+  const all = cardPool(s, o.pool ?? p.tank).filter((c) => !o.exclude?.includes(c.id) && !p.locked?.includes(c.id) && (!o.type || c.type === o.type));
   const pity = tally(s, p, 'rarePity');
   const rarity = o.rarity ?? rollRarity(s, flow, o.odds ?? CARD_ODDS.combat, o.pity ? pity : 0);
   if (o.pity) setTally(s, p, 'rarePity', rarity === 'rare' ? RARE_PITY.start : rarity === 'common' ? Math.min(RARE_PITY.max, pity + RARE_PITY.step) : pity);
@@ -99,8 +99,8 @@ export function rollUpgraded(s: RunState, p: PlayerRun, id: string, flow: 'rewar
 }
 
 // ─── Artefacts ────────────────────────────────────────────────────────────────────────────────────
-const relicFits = (s: { players: { length: number } }, p: { tank: string; relics: RelicInst[] }, r: RelicDef): boolean =>
-  (!r.tank || r.tank === p.tank) && (!r.coopOnly || s.players.length > 1) && !p.relics.some((own) => own.id === r.id);
+const relicFits = (s: { players: { length: number } }, p: { tank: string; relics: RelicInst[]; locked?: string[] }, r: RelicDef): boolean =>
+  !p.locked?.includes(r.id) && (!r.tank || r.tank === p.tank) && (!r.coopOnly || s.players.length > 1) && !p.relics.some((own) => own.id === r.id);
 
 /** Réserve d'un joueur : tous les artefacts qu'il peut trouver, dans un ordre fixé dès le départ. */
 export const buildRelicPool = (s: RunState, p: PlayerRun): string[] =>

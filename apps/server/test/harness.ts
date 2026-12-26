@@ -79,7 +79,7 @@ export async function startServer(over: Partial<Config> = {}, engine: GameEngine
 
 export const tokenIn = (mail: Mail | undefined): string => {
   if (!mail || !('link' in mail)) throw new Error('aucun e-mail avec lien');
-  return new URL(mail.link).searchParams.get('token') ?? '';
+  return new URLSearchParams(new URL(mail.link).hash.slice(1)).get('token') ?? '';
 };
 
 let nth = 0;

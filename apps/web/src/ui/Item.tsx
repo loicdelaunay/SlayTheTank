@@ -3,6 +3,7 @@ import { describePotion, describeRelic, KEYWORDS, keywordsIn, POTIONS, RELICS } 
 import { assetImage } from '../art/manifest.ts';
 import { potionArt, relicArt } from '../art/cardArt.ts';
 import { useI18n } from '../i18n/index.ts';
+import { Modal } from './kit.tsx';
 import { RichText } from './RichText.tsx';
 import { Tip } from './tip.tsx';
 
@@ -32,6 +33,11 @@ export function ItemInfo({ kind, id, glossary = true }: { kind: 'relic' | 'potio
       {flavor && <p className="flavor">{l(flavor)}</p>}
     </div>
   );
+}
+/** Artefact en grand, avec ses règles. */
+export function RelicZoom({ id, onClose }: { id: string; onClose: () => void }) {
+  const { l } = useI18n();
+  return <Modal title={l(RELICS[id]?.name)} onClose={onClose}><div className="potion-panel"><div className="potion-big"><RelicPic id={id} /></div><ItemInfo kind="relic" id={id} /></div></Modal>;
 }
 export function RelicChip({ id, count, used }: { id: string; count?: number; used?: boolean }) {
   const { l } = useI18n();

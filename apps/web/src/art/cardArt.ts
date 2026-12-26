@@ -125,6 +125,17 @@ export function sprueArt(def: CardDef, painted: boolean): string {
   return stub('M0 30L28 40') + stub('M132 34L108 44') + stub(`M${58 + (h % 16)} 0L66 18`) + stub('M44 97L46 76') + stub('M92 97L88 74') + (a ? shadow(at(18, 10, part(a, painted), `rotate(${(h % 9) - 4} 50 40) scale(.96)`)) : '');
 }
 
+/** Carte à débloquer, encore accrochée à la grappe de l'atelier : cadre 120 × 92, les attaches débordent jusqu'aux montants. */
+export function pieceArt(def: CardDef, painted: boolean): string {
+  const f = features(def.effects), all = partsFor(def.effects, def.id), extra = all.find((x) => x !== 'shells');
+  const shell: PartId = f.through ? 'barrel' : f.hits > 1 || f.foes ? 'shells' : 'shell', trick: PartId | undefined = f.bounces || f.force === 'ricochet' ? 'spring' : f.flank ? 'caliper' : f.pen >= 9 ? 'ruler' : undefined;
+  const [a, b] = def.type === 'shot' ? [shell, extra ?? trick] : all, h = hash(def.id), [d, m, l] = painted ? ['#7a5006', '#d99b1c', '#ffe08a'] : ['#555a5e', '#9aa1a3', '#d7d9da'];
+  const arm = (path: string): string => line(path, d, 6) + line(path, m, 4) + line(path, l, 1.2, 'transform="translate(-.8 -1)"');
+  const lay = (id: PartId, x: number, y: number, s: number, r = 0): string => at(x, y, part(id, painted), `scale(${s}) rotate(${r} 50 40)`);
+  const pieces = a && b ? lay(a, 4, 4, 0.66) + lay(b, 54, 34, 0.62) : a ? lay(a, 14, 8, 0.92, (h % 9) - 4) : '';
+  return arm(`M-40 ${34 + (h % 14)}H26`) + arm(`M160 ${44 + (h % 16)}H92`) + arm(`M${46 + (h % 24)} -40V22`) + arm(`M${40 + (h % 36)} 140V66`) + g(pieces, 'filter="drop-shadow(2px 3px 1px rgba(0,0,0,.4))"');
+}
+
 // ── Plan de montage (système) ─────────────────────────────────────────────────────────────────────
 export function planArt(def: CardDef, painted: boolean): string {
   const [a = 'decal', b] = partsFor(def.effects, def.id), h = hash(def.id);
@@ -146,12 +157,12 @@ export function faultArt(def: CardDef): string {
 const TILES = ['#2b5c86', '#b3281a', '#3f6b4d', '#8a5a2a', '#5a4a72', '#c07a1a', '#3a4d5c', '#7a3b52'];
 const RELIC_PARTS: readonly PartId[] = ['compressor', 'medal', 'magnet', 'bulb', 'ruler', 'jar', 'net', 'crew', 'spring', 'barrel', 'decal', 'glue', 'coin', 'radio', 'tweezers', 'knife', 'gear', 'clamp', 'varnish', 'scope'];
 
-/** Artefact : pièce peinte posée sur un socle de couleur, cadre 100 × 100. */
-export function relicArt(def: RelicDef): string {
+/** Artefact : pièce peinte posée sur un socle de couleur, cadre 100 × 100. `painted` faux : encore en plastique gris. */
+export function relicArt(def: RelicDef, painted = true): string {
   const h = hash(def.id), own = partsFor([...(def.hooks ?? []).map((x) => x.do), ...(def.onPickup ?? [])], def.id);
-  const id = def.hooks?.length && h % 3 ? own[0] ?? pick(RELIC_PARTS, h) : pick(RELIC_PARTS, h >> 2), base = pick(TILES, h >> 5);
+  const id = def.hooks?.length && h % 3 ? own[0] ?? pick(RELIC_PARTS, h) : pick(RELIC_PARTS, h >> 2), base = painted ? pick(TILES, h >> 5) : '#8a9194';
   const paint = pick(['#d9361e', '#e9a91f', '#3f8f72', '#2b5c86', '#b8643a', '#8f9f6d', '#c9ced0'], h >> 9);
-  return `<ellipse cx="51" cy="84" rx="44" ry="12" fill="#000" opacity=".35"/><path d="M8 74v7q0 13 42 13t42-13v-7z" fill="${base}"/><path d="M8 74v7q0 13 42 13t42-13v-7z" fill="#000" opacity=".35"/><ellipse cx="50" cy="74" rx="42" ry="12" fill="${base}"/><ellipse cx="50" cy="73" rx="34" ry="8.500" fill="none" stroke="#fff" stroke-width="1.200" opacity=".5"/>` + g(part(id, true, paint), 'transform="translate(8 0) scale(.84)" filter="drop-shadow(1.500px 3px 1px rgba(0,0,0,.45))"');
+  return `<ellipse cx="51" cy="84" rx="44" ry="12" fill="#000" opacity=".35"/><path d="M8 74v7q0 13 42 13t42-13v-7z" fill="${base}"/><path d="M8 74v7q0 13 42 13t42-13v-7z" fill="#000" opacity=".35"/><ellipse cx="50" cy="74" rx="42" ry="12" fill="${base}"/><ellipse cx="50" cy="73" rx="34" ry="8.500" fill="none" stroke="#fff" stroke-width="1.200" opacity=".5"/>` + g(part(id, painted, paint), 'transform="translate(8 0) scale(.84)" filter="drop-shadow(1.500px 3px 1px rgba(0,0,0,.45))"');
 }
 const POTION_SHAPES: readonly PartId[] = ['pot', 'varnish', 'jar', 'glue', 'smoke'];
 /** Ravitaillement : flacon d'atelier, cadre 100 × 100. */

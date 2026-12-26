@@ -1,5 +1,5 @@
 {
   "name": "@angle-mort/engine", "version": "0.1.0", "private": true, "type": "module", "license": "UNLICENSED",
   "exports": { ".": "./src/index.ts" }, "types": "./src/index.ts",
-  "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "vitest run", "sim": "tsx sim/run.ts" }
+  "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "vitest run", "sim": "tsx sim/run.ts", "bilan": "tsx sim/bilan.ts", "sim:combat": "tsx sim/lab.ts" }
 }

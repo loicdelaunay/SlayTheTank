@@ -616,9 +616,9 @@ function askPile(x: Exec, p: CombatPlayer, fx: Extract<Effect, { op: 'pilePick' 
   return ask(x, p, c, { from: 'pile', pile: fx.from }, options, fx.n, false, { kind: 'pile', action: 'take', from: fx.from });
 }
 function askDiscover(x: Exec, p: CombatPlayer, fx: Extract<Effect, { op: 'discover' }>, c: Ctx): PendingOpening | undefined {
-  const special = fx.pool === 'malus' || fx.pool === 'token';
+  const special = fx.pool === 'malus' || fx.pool === 'token', locked = x.s.players.find((r) => r.id === p.playerId)?.locked;
   const pool = Object.values(CARDS).filter((d) => d.pool === fx.pool && (fx.type === undefined || d.type === fx.type)
-    && (special || (d.rarity !== 'starter' && d.rarity !== 'special')) && !(d.coopOnly && x.s.players.length === 1));
+    && (special || (d.rarity !== 'starter' && d.rarity !== 'special')) && !(d.coopOnly && x.s.players.length === 1) && !locked?.includes(d.id));
   const options = shuffle(x.s, 'misc', pool).slice(0, 3).map((d) => newCard(x.s, d.id));
   return ask(x, p, c, { from: 'discover', free: fx.free ?? false }, options, 1, false, { kind: 'discover', action: 'take' });
 }

@@ -4,7 +4,7 @@
  * Partage avec le moteur. EN DONNÉES ici, à ne pas recoder dans combat.ts :
  *  - Billard : 3 rebonds (1 de base + `bounces: 2`), 100 % des dégâts gardés (50 de base + `bounceDmgPct: 50`), +2 dégâts par rebond ;
  *  - Casemate : Affût, un hook `turnEnd` qui lit l'énergie restante ;
- *  - Rempart : la carte en plus de la posture mobile, un hook `turnStart`.
+ *  - Rempart : une carte de moins par tour (`draw: -1`), et la carte en plus de la posture mobile, un hook `turnStart`.
  * CODÉ dans le moteur, car aucun modificateur ne l'exprime : Traversée du Casemate, retour sur le Flanc de la même cible du
  * Billard sans voisin, Renvoi et blindage des postures du Rempart, Récupération du Démonteur (points arrachés par toute l'équipe).
  */
@@ -27,7 +27,7 @@ const tanks: TankDef[] = [
       fr: '**Traversée** : quand un obus perce avec 100 % de chance, il continue et frappe l’**Avant** de l’ennemi suivant, à droite, à pleins dégâts, avec son propre jet. **Affût** : à la fin de ton tour, chaque Énergie non dépensée te donne 2 **Visée**.',
       en: '**Overpenetration**: when a shell pierces at 100% chance, it carries on and hits the **Front** of the next enemy to the right, at full damage, with its own roll. **Ambush**: at the end of your turn, each unspent Energy grants you 2 **Aim**.',
     },
-    maxHp: 72, armor: 6, energy: 3,
+    maxHp: 76, armor: 6, energy: 3,
     mods: {},
     hooks: [{ on: 'turnEnd', if: { k: 'counter', of: 'energy', gte: 1 }, do: [{ op: 'status', id: 'visee', n: { per: 2, of: 'energy' }, to: 'self' }] }],
     deck: starterDeck('casemate'),
@@ -47,7 +47,7 @@ const tanks: TankDef[] = [
       fr: '**Carambolage** : tes obus gardent 100 % de leurs dégâts en rebondissant, gagnent +2 dégâts à chaque rebond et rebondissent jusqu’à 3 fois. Sans voisin, l’obus revient sur le **Flanc** de la même cible.',
       en: '**Carom**: your shells keep 100% of their damage when they bounce, gain +2 damage on each bounce and bounce up to 3 times. With no neighbor, the shell comes back to the **Flank** of the same target.',
     },
-    maxHp: 66, armor: 4, energy: 3,
+    maxHp: 68, armor: 5, energy: 3,
     mods: { bounces: 2, bounceDmgPct: 50, bounceDmg: 2 },
     hooks: [],
     deck: starterDeck('billard'),
@@ -64,11 +64,11 @@ const tanks: TankDef[] = [
       en: 'Three layers of plastic and a long memory. Shoot at it and it returns to sender.',
     },
     signature: {
-      fr: '**Renvoi** : un obus ennemi qui ricoche sur toi repart vers son tireur, sur le **Flanc**, avec 50 % de ses dégâts et un nouveau jet. **Postures** : une fois par tour, gratuitement, passe en **Posture de face** (+3 **Blindage** à l’**Avant**, **Flanc** à 0) ou en **Posture mobile** (+1 carte piochée au début du tour). Tu commences en **Posture mobile**.',
-      en: '**Return Fire**: an enemy shell that ricochets off you flies back at its shooter, on the **Flank**, with 50% of its damage and a new roll. **Stances**: once per turn, for free, switch to **Head-on Stance** (+3 **Armor** on the **Front**, **Flank** at 0) or **Mobile Stance** (+1 card drawn at the start of the turn). You start in **Mobile Stance**.',
+      fr: '**Renvoi** : un obus ennemi qui ricoche sur toi repart vers son tireur, sur le **Flanc**, avec 50 % de ses dégâts et un nouveau jet. **Postures** : une fois par tour, gratuitement, passe en **Posture de face** (+3 **Blindage** à l’**Avant**, **Flanc** à 0) ou en **Posture mobile** (+1 carte piochée au début du tour). Tu commences en **Posture mobile**. Trop lourd pour se presser, tu pioches 4 cartes par tour au lieu de 5.',
+      en: '**Return Fire**: an enemy shell that ricochets off you flies back at its shooter, on the **Flank**, with 50% of its damage and a new roll. **Stances**: once per turn, for free, switch to **Head-on Stance** (+3 **Armor** on the **Front**, **Flank** at 0) or **Mobile Stance** (+1 card drawn at the start of the turn). You start in **Mobile Stance**. Too heavy to hurry, you draw 4 cards per turn instead of 5.',
     },
-    maxHp: 84, armor: 8, energy: 3,
-    mods: {},
+    maxHp: 79, armor: 6, energy: 3,
+    mods: { draw: -1 },
     hooks: [{ on: 'turnStart', if: { k: 'stance', is: 'mobile' }, do: [{ op: 'draw', n: 1 }] }],
     deck: starterDeck('rempart'),
     relic: 'rempart-plaque',
@@ -87,7 +87,7 @@ const tanks: TankDef[] = [
       fr: '**Récupération** : chaque point de **Blindage** arraché à un ennemi, par toi ou un **allié**, te donne 1 **Pièce**, ricochets compris. Tu gardes tes **Pièces** pendant tout le combat et tu les dépenses avec tes cartes.',
       en: '**Salvage**: each point of **Armor** stripped from an enemy, by you or an **ally**, gives you 1 **Part**, ricochets included. You keep your **Parts** for the whole combat and spend them with your cards.',
     },
-    maxHp: 74, armor: 6, energy: 3,
+    maxHp: 78, armor: 6, energy: 3,
     mods: {},
     hooks: [],
     deck: starterDeck('demonteur'),

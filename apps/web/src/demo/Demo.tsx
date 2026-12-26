@@ -1,29 +1,60 @@
 /**
  * Mode démo, en développement seulement : le vrai moteur tourne dans le navigateur, sans serveur.
- * ?demo=combat|elite|boss|map|shop|rest|event|treasure|reward|victory|defeat|lobby|gallery|cards & tank= & players=1..4 & act=1..3 & seed= & enc=
- * & potions=id,id & cards=id,id (posées en main) & tuto (bulles du premier combat)
+ * ?demo=combat|elite|boss|map|shop|rest|event|treasure|reward|victory|defeat|abandon|lobby|garage|collection|gallery|cards & tank= & players=1..4 & act=1..3 & seed= & enc=
+ * & potions=id,id & cards=id,id (posées en main) & tuto (bulles du premier combat) & lang=fr|en
+ * Progression : xp=640 (le tank choisi, avant la partie) ou xp=casemate:640,billard:90 & open=0..10 (paliers ouverts) & best= & diff= (palier joué)
+ * & floors=, elites=, bosses= (fin de partie) & guest (salon vu par un invité) & atelier (ouvre l'atelier)
  */
 import { useEffect, useState } from 'react';
-import { applyAction, createRun, legalActions, TANKS, viewFor, type Action, type GameEvent, type Phase, type RunState, type TankId } from '@angle-mort/engine';
-import type { ClientMsg, HistoryRun, LobbyState } from '@angle-mort/server/protocol';
+import { applyAction, CARDS, createRun, ENEMIES, legalActions, levelForXp, lockedIds, MAX_DIFFICULTY, POTIONS, RELICS, TANK_IDS, TANKS, unlocksBetween, viewFor, xpForRun, type Action, type GameEvent, type Phase, type RunState, type TankId } from '@angle-mort/engine';
+import type { ClientMsg, HistoryRun, LobbyState, Me, RunProgress } from '@angle-mort/server/protocol';
 import { Chrome, RunScreen } from '../App.tsx';
+import { api } from '../net/api.ts';
+import { CollectionPage } from '../screens/Archive.tsx';
 import { LobbyRoom } from '../screens/Coop.tsx';
+import { Play } from '../screens/Garage.tsx';
 import { attach, receive, setTransport, useGame } from '../store/game.ts';
 import { useSession } from '../store/session.ts';
+import { useSettings } from '../store/settings.ts';
 import { toast } from '../store/toast.ts';
+import { Workshop } from '../ui/Workshop.tsx';
 import { CardSheet, Gallery } from './Gallery.tsx';
 
 const q = new URLSearchParams(location.search);
 const NAMES = ['Loupiote', 'Vis-sans-fin', 'Colle-Tout', 'Apprêt'];
-const ORDER: TankId[] = ['casemate', 'billard', 'rempart', 'demonteur'];
+const ORDER = TANK_IDS;
 const YOU = 'u0';
+const num = (k: string, d: number): number => Number(q.get(k) ?? d);
+const TANK = (q.get('tank') ?? 'casemate') as TankId;
+
+/** Compte de démonstration : expérience et paliers ouverts viennent de l'adresse. */
+function account(): Me {
+  const zero = { casemate: 0, billard: 0, rempart: 0, demonteur: 0 }, given = q.get('xp');
+  const xp: Me['xp'] = given === null ? { casemate: 1180, billard: 340, rempart: 40, demonteur: 4700 } : /^\d+$/.test(given) ? { ...zero, [TANK]: Number(given) } : { ...zero, ...Object.fromEntries(given.split(',').map((x) => { const [k = '', v] = x.split(':'); return [k, Number(v)]; })) };
+  const unlocked: Me['unlocked'] = q.has('tuto') ? zero : { casemate: 4, billard: 1, rempart: 0, demonteur: 10, ...(q.has('open') && { [TANK]: num('open', 0) }) };
+  const best = Object.fromEntries(ORDER.map((id) => [id, unlocked[id] - 1])) as Me['best'];
+  if (q.has('best')) best[TANK] = num('best', -1);
+  return { id: YOU, email: 'demo@exemple.fr', emailVerified: true, name: NAMES[0]!, lang: q.get('lang') === 'en' ? 'en' : 'fr', unlocked, best, xp, lobby: null };
+}
+/** Sans serveur, les pages du compte lisent ces réponses. Un élément sur trois n'a jamais été croisé. */
+function fakeApi(me: Me): void {
+  const locked = new Set(lockedIds(me.xp)), met = (o: object): string[] => Object.keys(o).filter((id, i) => !locked.has(id) && i % 3 !== 0);
+  const stats = { runs: 9, wins: 3, best: -1 };
+  Object.assign(api, { me: async () => ({ me: useSession.getState().me }), collection: async () => ({ cards: met(CARDS), relics: met(RELICS), potions: met(POTIONS), enemies: met(ENEMIES), tanks: { casemate: stats, billard: stats, rempart: stats, demonteur: stats } }) } satisfies Partial<typeof api>);
+}
+/** Ce que le serveur annoncerait à la fin de cette partie. */
+function progressFor(me: Me, run: HistoryRun): RunProgress {
+  const xpBefore = me.xp[run.tank], xpAfter = xpBefore + xpForRun({ floors: (run.act - 1) * 16 + run.floor, elites: run.stats.elites, bosses: run.stats.bosses, won: run.won, difficulty: run.difficulty });
+  const steps = unlocksBetween(run.tank, xpBefore, xpAfter);
+  return { tank: run.tank, xpBefore, xpAfter, levelBefore: levelForXp(xpBefore), levelAfter: levelForXp(xpAfter), cards: steps.flatMap((s) => s.cards), relics: steps.flatMap((s) => s.relics) };
+}
 
 function setup(kind: string): RunState {
-  const first = (q.get('tank') ?? 'casemate') as TankId, n = Math.min(4, Math.max(1, Number(q.get('players') ?? 1)));
+  const first = TANK, n = Math.min(4, Math.max(1, Number(q.get('players') ?? 1)));
   const tanks = [first, ...ORDER.filter((x) => x !== first)].slice(0, n), seed = q.get('seed') ?? 'demo';
-  const make = (sd: string): RunState => createRun({ seed: sd, difficulty: Number(q.get('diff') ?? 0), players: tanks.map((tank, i) => ({ id: `u${i}`, name: NAMES[i]!, tank })) }).state;
+  const make = (sd: string): RunState => createRun({ seed: sd, difficulty: num('diff', 0), players: tanks.map((tank, i) => ({ id: `u${i}`, name: NAMES[i]!, tank })) }).state;
   let s = make(seed);
-  if (kind === 'map' || kind === 'lobby') return s;
+  if (kind === 'map' || kind === 'lobby' || kind === 'abandon') return s;
   const want: Phase = (['combat', 'elite', 'boss'].includes(kind) ? 'combat' : kind) as Phase, act = Number(q.get('act') ?? 1);
   // On avance avec un joueur automatique invulnérable jusqu'à la salle voulue.
   for (let g = 0; g < 9000; g++) {
@@ -57,18 +88,22 @@ function setup(kind: string): RunState {
 }
 
 function lobbyOf(s: RunState, status: LobbyState['status']): LobbyState {
-  const players = s.players.map((p, i) => ({ id: p.id, name: p.name, tank: p.tank, ready: i > 0 && i < 3, connected: !(q.has('away') && i === 1), awayMs: q.has('away') && i === 1 ? 64_000 : 0, host: i === 0 }));
+  const host = q.has('guest') ? 1 : 0;
+  const players = s.players.map((p, i) => ({ id: p.id, name: p.name, tank: p.tank, ready: i > 0 && i < 3, connected: !(q.has('away') && i === 1), awayMs: q.has('away') && i === 1 ? 64_000 : 0, host: i === host }));
   return { code: 'K7PQ4N', visibility: 'private', difficulty: s.difficulty, maxPlayers: Math.max(2, players.length), status, players };
 }
 
 export function Demo() {
   const kind = q.get('demo') || 'combat';
-  const [boot, setBoot] = useState(false);
+  const [boot, setBoot] = useState(false), [bench, setBench] = useState(q.has('atelier'));
   const lobby = useGame((s) => s.lobby);
   useEffect(() => {
-    if (kind === 'gallery' || kind === 'cards') { setBoot(true); return; }
+    if (q.has('lang')) useSettings.getState().set({ lang: q.get('lang') === 'en' ? 'en' : 'fr' });
+    const me = account();
+    useSession.setState({ status: 'ready', me });
+    fakeApi(me);
+    if (['gallery', 'cards', 'garage', 'collection'].includes(kind)) { setBoot(true); return; }
     let state = setup(kind), rev = 1;
-    useSession.setState({ status: 'ready', me: { id: YOU, email: 'demo@exemple.fr', emailVerified: true, name: NAMES[0]!, lang: 'fr', unlocked: q.has('tuto') ? { casemate: 0, billard: 0, rempart: 0, demonteur: 0 } : { casemate: 4, billard: 1, rempart: 0, demonteur: 2 }, lobby: null } });
     const push = (events: GameEvent[], by: string, full = false): void => receive({ m: 'state', rev: full ? rev : ++rev, view: viewFor(state, YOU), events, by, ...(full && { full }) });
     const step = (id: string, a: Action): boolean => {
       try { const r = applyAction(state, id, a); state = r.state; push(r.events, id); return true; } catch (e) { if (id === YOU) receive({ m: 'reject', seq: 0, code: (e as { code?: string }).code ?? 'server-error' }); return false; }
@@ -94,9 +129,11 @@ export function Demo() {
     });
     useGame.setState({ socket: 'open' });
     attach('K7PQ4N');
-    if (kind === 'victory' || kind === 'defeat') {
-      const p = state.players[0]!, run: HistoryRun = { id: 'x', endedAt: new Date().toISOString(), won: kind === 'victory', abandoned: false, difficulty: 0, act: state.act, floor: state.floor, durationSec: 3725, tank: p.tank, players: state.players.map(({ name, tank }) => ({ name, tank })), deck: p.deck.map(({ id, up }) => ({ id, up })), relics: p.relics.map((r) => r.id), stats: { ...p.stats, dmgDealt: 2481, bestHit: 64, pierces: 173, ricochets: 88 } };
-      receive({ m: 'result', run, ...(kind === 'victory' && { unlocked: 5 }) });
+    if (kind === 'victory' || kind === 'defeat' || kind === 'abandon') {
+      const p = state.players[0]!, run: HistoryRun = { id: 'x', endedAt: new Date().toISOString(), won: kind === 'victory', abandoned: kind === 'abandon', difficulty: num('diff', 0), act: q.has('floors') ? Math.ceil(num('floors', 1) / 16) : state.act, floor: q.has('floors') ? ((num('floors', 1) - 1) % 16) + 1 : state.floor, durationSec: 3725, tank: p.tank, players: state.players.map(({ name, tank }) => ({ name, tank })), deck: p.deck.map(({ id, up }) => ({ id, up })), relics: p.relics.map((r) => r.id), stats: { ...p.stats, dmgDealt: 2481, bestHit: 64, pierces: 173, ricochets: 88, elites: num('elites', p.stats.elites), bosses: num('bosses', p.stats.bosses) } };
+      const progress = progressFor(me, run), tier = run.difficulty + 1;
+      useSession.setState({ me: { ...me, xp: { ...me.xp, [run.tank]: progress.xpAfter } } });
+      receive({ m: 'result', run, progress, ...(run.won && tier > me.unlocked[run.tank] && tier <= MAX_DIFFICULTY && { unlocked: tier }) });
     }
     if (q.has('hover')) receive({ m: 'hover', from: 'u1', card: state.players[1]?.deck[0]?.uid ?? null, target: 'e:1' });
     Object.assign(window, { am: { state: () => state, step, TANKS, useGame } });
@@ -106,5 +143,7 @@ export function Demo() {
   if (!boot) return null;
   if (kind === 'gallery') return <Gallery />;
   if (kind === 'cards') return <Chrome><CardSheet cw={Number(q.get('cw') ?? 150)} /></Chrome>;
+  if (kind === 'garage') return <Chrome><Play first={TANK} />{bench && <Workshop tank={TANK} xp={useSession.getState().me?.xp} onClose={() => setBench(false)} />}</Chrome>;
+  if (kind === 'collection') return <Chrome><CollectionPage /></Chrome>;
   return <Chrome>{kind === 'lobby' && lobby ? <LobbyRoom lobby={lobby} /> : <RunScreen />}</Chrome>;
 }

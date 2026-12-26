@@ -54,7 +54,7 @@ export class Accounts {
       emailVerified: !!user.email_verified_at,
       name: user.name,
       lang: user.lang,
-      unlocked: await this.#d.store.unlocked(user.id),
+      ...(await this.#d.store.progress(user.id)),
       lobby: this.#d.rooms.codeOf(user.id),
     };
   }
@@ -149,7 +149,7 @@ export class Accounts {
       const [user] = await db.query<{ id: string; lang: Lang; email: string }>('SELECT id, lang, email FROM users WHERE email = $1', [email]);
       if (!user) return;
       const token = await this.#issue(user.id, 'reset', cfg.resetTokenTtlMs);
-      mailer.send(user.email, user.lang, { kind: 'reset', link: `${cfg.publicUrl}/reset?token=${token}` });
+      mailer.send(user.email, user.lang, { kind: 'reset', link: this.#link('reset', token) });
     });
   }
 
@@ -228,9 +228,9 @@ export class Accounts {
         termsAcceptedAt: account?.terms_accepted_at ?? null,
       },
       sessions: sessions.map((r) => ({ createdAt: r.created_at, lastUsedAt: r.last_used_at, expiresAt: r.expires_at })),
-      unlocked: await store.unlocked(user.id),
+      ...(await store.progress(user.id)),
       collection: await store.collection(user.id),
-      history: await store.history(user.id, null, 100_000),
+      history: (await store.results(user.id, null, 100_000)).map(({ run, ...gains }) => ({ ...run, ...gains })),
       currentLobby: rooms.codeOf(user.id),
     };
   }
@@ -286,7 +286,12 @@ export class Accounts {
 
   async #sendVerification(user: Pick<User, 'id' | 'email' | 'lang'>): Promise<void> {
     const token = await this.#issue(user.id, 'verify', this.#d.cfg.verifyTokenTtlMs);
-    this.#d.mailer.send(user.email, user.lang, { kind: 'verify', link: `${this.#d.cfg.publicUrl}/verify?token=${token}` });
+    this.#d.mailer.send(user.email, user.lang, { kind: 'verify', link: this.#link('verify', token) });
+  }
+
+  /** Le jeton est dans le fragment : le navigateur ne l'envoie ni au serveur, ni au proxy, ni dans l'en-tête Referer. */
+  #link(page: 'verify' | 'reset', token: string): string {
+    return `${this.#d.cfg.publicUrl}/${page}#token=${token}`;
   }
 
   async #issue(userId: string, kind: 'verify' | 'reset', ttlMs: number): Promise<string> {

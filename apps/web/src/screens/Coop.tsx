@@ -14,7 +14,9 @@ import { toast } from '../store/toast.ts';
 import { Btn, Choice, Empty, Field, Sheet, Spinner } from '../ui/kit.tsx';
 import { Bubbles, SignalPad } from '../ui/coop.tsx';
 import { Page } from '../ui/Page.tsx';
-import { DifficultyPicker, TankPicker } from './Garage.tsx';
+import { Tiers } from '../ui/Tiers.tsx';
+import { PHONE, useMedia } from '../ui/useMedia.ts';
+import { TankPicker } from './Garage.tsx';
 
 export function CoopHub() {
   const { t, l, lang } = useI18n(), { me, refresh } = useSession();
@@ -45,7 +47,7 @@ export function CoopHub() {
 
 /** Salle d'attente : chacun choisit son tank, l'hôte règle la partie et lance. */
 export function LobbyRoom({ lobby }: { lobby: LobbyState }) {
-  const { t, l } = useI18n(), me = useSession((s) => s.me);
+  const { t, l } = useI18n(), me = useSession((s) => s.me), phone = useMedia(PHONE);
   const mine = lobby.players.find((p) => p.id === me?.id), host = !!mine?.host;
   const others = lobby.players.filter((p) => p.id !== me?.id), allReady = others.every((p) => p.ready);
   useEffect(() => playMusic('menu'), []);
@@ -71,12 +73,12 @@ export function LobbyRoom({ lobby }: { lobby: LobbyState }) {
         </ul>
         {host && <div className="crew-conf"><Choice label={t('coop.visibility')} value={lobby.visibility} onChange={(visibility) => send({ m: 'lobby', op: 'config', visibility })} options={[{ value: 'private', label: t('coop.private') }, { value: 'public', label: t('coop.public') }]} /><Choice label={t('coop.size')} value={lobby.maxPlayers} onChange={(maxPlayers) => send({ m: 'lobby', op: 'config', maxPlayers })} options={[2, 3, 4].map((n) => ({ value: n, label: String(n), disabled: n < lobby.players.length }))} /></div>}
       </Sheet>
-      <TankPicker value={mine.tank} onChange={(tank) => send({ m: 'lobby', op: 'tank', tank })} taken={taken} />
-      <div className="garage-go"><DifficultyPicker value={lobby.difficulty} max={host ? Math.max(lobby.difficulty, me?.unlocked[mine.tank] ?? 0) : lobby.difficulty} disabled={!host} onChange={(difficulty) => send({ m: 'lobby', op: 'config', difficulty })} />
+      <TankPicker value={mine.tank} onChange={(tank) => send({ m: 'lobby', op: 'tank', tank })} best={me?.best} xp={me?.xp} taken={taken} />
+      <div className="garage-go"><Tiers tank={mine.tank} value={lobby.difficulty} open={host ? Math.max(lobby.difficulty, me?.unlocked[mine.tank] ?? 0) : me?.unlocked[mine.tank] ?? 0} best={me?.best[mine.tank]} guest={!host} onChange={(difficulty) => send({ m: 'lobby', op: 'config', difficulty })} />
         <div className="lobby-go"><SignalPad />
           {host ? <Btn kind="arrow" className="big" disabled={!allReady} onClick={() => { sfx('ready'); send({ m: 'lobby', op: 'start' }); }}>{t(allReady ? 'lobby.start' : 'lobby.waitReady')}</Btn>
             : <Btn kind="arrow" className={`big ${mine.ready ? 'is-ready' : ''}`} onClick={() => { sfx('ready'); send({ m: 'lobby', op: 'ready', on: !mine.ready }); }}>{t(mine.ready ? 'lobby.unready' : 'lobby.imReady')}</Btn>}
-          <Btn kind="plain" onClick={() => { send({ m: 'lobby', op: 'leave' }); setTimeout(() => { detach(); void useSession.getState().refresh(); }, 200); go('/coop'); }}>{t('lobby.leave')}</Btn></div></div>
+          <Btn kind="plain" onClick={() => { send({ m: 'lobby', op: 'leave' }); setTimeout(() => { detach(); void useSession.getState().refresh(); }, 200); go('/coop'); }}>{t(phone ? 'lobby.leaveShort' : 'lobby.leave')}</Btn></div></div>
       <Bubbles seats={lobby.players.map((p, index) => ({ id: p.id, name: p.name, index }))} />
     </Page>
   );

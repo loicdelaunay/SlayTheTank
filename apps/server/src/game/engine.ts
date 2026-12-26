@@ -2,7 +2,8 @@ import type { Action, ApplyResult, CardInst, GameEvent, RunState, RunView, TankI
 
 /** Ce que le serveur utilise du moteur. Injectable : les tests des salons tournent avec un moteur minimal. */
 export interface GameEngine {
-  createRun(o: { seed: string; difficulty: number; players: { id: string; name: string; tank: TankId }[] }): ApplyResult;
+  /** `locked` : cartes et artefacts que ce joueur n'a pas encore débloqués, jamais proposés. */
+  createRun(o: { seed: string; difficulty: number; players: { id: string; name: string; tank: TankId; locked?: readonly string[] }[] }): ApplyResult;
   applyAction(state: RunState, playerId: string, action: Action): ApplyResult;
   forceReady(state: RunState, playerId: string): ApplyResult;
   removePlayer(state: RunState, playerId: string): ApplyResult;
@@ -45,6 +46,12 @@ export function eventsFor(events: GameEvent[], playerId: string): GameEvent[] {
   return events.map((ev) =>
     ev.e === 'cardAdded' && ev.player !== playerId && (ev.where === 'hand' || ev.where === 'draw') ? { ...ev, card: FACE_DOWN } : ev,
   );
+}
+
+/** Vue envoyée à un joueur : ce que ses alliés n'ont pas encore débloqué ne regarde qu'eux. */
+export function viewOf(engine: GameEngine, state: RunState, playerId: string): RunView {
+  const view = engine.viewFor(state, playerId);
+  return { ...view, players: view.players.map(({ locked, ...p }) => (locked && p.id === playerId ? { ...p, locked } : p)) };
 }
 
 export interface Seen {

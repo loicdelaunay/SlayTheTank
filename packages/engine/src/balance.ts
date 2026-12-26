@@ -38,15 +38,15 @@ export const TANK_RULE = {
 
 /** Coop : indice = nombre de joueurs − 1 (SPEC § 3.3). */
 export const COOP = {
-  enemyHp: [1, 1.9, 2.75, 3.5],
-  enemyDmg: [1, 1.25, 1.15, 1.1],
-  targets: [1, 1, 2, 3],
+  enemyHp: [1, 2.05, 3.15, 4.4],
+  enemyDmg: [1, 1.1, 1.5, 1.45],
+  targets: [1, 2, 2, 3],
 } as const;
 export const byPlayers = (table: readonly number[], players: number): number =>
   table[Math.min(Math.max(players, 1), table.length) - 1] ?? 1;
 
 /** Surrégime : à partir de ce tour, au début de chaque tour des joueurs, tous les ennemis gagnent ceci (SPEC § 3.2). */
-export const OVERDRIVE = { fromTurn: 30, puissance: 2, calibrage: 2 } as const;
+export const OVERDRIVE = { fromTurn: 13, puissance: 2, calibrage: 2 } as const;
 
 /** Garde-fous contre les boucles de déclencheurs et les valeurs démesurées. */
 export const SAFETY = {
