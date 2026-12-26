@@ -47,7 +47,7 @@ export function Register() {
     if (bad.email || bad.name || bad.password || !v.terms) return;
     const { me } = await api.register({ email: v.email.trim(), password: v.password, name: v.name.trim(), lang, acceptTerms: true });
     setMe(me);
-    go(query('next') ? nextPath() + tokenHash() : '/verify', { replace: true });
+    go(query('next') ? nextPath() + tokenHash() : me.emailVerified ? '/' : '/verify', { replace: true });
   });
   return (
     <Page title={t('auth.register')}><FormSheet onSubmit={f.submit} error={f.error}>

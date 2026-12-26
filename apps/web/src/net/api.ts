@@ -1,5 +1,6 @@
 import type { ApiError, Collection, ErrorCode, HistoryRun, Lang, Me, PublicLobby, Visibility } from '@angle-mort/server/protocol';
 import type { TankId } from '@angle-mort/engine';
+import { url } from '../base.ts';
 
 export type { Collection, HistoryRun, Me, PublicLobby };
 /** `network` : le serveur n'a pas répondu. */
@@ -14,7 +15,7 @@ export const errorCode = (e: unknown): ClientError => (e instanceof ApiFailure ?
 async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(url(`/api${path}`), {
       method, credentials: 'same-origin',
       headers: { accept: 'application/json', ...(method !== 'GET' && { 'x-am': '1' }), ...(body !== undefined && { 'content-type': 'application/json' }) },
       ...(body !== undefined && { body: JSON.stringify(body) }),

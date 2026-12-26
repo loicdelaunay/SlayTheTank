@@ -10,7 +10,7 @@ export type Lang = 'fr' | 'en';
 // Erreurs : statut 4xx/5xx + ApiError. Toute requête qui modifie exige l'en-tête `x-am: 1` (anti-CSRF).
 export type ErrorCode =
   | 'bad-request' | 'unauthorized' | 'forbidden' | 'not-found' | 'rate-limited' | 'server-error'
-  | 'email-taken' | 'name-taken' | 'bad-name' | 'weak-password' | 'bad-credentials' | 'email-unverified' | 'bad-token'
+  | 'email-taken' | 'name-taken' | 'bad-name' | 'weak-password' | 'bad-credentials' | 'email-unverified' | 'bad-token' | 'no-mail'
   | 'lobby-full' | 'lobby-started' | 'already-in-lobby' | 'not-host' | 'not-ready' | 'difficulty-locked' | 'run-active';
 export interface ApiError { error: ErrorCode; message?: string }
 
@@ -48,7 +48,7 @@ export interface Me {
  GET  /api/lobbies                                                              → { lobbies: PublicLobby[] }
  POST /api/lobbies         { visibility, difficulty, maxPlayers, tank }         → { code }
  POST /api/lobbies/:code/join { tank? }                                         → { code }
- GET  /api/health                                                               → { ok, version }
+ GET  /api/health                                                               → { ok, version, players }
 */
 export interface HistoryRun {
   id: string;

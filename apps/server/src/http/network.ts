@@ -21,6 +21,13 @@ export function compileTrust(proxies: string[]): (address: string) => boolean {
   };
 }
 
+/** Retire le dossier public (/jeu/api/me → /api/me). Marche aussi si le proxy l'a déjà retiré. */
+export function withoutBase(url: string, base: string): string {
+  if (!base || !url.startsWith(base)) return url;
+  const rest = url.slice(base.length);
+  return rest === '' ? '/' : rest.startsWith('/') ? rest : rest.startsWith('?') ? `/${rest}` : url;
+}
+
 /** ::ffff:10.0.0.1 (IPv4 vue par une prise IPv6) → 10.0.0.1 */
 const unmap = (ip: string): string => ip.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
 

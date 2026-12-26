@@ -14,6 +14,7 @@ const STATUS: Record<ErrorCode, number> = {
   'bad-credentials': 401,
   'email-unverified': 403,
   'bad-token': 400,
+  'no-mail': 503,
   'lobby-full': 409,
   'lobby-started': 409,
   'already-in-lobby': 409,

@@ -1,5 +1,7 @@
 # Mettre Angle Mort en ligne sur un VPS
 
+> Le jeu doit vivre dans un dossier d'un site existant (`monsite.fr/jeu`), sans Docker ? Voir [`deploy/vps/README.md`](../deploy/vps/README.md).
+
 Pour un VPS sous **Debian 13** avec nginx, un nom de domaine et un compte SMTP. Aucune connaissance d'administration n'est supposée : copiez les blocs dans
 l'ordre, une étape à la fois. Comptez une petite heure, dont l'essentiel d'attente.
 

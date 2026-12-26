@@ -14,7 +14,7 @@ import type { GameEngine } from './game/engine.ts';
 import { Rooms } from './game/rooms.ts';
 import { GameStore } from './game/store.ts';
 import { Limiter } from './http/limits.ts';
-import { compileTrust, ipKey } from './http/network.ts';
+import { compileTrust, ipKey, withoutBase } from './http/network.ts';
 import { COOKIE, registerRoutes } from './http/routes.ts';
 import { guardApi, registerSecurity } from './http/security.ts';
 import { registerWeb } from './http/static.ts';
@@ -61,6 +61,7 @@ export async function buildApp({ cfg, db, engine, mailer: customMailer, logStrea
     trustProxy: cfg.trustedProxies.length ? trusted : false,
     bodyLimit: 16 * 1024,
     requestTimeout: 30_000,
+    rewriteUrl: (req) => withoutBase(req.url ?? '/', cfg.basePath),
   });
   const log = http.log;
 
@@ -99,11 +100,11 @@ export async function buildApp({ cfg, db, engine, mailer: customMailer, logStrea
     async (api) => {
       guardApi(api, cfg);
       await api.register(rateLimit, { global: true, max: 300 * cfg.rateScale, timeWindow: '1 minute', cache: 20_000, keyGenerator: (req) => ipKey(req.ip) });
-      registerRoutes(api, { cfg, db, accounts, sessions, rooms, store, version: pkg.version });
+      registerRoutes(api, { cfg, db, accounts, sessions, rooms, store, version: pkg.version, online: () => gateway.online });
     },
     { prefix: '/api' },
   );
-  await registerWeb(http, cfg.webDist);
+  await registerWeb(http, cfg);
 
   const restored = await rooms.restore();
   if (restored) log.info({ lobbies: restored }, 'salons repris');

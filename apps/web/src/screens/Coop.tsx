@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TANKS, type TankId } from '@angle-mort/engine';
 import type { LobbyState, PublicLobby, Visibility } from '@angle-mort/server/protocol';
+import { url } from '../base.ts';
 import { Icon } from '../art/icons.tsx';
 import { TankSprite } from '../art/TankSprite.tsx';
 import { playMusic, sfx } from '../audio/audio.ts';
@@ -52,7 +53,7 @@ export function LobbyRoom({ lobby }: { lobby: LobbyState }) {
   const others = lobby.players.filter((p) => p.id !== me?.id), allReady = others.every((p) => p.ready);
   useEffect(() => playMusic('menu'), []);
   if (!mine) return <Page title={t('lobby.title')}><Sheet className="form"><p>{t('lobby.out')}</p><Btn kind="arrow" onClick={() => { detach(); go('/coop'); }}>{t('coop.title')}</Btn></Sheet></Page>;
-  const link = `${location.origin}/j/${lobby.code}`;
+  const link = location.origin + url(`/j/${lobby.code}`);
   const share = async (): Promise<void> => {
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Angle Mort', text: t('lobby.shareText'), url: link });

@@ -51,7 +51,8 @@ export class Accounts {
     return {
       id: user.id,
       email: user.email,
-      emailVerified: !!user.email_verified_at,
+      // Un serveur sans e-mails ne peut rien confirmer : il ne le réclame pas.
+      emailVerified: !!user.email_verified_at || this.#mute,
       name: user.name,
       lang: user.lang,
       ...(await this.#d.store.progress(user.id)),
@@ -142,6 +143,7 @@ export class Accounts {
 
   /** Toujours muet : ni le résultat ni la durée ne disent si l'adresse a un compte. */
   forgot(rawEmail: string): void {
+    if (this.#mute) throw new AppError('no-mail');
     const email = normalizeEmail(rawEmail);
     this.#d.background.run('forgot', async () => {
       const { limiter, db, cfg, mailer } = this.#d;
@@ -267,6 +269,9 @@ export class Accounts {
     }
     return { sessions: sessions.length, accounts: stale.length };
   }
+
+  /** Serveur ouvert sans SMTP. En développement, les e-mails s'écrivent dans le journal. */
+  get #mute(): boolean { const { cfg } = this.#d; return cfg.production && !cfg.smtp && !cfg.requireVerifiedEmail; }
 
   // ─── Rouages ────────────────────────────────────────────────────────────────────────────────────
   async #user(id: string): Promise<User> {

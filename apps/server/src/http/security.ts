@@ -41,7 +41,8 @@ export function registerSecurity(app: FastifyInstance, cfg: Config): void {
       'cross-origin-opener-policy': 'same-origin',
       'cross-origin-resource-policy': 'same-origin',
       'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-      ...(cfg.production && https ? { 'strict-transport-security': 'max-age=15552000' } : {}),
+      // Cet en-tête vaut pour tout le domaine : dans un dossier, il n'appartient pas au jeu de le décider.
+      ...(cfg.production && https && !cfg.basePath ? { 'strict-transport-security': 'max-age=15552000' } : {}),
     });
   });
 }

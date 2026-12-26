@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
       - name: Scripts de déploiement
         working-directory: deploy
-        run: shellcheck -x ./*.sh test/*.sh
+        run: shellcheck -x ./*.sh test/*.sh vps/*.sh
       - name: Installation sur un Debian 13 neuf, avec son nginx
         run: docker run --rm -v "$PWD:/repo:ro" debian:trixie /repo/deploy/test/nginx.sh
       - name: Démarrage complet avec les réglages d'exemple

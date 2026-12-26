@@ -1,0 +1,64 @@
+name: Publier
+
+# Publie une version quand son numéro (apps/server/package.json) est nouveau. Les serveurs qui ont la mise à jour automatique l'installent ensuite.
+on:
+  push:
+    branches: [main, "claude/quirky-cori-vwjm7c"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publier
+  cancel-in-progress: false
+
+jobs:
+  numero:
+    name: Nouveau numéro ?
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      neuf: ${{ steps.v.outputs.neuf }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - id: v
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=$(node -p 'require("./apps/server/package.json").version')
+          [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$v" > /dev/null 2>&1; then echo 'neuf=non'; else echo 'neuf=oui'; fi | tee -a "$GITHUB_OUTPUT"
+
+  paquet:
+    name: Essais et paquet
+    needs: numero
+    if: needs.numero.outputs.neuf == 'oui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: deploy/vps/paquet.sh paquet
+      - name: Installation complète sur un Debian 13 neuf
+        run: deploy/vps/essai.sh paquet
+      - uses: actions/upload-artifact@v7
+        with: { name: paquet, path: paquet, compression-level: 0, retention-days: 3 }
+
+  publication:
+    name: Publication
+    needs: [numero, paquet]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: paquet, path: paquet }
+      - env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.numero.outputs.version }}" }
+        run: gh release create "v$V" paquet/angle-mort.tar.gz paquet/version.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Angle Mort $V" --notes "Paquet pour serveur Debian x86_64. Installation : deploy/vps/README.md" --latest

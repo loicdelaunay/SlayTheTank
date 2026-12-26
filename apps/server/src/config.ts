@@ -25,11 +25,18 @@ const origin = z
   .refine((v) => /^https?:\/\/[^/\s]+\/?$/.test(v) && URL.canParse(v), 'adresse http(s) sans chemin attendue')
   .transform((v) => new URL(v).origin);
 
+/** Adresse du jeu, avec son dossier s'il partage un site : https://exemple.fr/jeu. Sans barre finale. */
+const publicAddress = z
+  .string()
+  .trim()
+  .refine((v) => /^https?:\/\/[^/\s?#]+(\/[\w.~-]+)*\/?$/.test(v) && URL.canParse(v), 'adresse http(s) attendue, comme https://exemple.fr ou https://exemple.fr/jeu')
+  .transform((v) => { const u = new URL(v); return u.origin + u.pathname.replace(/\/$/, ''); });
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['production', 'development', 'test']).default('development'),
   HOST: z.string().trim().default('0.0.0.0'),
   PORT: int(0, 65535).default(3000),
-  PUBLIC_URL: origin.optional(),
+  PUBLIC_URL: publicAddress.optional(),
   ALLOWED_ORIGINS: z
     .string()
     .transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean))
@@ -73,7 +80,10 @@ export interface Config {
   production: boolean;
   host: string;
   port: number;
+  /** Adresse complète du jeu, sans barre finale. */
   publicUrl: string;
+  /** Dossier du site où le jeu est servi : '' ou '/jeu'. */
+  basePath: string;
   /** Origines acceptées par le WebSocket et les requêtes qui modifient. */
   origins: string[];
   /** Accepte aussi toute origine localhost (développement). */
@@ -151,7 +161,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     host: e.HOST,
     port: e.PORT,
     publicUrl,
-    origins: [...new Set([publicUrl, ...e.ALLOWED_ORIGINS])],
+    basePath: new URL(publicUrl).pathname.replace(/\/$/, ''),
+    origins: [...new Set([new URL(publicUrl).origin, ...e.ALLOWED_ORIGINS])],
     allowLocalOrigins: !production,
     trustedProxies: trustedProxies(e.TRUST_PROXY),
     webDist: e.WEB_DIST ? resolve(e.WEB_DIST) : existsSync(defaultDist) ? defaultDist : null,

@@ -1,17 +1,25 @@
 import fastifyStatic from '@fastify/static';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Config } from '../config.ts';
 import { AppError } from '../errors.ts';
 
 const DAY = 86_400;
 
 /** Sert le web construit, avec repli sur index.html pour les adresses gérées par l'application (/j/CODE...). */
-export async function registerWeb(app: FastifyInstance, dist: string | null): Promise<void> {
+export async function registerWeb(app: FastifyInstance, { webDist: dist, basePath, publicUrl }: Pick<Config, 'webDist' | 'basePath' | 'publicUrl'>): Promise<void> {
   const enabled = dist !== null && existsSync(join(dist, 'index.html'));
+  // Vite écrit des adresses relatives (./build/...) : la page est la même à toutes les adresses du jeu, on les rend donc absolues.
+  const page = enabled ? (await readFile(join(dist, 'index.html'), 'utf8')).replaceAll('="./', `="${basePath}/`).replaceAll('content="/icons/', `content="${publicUrl}/icons/`) : '';
+  const sendPage = (reply: FastifyReply): FastifyReply => reply.header('cache-control', 'no-cache').type('text/html; charset=utf-8').send(page);
   if (enabled) {
+    app.get('/', (_req, reply) => sendPage(reply));
+    app.get('/index.html', (_req, reply) => sendPage(reply));
     await app.register(fastifyStatic, {
       root: dist,
+      index: false,
       cacheControl: false,
       dotfiles: 'ignore',
       setHeaders(reply, path) {
@@ -23,9 +31,9 @@ export async function registerWeb(app: FastifyInstance, dist: string | null): Pr
 
   app.setNotFoundHandler((req, reply) => {
     const path = req.url.split('?')[0] ?? '/';
-    const page = (req.method === 'GET' || req.method === 'HEAD') && !/^\/(api|ws)(\/|$)/.test(path) && !/\.[a-z0-9]{1,8}$/i.test(path);
-    if (!enabled || !page) throw new AppError('not-found');
-    return reply.header('cache-control', 'no-cache').sendFile('index.html');
+    const wanted = (req.method === 'GET' || req.method === 'HEAD') && !/^\/(api|ws)(\/|$)/.test(path) && !/\.[a-z0-9]{1,8}$/i.test(path);
+    if (!enabled || !wanted) throw new AppError('not-found');
+    return sendPage(reply);
   });
 }
 

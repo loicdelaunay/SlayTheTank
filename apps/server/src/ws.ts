@@ -8,7 +8,7 @@ import { parseMessage } from './game/messages.ts';
 import type { Conn } from './game/room.ts';
 import type { Rooms } from './game/rooms.ts';
 import type { Limiter } from './http/limits.ts';
-import { clientIp, ipKey, originAllowed } from './http/network.ts';
+import { clientIp, ipKey, originAllowed, withoutBase } from './http/network.ts';
 import type { Logger } from './log.ts';
 import { WS_CLOSE, type ServerMsg } from './protocol.ts';
 
@@ -36,7 +36,7 @@ interface Client extends Conn {
 }
 
 export interface GatewayDeps {
-  cfg: Pick<Config, 'origins' | 'allowLocalOrigins' | 'requireVerifiedEmail' | 'heartbeatMs' | 'rateScale'>;
+  cfg: Pick<Config, 'origins' | 'allowLocalOrigins' | 'requireVerifiedEmail' | 'heartbeatMs' | 'basePath' | 'rateScale'>;
   rooms: Rooms;
   limiter: Limiter;
   log: Logger;
@@ -57,6 +57,8 @@ export class Gateway {
     perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 1 }, serverNoContextTakeover: true, clientNoContextTakeover: true },
   });
   readonly #clients = new Set<Client>();
+  /** Joueurs reliés, chacun compté une fois quel que soit son nombre d'onglets. */
+  get online(): number { return new Set([...this.#clients].map((c) => c.userId)).size; }
   #heartbeat: NodeJS.Timeout | undefined;
   #closing = false;
 
@@ -92,7 +94,7 @@ export class Gateway {
 
   async #upgrade(req: IncomingMessage, socket: Duplex, head: Buffer): Promise<void> {
     if (this.#closing) return refuse(socket, 503);
-    if ((req.url ?? '').split('?')[0] !== '/ws') return refuse(socket, 404);
+    if (withoutBase(req.url ?? '', this.#d.cfg.basePath).split('?')[0] !== '/ws') return refuse(socket, 404);
     if (!originAllowed(req.headers.origin, this.#d.cfg)) return refuse(socket, 403);
     const { limiter } = this.#d;
     const ip = ipKey(clientIp(req, this.#d.trusted));

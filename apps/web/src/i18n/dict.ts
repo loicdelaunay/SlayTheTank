@@ -580,6 +580,7 @@ export const DICT = {
   'err.weak-password': { fr: 'Mot de passe trop court ou trop courant : 10 caractères au minimum.', en: 'Password too short or too common: at least 10 characters.' },
   'err.bad-credentials': { fr: 'Adresse ou mot de passe incorrect.', en: 'Wrong address or password.' },
   'err.email-unverified': { fr: 'Confirme d’abord ton adresse e-mail.', en: 'Confirm your email address first.' },
+  'err.no-mail': { fr: 'Ce serveur n’envoie pas encore d’e-mails : le mot de passe ne peut pas être récupéré pour l’instant.', en: 'This server can’t send e-mails yet, so passwords can’t be recovered for now.' },
   'err.bad-token': { fr: 'Ce lien a expiré ou a déjà servi.', en: 'This link has expired or was already used.' },
   'err.lobby-full': { fr: 'Ce salon est complet.', en: 'This lobby is full.' },
   'err.lobby-started': { fr: 'Cette partie a déjà commencé.', en: 'This run has already started.' },

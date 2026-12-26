@@ -1,3 +1,4 @@
+import { url } from '../base.ts';
 import { WS_CLOSE, type ClientMsg, type ServerMsg } from '@angle-mort/server/protocol';
 
 /** `denied` : la session est tombée, rouvrir ne servirait à rien. `busy` : le serveur demande une pause avant de rouvrir. */
@@ -84,7 +85,7 @@ export class GameSocket {
   private open(): void {
     clearTimeout(this.timer);
     this.onStatus(this.tries ? 'lost' : 'connecting');
-    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${url('/ws')}`);
     this.ws = ws;
     ws.onopen = () => {
       if (this.ws !== ws) return;

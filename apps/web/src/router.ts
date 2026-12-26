@@ -1,16 +1,19 @@
 import { useSyncExternalStore } from 'react';
+import { inner, url } from './base.ts';
 
 const listeners = new Set<() => void>();
 const notify = (): void => listeners.forEach((f) => f());
 if (typeof addEventListener !== 'undefined') { addEventListener('popstate', notify); addEventListener('hashchange', notify); }
 
+/** `path` : adresse interne (/coop), sans le dossier où le jeu est servi. */
 export function go(path: string, o: { replace?: boolean } = {}): void {
-  if (path === location.pathname + location.search + location.hash) return;
-  if (o.replace) history.replaceState(null, '', path); else history.pushState(null, '', path);
+  const to = url(path);
+  if (to === location.pathname + location.search + location.hash) return;
+  if (o.replace) history.replaceState(null, '', to); else history.pushState(null, '', to);
   scrollTo(0, 0);
   notify();
 }
-export const usePath = (): string => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => location.pathname);
+export const usePath = (): string => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => inner(location.pathname));
 export const query = (key: string): string | null => new URLSearchParams(location.search).get(key);
 
 /**

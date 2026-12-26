@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { url } from '../base.ts';
 import { Icon } from '../art/icons.tsx';
 import { Scene } from '../art/scenes.tsx';
 import { useI18n } from '../i18n/index.ts';
@@ -8,7 +9,7 @@ import { useSettings } from '../store/settings.ts';
 
 /** Lien interne : vraie adresse, navigation sans rechargement. */
 export function Link({ to, children, className }: { to: string; children: ReactNode; className?: string }) {
-  return <a href={to} className={className} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go(to); }}>{children}</a>;
+  return <a href={url(to)} className={className} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go(to); }}>{children}</a>;
 }
 
 /** Page hors partie : en-tête de notice, contenu sur tapis de découpe. */

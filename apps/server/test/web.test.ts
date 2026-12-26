@@ -64,13 +64,64 @@ describe('site construit et en-têtes', () => {
     }
   });
   it('donne son état de santé', async () => {
-    expect(await (await get('/api/health')).json()).toEqual({ ok: true, version: '0.1.0' });
+    expect(await (await get('/api/health')).json()).toEqual({ ok: true, version: '0.1.0', players: 0 });
   });
   it('refuse un corps trop gros ou illisible', async () => {
     const post = (body: string) => fetch(`${server.url}/api/auth/login`, { method: 'POST', headers: { 'x-am': '1', 'content-type': 'application/json' }, body });
     expect(await (await post('{')).json()).toEqual({ error: 'bad-request' });
     const big = await post(JSON.stringify({ email: 'x'.repeat(20_000) }));
     expect([big.status, await big.json()]).toEqual([413, { error: 'bad-request' }]);
+  });
+});
+
+describe('jeu servi dans un dossier du site', () => {
+  let server: TestServer;
+  let dist: string;
+  beforeAll(async () => {
+    dist = await mkdtemp(join(tmpdir(), 'angle-mort-dist-'));
+    await mkdir(join(dist, 'build'));
+    await writeFile(join(dist, 'index.html'), '<title>Angle Mort</title><meta content="/icons/a.png"><script src="./build/app.js"></script>');
+    await writeFile(join(dist, 'build/app.js'), 'console.log(1)');
+    server = await startServer({ webDist: dist, production: true, publicUrl: 'https://exemple.fr/jeu', basePath: '/jeu', origins: ['https://exemple.fr'] });
+  });
+  afterAll(async () => {
+    await server.stop();
+    await rm(dist, { recursive: true });
+  });
+  it('sert la page, le code et l’API sous ce dossier, que le proxy le retire ou non', async () => {
+    for (const path of ['/jeu/', '/jeu', '/jeu/j/ABC234', '/jeu/index.html', '/jeu?x=1', '/', '/j/ABC234']) {
+      const res = await fetch(server.url + path);
+      expect([path, res.status, await res.text()]).toEqual([path, 200, '<title>Angle Mort</title><meta content="https://exemple.fr/jeu/icons/a.png"><script src="/jeu/build/app.js"></script>']);
+    }
+    expect(await (await fetch(`${server.url}/jeu/build/app.js`)).text()).toBe('console.log(1)');
+    expect((await fetch(`${server.url}/jeu/api/health`)).status).toBe(200);
+    expect(await (await fetch(`${server.url}/jeux/api/health`)).text()).toContain('<title>'); // un autre dossier n'atteint pas l'API
+  });
+  it('ne décide pas de HSTS pour tout le domaine, et garde ses cookies pour lui', async () => {
+    const res = await fetch(`${server.url}/jeu/api/auth/register`, {
+      method: 'POST', headers: { 'x-am': '1', 'content-type': 'application/json', origin: 'https://exemple.fr' },
+      body: JSON.stringify({ email: 'dossier@exemple.fr', password: 'un long mot de passe 42', name: 'Dossier', lang: 'fr', acceptTerms: true }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('strict-transport-security')).toBeNull();
+    expect(res.headers.get('set-cookie')).toMatch(/; Path=\/jeu;/);
+  });
+  it('sans e-mails : ne réclame aucune confirmation et le dit pour un mot de passe oublié', async () => {
+    const mute = await startServer({ production: true, requireVerifiedEmail: false, smtp: null });
+    const post = async (path: string, body: object) => {
+      const r = await fetch(mute.url + path, { method: 'POST', headers: { 'x-am': '1', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      return [r.status, await r.json()] as const;
+    };
+    const [status, body] = await post('/api/auth/register', { email: 'muet@exemple.fr', password: 'un long mot de passe 42', name: 'Muet', lang: 'fr', acceptTerms: true });
+    expect([status, (body as { me: { emailVerified: boolean } }).me.emailVerified]).toEqual([200, true]);
+    expect(await post('/api/auth/forgot', { email: 'muet@exemple.fr' })).toEqual([503, { error: 'no-mail' }]);
+    await mute.stop();
+  });
+  it('lit le dossier dans PUBLIC_URL', () => {
+    const cfg = loadConfig({ PUBLIC_URL: 'https://exemple.fr/jeu/' });
+    expect([cfg.publicUrl, cfg.basePath, cfg.origins]).toEqual(['https://exemple.fr/jeu', '/jeu', ['https://exemple.fr']]);
+    expect(loadConfig({ PUBLIC_URL: 'https://exemple.fr' }).basePath).toBe('');
+    for (const bad of ['https://exemple.fr/jeu?x', 'https://exemple.fr//jeu', 'https://exemple.fr/je u']) expect(() => loadConfig({ PUBLIC_URL: bad }), bad).toThrow(/PUBLIC_URL/);
   });
 });
 

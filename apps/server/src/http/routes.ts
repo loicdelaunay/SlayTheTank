@@ -47,6 +47,8 @@ export interface RouteDeps {
   rooms: Rooms;
   store: GameStore;
   version: string;
+  /** Joueurs reliés en ce moment : une mise à jour attend qu'il n'y en ait plus. */
+  online: () => number;
 }
 
 /** Routes /api. Les limites par compte et par adresse sont dans `Accounts` ; ici, celles par IP. */
@@ -54,7 +56,7 @@ export function registerRoutes(api: FastifyInstance, d: RouteDeps): void {
   const { cfg, accounts, rooms, store } = d;
   const perIp = (max: number, timeWindow: string) => ({ config: { rateLimit: { max: max * cfg.rateScale, timeWindow } } });
 
-  const cookieOptions = { path: '/', httpOnly: true, sameSite: 'lax', secure: cfg.cookieSecure } as const;
+  const cookieOptions = { path: cfg.basePath || '/', httpOnly: true, sameSite: 'lax', secure: cfg.cookieSecure } as const;
   const setCookie = (reply: FastifyReply, value: string): void => {
     reply.setCookie(COOKIE, value, { ...cookieOptions, maxAge: Math.floor(cfg.sessionTtlMs / 1000) });
   };
@@ -173,7 +175,7 @@ export function registerRoutes(api: FastifyInstance, d: RouteDeps): void {
   api.get('/health', { config: { rateLimit: false } }, async (_req, reply) => {
     try {
       await withTimeout(d.db.query('SELECT 1'), 3_000);
-      return { ok: true, version: d.version };
+      return { ok: true, version: d.version, players: d.online() };
     } catch {
       reply.code(503);
       return { ok: false, version: d.version };

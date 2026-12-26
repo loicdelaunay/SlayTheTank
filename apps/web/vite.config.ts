@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 const target = process.env.AM_SERVER ?? 'http://127.0.0.1:3000';
 
 export default defineConfig({
+  // Adresses relatives : le même paquet se sert à la racine d'un domaine ou dans un dossier (voir src/base.ts et http/static.ts).
+  base: './',
   plugins: [react()],
   server: {
     port: 5173,
