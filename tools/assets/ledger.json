@@ -1,7 +1,7 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 26.24783,
+ "committedUsd": 28.24783,
  "entries": [
   {
    "id": "b001",
@@ -1011,11 +1011,312 @@
    "kind": "music",
    "at": "2026-12-26T12:16:16.821Z",
    "label": "musique map-3",
-   "status": "reserved",
+   "status": "done",
    "items": [
     "music/map-3 1 c7e2068d"
    ],
-   "reservedUsd": 0.08
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m020",
+   "kind": "music",
+   "at": "2026-12-26T12:16:45.278Z",
+   "label": "musique map-3",
+   "status": "done",
+   "items": [
+    "music/map-3 2 c7e2068d"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m021",
+   "kind": "music",
+   "at": "2026-12-26T12:17:09.898Z",
+   "label": "musique combat-1",
+   "status": "done",
+   "items": [
+    "music/combat-1 1 de7bde58"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m022",
+   "kind": "music",
+   "at": "2026-12-26T12:17:39.335Z",
+   "label": "musique combat-1",
+   "status": "done",
+   "items": [
+    "music/combat-1 2 de7bde58"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m023",
+   "kind": "music",
+   "at": "2026-12-26T12:18:09.324Z",
+   "label": "musique combat-2",
+   "status": "done",
+   "items": [
+    "music/combat-2 1 4af195b6"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m024",
+   "kind": "music",
+   "at": "2026-12-26T12:18:40.127Z",
+   "label": "musique combat-2",
+   "status": "done",
+   "items": [
+    "music/combat-2 2 4af195b6"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m025",
+   "kind": "music",
+   "at": "2026-12-26T12:19:09.284Z",
+   "label": "musique combat-3",
+   "status": "done",
+   "items": [
+    "music/combat-3 1 50fafb59"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m026",
+   "kind": "music",
+   "at": "2026-12-26T12:19:30.646Z",
+   "label": "musique combat-3",
+   "status": "done",
+   "items": [
+    "music/combat-3 2 50fafb59"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m027",
+   "kind": "music",
+   "at": "2026-12-26T12:19:54.057Z",
+   "label": "musique elite",
+   "status": "done",
+   "items": [
+    "music/elite 1 49cfe61b"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m028",
+   "kind": "music",
+   "at": "2026-12-26T12:20:16.363Z",
+   "label": "musique elite",
+   "status": "done",
+   "items": [
+    "music/elite 2 49cfe61b"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m029",
+   "kind": "music",
+   "at": "2026-12-26T12:20:42.914Z",
+   "label": "musique boss-1",
+   "status": "done",
+   "items": [
+    "music/boss-1 1 6f2434d5"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m030",
+   "kind": "music",
+   "at": "2026-12-26T12:21:11.267Z",
+   "label": "musique boss-1",
+   "status": "done",
+   "items": [
+    "music/boss-1 2 6f2434d5"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m031",
+   "kind": "music",
+   "at": "2026-12-26T12:21:34.139Z",
+   "label": "musique boss-2",
+   "status": "done",
+   "items": [
+    "music/boss-2 1 990350a8"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m032",
+   "kind": "music",
+   "at": "2026-12-26T12:21:58.862Z",
+   "label": "musique boss-2",
+   "status": "done",
+   "items": [
+    "music/boss-2 2 990350a8"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m033",
+   "kind": "music",
+   "at": "2026-12-26T12:22:23.463Z",
+   "label": "musique boss-3",
+   "status": "done",
+   "items": [
+    "music/boss-3 1 67632af9"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m034",
+   "kind": "music",
+   "at": "2026-12-26T12:22:50.106Z",
+   "label": "musique boss-3",
+   "status": "done",
+   "items": [
+    "music/boss-3 2 67632af9"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m035",
+   "kind": "music",
+   "at": "2026-12-26T12:23:14.359Z",
+   "label": "musique shop",
+   "status": "done",
+   "items": [
+    "music/shop 1 59ff5ffc"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m036",
+   "kind": "music",
+   "at": "2026-12-26T12:23:33.199Z",
+   "label": "musique shop",
+   "status": "done",
+   "items": [
+    "music/shop 2 59ff5ffc"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m037",
+   "kind": "music",
+   "at": "2026-12-26T12:23:55.158Z",
+   "label": "musique rest",
+   "status": "done",
+   "items": [
+    "music/rest 1 03c42700"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m038",
+   "kind": "music",
+   "at": "2026-12-26T12:24:16.119Z",
+   "label": "musique rest",
+   "status": "done",
+   "items": [
+    "music/rest 2 03c42700"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m039",
+   "kind": "music",
+   "at": "2026-12-26T12:24:39.238Z",
+   "label": "musique event",
+   "status": "done",
+   "items": [
+    "music/event 1 635a7496"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m040",
+   "kind": "music",
+   "at": "2026-12-26T12:25:01.486Z",
+   "label": "musique event",
+   "status": "done",
+   "items": [
+    "music/event 2 635a7496"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m041",
+   "kind": "music",
+   "at": "2026-12-26T12:25:20.416Z",
+   "label": "musique victory",
+   "status": "done",
+   "items": [
+    "music/victory 1 2863f58c"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m042",
+   "kind": "music",
+   "at": "2026-12-26T12:25:35.283Z",
+   "label": "musique victory",
+   "status": "done",
+   "items": [
+    "music/victory 2 2863f58c"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m043",
+   "kind": "music",
+   "at": "2026-12-26T12:25:56.276Z",
+   "label": "musique defeat",
+   "status": "done",
+   "items": [
+    "music/defeat 1 f1362661"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m044",
+   "kind": "music",
+   "at": "2026-12-26T12:26:11.447Z",
+   "label": "musique defeat",
+   "status": "done",
+   "items": [
+    "music/defeat 2 f1362661"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
   }
  ]
 }

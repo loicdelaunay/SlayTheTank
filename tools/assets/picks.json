@@ -1,4 +1,109 @@
 {
  "refs": {},
- "picks": {}
+ "picks": {
+  "music/boss-1": {
+   "take": "m029-1",
+   "loop": [
+    14.675,
+    138.104
+   ]
+  },
+  "music/boss-2": {
+   "take": "m032-2",
+   "loop": [
+    2.647,
+    122.62
+   ]
+  },
+  "music/boss-3": {
+   "take": "m034-2",
+   "loop": [
+    18.878,
+    134.021
+   ]
+  },
+  "music/combat-1": {
+   "take": "m021-1",
+   "loop": [
+    28.63,
+    105.449
+   ]
+  },
+  "music/combat-2": {
+   "take": "m024-2",
+   "loop": [
+    24.59,
+    97.317
+   ]
+  },
+  "music/combat-3": {
+   "take": "m026-2",
+   "loop": [
+    2.717,
+    114.016
+   ]
+  },
+  "music/defeat": {
+   "take": "m043-1"
+  },
+  "music/elite": {
+   "take": "m027-1",
+   "loop": [
+    22.314,
+    90.906
+   ]
+  },
+  "music/event": {
+   "take": "m040-2",
+   "loop": [
+    6.502,
+    78.5
+   ]
+  },
+  "music/map-1": {
+   "take": "m014-1",
+   "loop": [
+    23.754,
+    84.432
+   ]
+  },
+  "music/map-2": {
+   "take": "m018-2",
+   "loop": [
+    2.159,
+    87.493
+   ]
+  },
+  "music/map-3": {
+   "take": "m019-1",
+   "loop": [
+    12.585,
+    97.919
+   ]
+  },
+  "music/menu": {
+   "take": "m012-2",
+   "loop": [
+    1.997,
+    110.009
+   ]
+  },
+  "music/rest": {
+   "take": "m038-2",
+   "loop": [
+    5.016,
+    81.418
+   ]
+  },
+  "music/shop": {
+   "take": "m036-2",
+   "loop": [
+    6.896,
+    80.04
+   ]
+  },
+  "music/victory": {
+   "take": "m042-2"
+  }
+ }
 }

@@ -1,4 +1,81 @@
 {
  "images": {},
- "music": {}
+ "music": {
+  "boss-1": {
+   "src": "/assets/music/boss-1.27173829.mp3",
+   "loopStart": 14.675,
+   "loopEnd": 138.104
+  },
+  "boss-2": {
+   "src": "/assets/music/boss-2.50b30863.mp3",
+   "loopStart": 2.647,
+   "loopEnd": 122.62
+  },
+  "boss-3": {
+   "src": "/assets/music/boss-3.e43703c9.mp3",
+   "loopStart": 18.878,
+   "loopEnd": 134.021
+  },
+  "combat-1": {
+   "src": "/assets/music/combat-1.353cb80c.mp3",
+   "loopStart": 28.63,
+   "loopEnd": 105.449
+  },
+  "combat-2": {
+   "src": "/assets/music/combat-2.35995b7d.mp3",
+   "loopStart": 24.59,
+   "loopEnd": 97.317
+  },
+  "combat-3": {
+   "src": "/assets/music/combat-3.bedf7a1d.mp3",
+   "loopStart": 2.717,
+   "loopEnd": 114.016
+  },
+  "defeat": {
+   "src": "/assets/music/defeat.b10eea72.mp3"
+  },
+  "elite": {
+   "src": "/assets/music/elite.4dd309d0.mp3",
+   "loopStart": 22.314,
+   "loopEnd": 90.906
+  },
+  "event": {
+   "src": "/assets/music/event.f432b9cc.mp3",
+   "loopStart": 6.502,
+   "loopEnd": 78.5
+  },
+  "map-1": {
+   "src": "/assets/music/map-1.2926ef65.mp3",
+   "loopStart": 23.754,
+   "loopEnd": 84.432
+  },
+  "map-2": {
+   "src": "/assets/music/map-2.5e5e3eaf.mp3",
+   "loopStart": 2.159,
+   "loopEnd": 87.493
+  },
+  "map-3": {
+   "src": "/assets/music/map-3.42363e57.mp3",
+   "loopStart": 12.585,
+   "loopEnd": 97.919
+  },
+  "menu": {
+   "src": "/assets/music/menu.1de7a1ba.mp3",
+   "loopStart": 1.997,
+   "loopEnd": 110.009
+  },
+  "rest": {
+   "src": "/assets/music/rest.0ccbdc7a.mp3",
+   "loopStart": 5.016,
+   "loopEnd": 81.418
+  },
+  "shop": {
+   "src": "/assets/music/shop.321082d8.mp3",
+   "loopStart": 6.896,
+   "loopEnd": 80.04
+  },
+  "victory": {
+   "src": "/assets/music/victory.fc1d0580.mp3"
+  }
+ }
 }

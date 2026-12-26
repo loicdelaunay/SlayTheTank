@@ -150,8 +150,10 @@ export function Chrome({ children }: { children: ReactNode }) {
   }, [reduceMotion]);
   useEffect(() => {
     const wake = (): void => unlockAudio();
-    addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-    return () => { removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); };
+    // Au doigt, les navigateurs ne comptent comme geste que la fin du toucher, pas « pointerdown ».
+    const gestures = ['pointerdown', 'pointerup', 'click', 'keydown'] as const;
+    for (const g of gestures) addEventListener(g, wake);
+    return () => { for (const g of gestures) removeEventListener(g, wake); };
   }, []);
   // Une nouvelle liste d'images redessine tout : les composants d'art sont mémorisés.
   const key = useMemo(() => Object.keys(manifest.images).length, [manifest]);

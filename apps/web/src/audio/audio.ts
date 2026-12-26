@@ -35,7 +35,8 @@ function context(): AudioContext | null {
 /** À appeler au premier geste de l'utilisateur. */
 export function unlockAudio(): void {
   const c = context();
-  if (c?.state === 'suspended') void c.resume();
+  if (c && c.state !== 'running') void c.resume();
+  unlockVoices();
   startMusic();
 }
 
@@ -124,43 +125,117 @@ export function sfx(name: Sfx): void {
 }
 
 // ─── Musique ──────────────────────────────────────────────────────────────────────────────────────
-interface Playing { track: Track; el: HTMLAudioElement; level: number }
+/** Un lecteur et son réglage de niveau. iOS ignore `volume` : dès que le contexte existe, le niveau passe par WebAudio. */
+interface Voice { el: HTMLAudioElement; gain: GainNode | null; mix: number }
+interface Playing { track: Track; src: string; voice: Voice; level: number; loop?: { start: number; end: number }; spare?: Voice; timer?: ReturnType<typeof setTimeout> }
 let wanted: Track | null = null;
 let current: Playing | null = null;
 const fading = new Set<Playing>();
 let ticker: ReturnType<typeof setInterval> | undefined;
+/** Élan pris par le second lecteur avant le raccord, et durée du fondu entre les deux, en secondes. */
+const RUN_UP = 0.4, SEAM = 0.12;
 
 const musicVolume = (): number => { const s = useSettings.getState(); return s.muted ? 0 : s.master * s.music; };
+function setLevel(v: Voice, level: number, ramp = 0.03): void {
+  const value = Math.min(1, musicVolume() * level * v.mix);
+  if (v.gain && ctx) { v.gain.gain.cancelScheduledValues(ctx.currentTime); v.gain.gain.setTargetAtTime(value, ctx.currentTime, ramp / 3); } else v.el.volume = value;
+}
+function levels(p: Playing, ramp?: number): void { setLevel(p.voice, p.level, ramp); if (p.spare) setLevel(p.spare, p.level, ramp); }
 function applyVolumes(): void {
   const s = useSettings.getState();
   if (out) out.gain.value = s.muted ? 0 : s.master;
-  if (current) current.el.volume = Math.min(1, musicVolume() * current.level);
+  if (current) levels(current);
 }
 useSettings.subscribe(applyVolumes);
 
+/**
+ * Réserve de lecteurs. Safari sur iPhone n'autorise à jouer que les éléments touchés par un geste :
+ * on en débloque quelques-uns au premier toucher, puis on les réutilise pour toutes les pistes.
+ */
+const idle: Voice[] = [];
+let unlocked = false;
+const newVoice = (): Voice => ({ el: new Audio(), gain: null, mix: 1 });
+function unlockVoices(): void {
+  if (unlocked || navigator.userActivation?.isActive === false) return;
+  unlocked = true;
+  while (idle.length < 6) idle.push(newVoice());
+  for (const v of [...idle, ...(current ? [current.voice] : [])]) if (v.el.paused) v.el.load();
+}
+function makeVoice(src: string, mix: number): Voice {
+  const v = idle.pop() ?? newVoice();
+  v.mix = mix; v.el.preload = 'auto'; v.el.loop = false; v.el.src = src;
+  if (v.gain) v.gain.gain.value = 0; else v.el.volume = 0;
+  return v;
+}
+function play(v: Voice, level: number): void {
+  if (ctx && !v.gain) {
+    v.gain = ctx.createGain(); v.gain.gain.value = 0;
+    ctx.createMediaElementSource(v.el).connect(v.gain).connect(ctx.destination);
+    v.el.volume = 1;
+  }
+  setLevel(v, level);
+  void v.el.play().catch(() => undefined); // bloquée avant le premier geste : unlockAudio réessaiera
+}
+function release(v: Voice | undefined): void {
+  if (!v) return;
+  v.el.onplaying = null; v.el.pause(); v.el.removeAttribute('src'); v.el.load();
+  idle.push(v);
+}
+function halt(p: Playing): void { clearTimeout(p.timer); release(p.voice); release(p.spare); p.spare = undefined; }
+function pause(p: Playing): void { clearTimeout(p.timer); release(p.spare); p.spare = undefined; p.voice.mix = 1; p.voice.el.pause(); }
+function resume(p: Playing): void { play(p.voice, p.level); arm(p); }
+
+/**
+ * Boucle sans trou : un second lecteur part un peu avant le point de départ, en silence, puis prend le
+ * relais au raccord. Un simple retour en arrière sur le même lecteur s'entendrait.
+ */
+function arm(p: Playing): void {
+  clearTimeout(p.timer);
+  const { loop } = p, el = p.voice.el;
+  if (!loop || el.paused) return;
+  const left = loop.end - el.currentTime, runUp = Math.min(RUN_UP, loop.start);
+  const later = (s: number, f: () => void): void => { p.timer = setTimeout(f, Math.max(0, s * 1000)); };
+  if (left > 12) return later(left - 10, () => arm(p));
+  if (!p.spare) { p.spare = makeVoice(p.src, 0); p.spare.el.currentTime = loop.start - runUp; }
+  if (left > runUp + 0.3) return later(left - runUp - 0.1, () => arm(p));
+  later(left - runUp, () => {
+    const next = p.spare;
+    if (!next) return;
+    play(next, p.level);
+    const handOver = (): void => {
+      const lag = loop.start - next.el.currentTime;
+      if (lag > 0.015 && !p.voice.el.ended) return later(Math.min(lag, 0.1), handOver);
+      const old = p.voice;
+      next.mix = 1; old.mix = 0;
+      setLevel(next, p.level, SEAM / 2); setLevel(old, p.level, SEAM);
+      p.voice = next; p.spare = undefined;
+      setTimeout(() => release(old), SEAM * 4000);
+      arm(p);
+    };
+    later(runUp, handOver);
+  });
+}
+
 function tick(): void {
-  if (current && current.level < 1) current.level = Math.min(1, current.level + 0.05);
-  if (current) current.el.volume = Math.min(1, musicVolume() * current.level);
+  if (current && current.level < 1) { current.level = Math.min(1, current.level + 0.05); levels(current, 0.06); }
   for (const p of fading) {
     p.level -= 0.05;
-    if (p.level <= 0) { p.el.pause(); p.el.removeAttribute('src'); fading.delete(p); } else p.el.volume = Math.min(1, musicVolume() * p.level);
+    if (p.level <= 0) { halt(p); fading.delete(p); } else levels(p, 0.06);
   }
   if (!fading.size && (!current || current.level >= 1)) { clearInterval(ticker); ticker = undefined; }
 }
 function startMusic(): void {
-  if (current?.track === wanted) { if (current && current.el.paused && !document.hidden) void current.el.play().catch(() => undefined); return; }
+  if (current?.track === wanted) { if (current && current.voice.el.paused && !current.voice.el.ended && !document.hidden) resume(current); return; }
   if (current) { fading.add(current); current = null; }
   const src = wanted ? assetTrack(wanted) : undefined;
   if (wanted && src) {
-    const el = new Audio(src.src), { loopStart = 0, loopEnd } = src;
-    const once = wanted === 'victory' || wanted === 'defeat';
-    el.preload = 'auto'; el.volume = 0; el.loop = !once && loopEnd === undefined && loopStart === 0;
-    if (!once && !el.loop) {
-      el.addEventListener('timeupdate', () => { if (loopEnd !== undefined && el.currentTime >= loopEnd) el.currentTime = loopStart; });
-      el.addEventListener('ended', () => { el.currentTime = loopStart; void el.play().catch(() => undefined); });
-    }
-    current = { track: wanted, el, level: 0 };
-    void el.play().catch(() => undefined); // bloquée avant le premier geste : unlockAudio réessaiera
+    const once = wanted === 'victory' || wanted === 'defeat', voice = makeVoice(src.src, 1);
+    const loop = !once && src.loopEnd !== undefined ? { start: src.loopStart ?? 0, end: src.loopEnd } : undefined;
+    const p: Playing = { track: wanted, src: src.src, voice, level: 0, ...(loop && { loop }) };
+    voice.el.loop = !once && !loop;
+    voice.el.onplaying = () => { if (p.voice === voice && !p.spare) arm(p); };
+    current = p;
+    if (!document.hidden) play(voice, 0);
   }
   ticker ??= setInterval(tick, 50);
 }
@@ -171,5 +246,7 @@ export function playMusic(track: Track | null): void {
   startMusic();
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
-  if (document.hidden) current?.el.pause(); else if (current) void current.el.play().catch(() => undefined);
+  if (document.hidden) { if (current) pause(current); return; }
+  if (ctx && ctx.state !== 'running') void ctx.resume();
+  if (current && !current.voice.el.ended) resume(current);
 });
