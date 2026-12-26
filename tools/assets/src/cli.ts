@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { imageAssets, matcher, musicAssets, sampleOf, select } from './catalog.ts';
+import { imageAssets, matcher, musicAssets, sampleOf, select, selectTracks } from './catalog.ts';
 import { check, exportPrompts, listAssets, pick, setReference } from './commands.ts';
-import { createCtx, pathsIn, withLock } from './context.ts';
+import { createCtx, pathsIn } from './context.ts';
 import { messageOf, UserError } from './errors.ts';
 import { cancel, composeMusic, fetchResults, status, submitImages, upscaleBackgrounds } from './jobs.ts';
+import { withLock } from './lock.ts';
 import { publish } from './publish.ts';
 import { sheet } from './sheet.ts';
 
@@ -69,7 +70,7 @@ async function main(argv: string[]): Promise<number> {
       case 'pick': return pick(ctx, rest, { from: v.from, auto: v.auto, only: v.only });
       case 'ref': return setReference(ctx, rest);
       case 'publish': await publish(ctx); return;
-      case 'music': return composeMusic(ctx, select(ctx.tracks, (t) => t.id, v.only?.replaceAll('music/', '')), { variants: count(1), yes, more: v.more });
+      case 'music': return composeMusic(ctx, selectTracks(ctx.tracks, v.only), { variants: count(1), yes, more: v.more });
       case 'upscale-bg': return upscaleBackgrounds(ctx, { yes }, matcher(v.only));
       default: throw new UserError(`Commande inconnue : ${command}.\n\n${HELP}`);
     }

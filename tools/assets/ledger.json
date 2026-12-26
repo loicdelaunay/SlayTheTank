@@ -1,6 +1,31 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 0,
- "entries": []
+ "committedUsd": 0.39001,
+ "entries": [
+  {
+   "id": "b001",
+   "kind": "batch",
+   "at": "2026-12-26T11:22:48.452Z",
+   "label": "planche test",
+   "status": "sent",
+   "dir": "angle-mort/batch/2026-12-26-80be4fd5",
+   "items": [
+    "card/casemate-tube-en-laiton 1 bdfef03c",
+    "card/rempart-tole-a-renvoi 1 f3db9afb",
+    "card/neutral-relire-la-notice 1 9093224c",
+    "enemy/moustique 1 95402730",
+    "enemy/forteresse 1 6dc93205",
+    "enemy/souris 1 84104380",
+    "tank/billard 1 98337f2d",
+    "tank/demonteur 1 a494460f",
+    "relic/relic-classeur-a-decalques 1 a47f9863",
+    "potion/potion-bombe-noire 1 b36aa3c7",
+    "event/ev-malle 1 24075ab7",
+    "bg/1-combat 1 ae960194"
+   ],
+   "reservedUsd": 0.39001,
+   "job": "140875889381474304"
+  }
+ ]
 }

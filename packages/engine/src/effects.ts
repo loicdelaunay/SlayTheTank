@@ -184,7 +184,13 @@ function apply(x: Exec, fx: Effect, c: Ctx): PendingOpening | undefined {
     case 'plating': each(fx.to, (u) => gainPlating(x, u, val(fx.n, fx.to, u), c)); break;
     case 'armor': each(fx.to, (u) => changeArmor(x, u, val(fx.n, fx.to, u), fx.dur, c)); break;
     case 'tear': each(fx.to, (u) => tear(x, u, val(fx.n, fx.to, u), c)); break;
-    case 'status': each(fx.to, (u) => addStatus(x, u, fx.id, val(fx.n, fx.to, u))); break;
+    case 'status':
+      each(fx.to, (u) => {
+        const before = statusOf(u, fx.id);
+        addStatus(x, u, fx.id, val(fx.n, fx.to, u));
+        if (fx.id === 'incendie' && statusOf(u, 'incendie') > before) u.burnedBy = actor.id;
+      });
+      break;
     case 'cleanse': each(fx.to, (u) => cleanse(x, u)); break;
     case 'heal': each(fx.to, (u) => heal(x, u, val(fx.n, fx.to, u))); break;
     case 'loseHp': loseHp(x, actor, val(fx.n), 'self', c); break;

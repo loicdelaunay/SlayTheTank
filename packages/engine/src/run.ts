@@ -12,7 +12,8 @@ import { pick, weighted } from './rng.ts';
 import { MAP, START } from './run-balance.ts';
 import { buildRelicPool, combatRewards, dropSeat, runMod, treasureRewards } from './rewards.ts';
 import {
-  choose, chooseEvent, eventOptions, gainRelic, heal, hurt, newCard, rest, settlePending, takeObvious, takeReward, tossPotion, usePotion,
+  choose, chooseEvent, eventOptions, gainRelic, heal, hurt, leavePotions, newCard, rest, settlePending, skipEvent, takeObvious, takeReward, tossPotion,
+  usePotion,
 } from './rooms.ts';
 import type { Ctx } from './rooms.ts';
 import { buildShop, buy } from './shop.ts';
@@ -151,14 +152,10 @@ function dispatch(c: Ctx, action: Action): void {
   }
 }
 
-/** Passe la salle sans rien perdre d'évident : butin sans choix ramassé, dernière option d'un événement. */
+/** Passe la salle sans rien coûter à l'absent : butin sans choix ramassé, option sans contrepartie d'un événement. */
 function skipRoom(c: Ctx): void {
   takeObvious(c);
-  const last = eventOptions(c.p).at(-1);
-  if (last !== undefined) {
-    chooseEvent(c, last);
-    settlePending(c);
-  }
+  skipEvent(c);
   c.p.done = true;
 }
 
@@ -269,6 +266,7 @@ function winCombat(s: RunState, ev: GameEvent[]): void {
 function leaveRoom(s: RunState, ev: GameEvent[]): void {
   const boss = s.map.nodes.find((n) => n.id === s.nodeId)?.kind === 'boss';
   for (const p of s.players) {
+    leavePotions({ s, p, ev });
     delete p.rewards;
     delete p.shop;
     delete p.event;

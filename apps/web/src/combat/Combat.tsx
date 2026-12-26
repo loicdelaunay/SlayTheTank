@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CARDS, cardBody, cardNumbers, ENEMIES, POTIONS, previewIntent, previewShot, TANKS, type CardInst, type RunView, type ShotPreview } from '@angle-mort/engine';
+import { CARDS, cardNumbers, describeEnemyTraits, ENEMIES, previewIntent, previewShot, TANKS, traitNumbers, type CardInst, type IntentPreview, type RunView, type ShotPreview } from '@angle-mort/engine';
 import { Icon } from '../art/icons.tsx';
 import { assetImage } from '../art/manifest.ts';
 import { Scene } from '../art/scenes.tsx';
@@ -7,28 +7,37 @@ import { SIZE_SCALE, drawTank } from '../art/tank.ts';
 import { TankSprite } from '../art/TankSprite.tsx';
 import { sfx } from '../audio/audio.ts';
 import { useI18n } from '../i18n/index.ts';
-import { act, sendHover, skipAnimations, useGame } from '../store/game.ts';
+import { act, send, sendHover, skipAnimations, useGame } from '../store/game.ts';
 import { toast } from '../store/toast.ts';
-import { useSettings } from '../store/settings.ts';
+import { useSession } from '../store/session.ts';
+import { tipsOn, useSettings } from '../store/settings.ts';
 import { Btn, HpBar, Modal } from '../ui/kit.tsx';
 import { hideTips, Tip } from '../ui/tip.tsx';
 import { CardGrid } from '../ui/CardGrid.tsx';
 import { RunBar } from '../ui/RunBar.tsx';
-import { AwayBanner, Bubbles, SignalPad } from '../ui/coop.tsx';
+import { AwayBanner, AwayInCard, Bubbles, PointBar, SignalPad } from '../ui/coop.tsx';
 import { PendingPanel } from '../ui/PendingPanel.tsx';
+import type { Rect } from './chips.ts';
+import { Coach } from './Coach.tsx';
+import { hush, newGate, pressEnd } from './endgate.ts';
 import { Hand, type HandApi } from './Hand.tsx';
 import { layoutStage, type Slot } from './layout.ts';
 import { CombatLog } from './Log.tsx';
+import { enemyName } from './names.ts';
+import { StanceBtn } from './StanceBtn.tsx';
+import { cardTarget, mustAim, potionTarget, targetsOf, type TargetKind } from './targeting.ts';
+import { threatOn } from './threat.ts';
 import { Trajectory } from './Trajectory.tsx';
 import { ArmorPair, flankOf, Intent, SeatMark, Statuses, UnitView, type Seat } from './UnitView.tsx';
 import { usePlayback, type PointOf } from './usePlayback.ts';
+import type { SignalId } from '@angle-mort/server/protocol';
 
 type Sel = { k: 'card'; uid: string } | { k: 'potion'; slot: number } | null;
 type Pile = 'draw' | 'discard' | 'exhaust';
 
 export function Combat({ view }: { view: RunView }) {
-  const i18n = useI18n(), { t, l } = i18n;
-  const live = useGame((s) => s.view), waiting = useGame((s) => s.waiting.length > 0), hovers = useGame((s) => s.hovers), lobby = useGame((s) => s.lobby);
+  const i18n = useI18n(), { t, l, lang } = i18n;
+  const live = useGame((s) => s.view), waiting = useGame((s) => s.waiting.length > 0), hovers = useGame((s) => s.hovers), lobby = useGame((s) => s.lobby), unitDefs = useGame((s) => s.unitDefs);
   const confirmEnd = useSettings((s) => s.confirmEnd);
   const c = view.combat!;
   const you = c.players.find((p) => p.playerId === view.you) ?? c.players[0]!;
@@ -46,6 +55,8 @@ export function Combat({ view }: { view: RunView }) {
   const [logOpen, setLog] = useState(false);
   const [askEnd, setAskEnd] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [pointing, setPointing] = useState<SignalId | null>(null); // signal qui attend qu'on désigne un tank
+  const gate = useRef(newGate());
 
   useLayoutEffect(() => {
     const el = stage.current;
@@ -75,6 +86,11 @@ export function Combat({ view }: { view: RunView }) {
     const x = r.width < 90 && !enemy ? 0.5 : f.x;
     return { x: r.left - o.left + r.width * (enemy ? 1 - x : x), y: r.top - o.top + r.height * f.y };
   }, [looks, c]);
+  /** Plaques, intentions, altérations et alliés, dans le repère du terrain. */
+  const plates = useCallback((): Rect[] => {
+    const root = stage.current, o = root?.getBoundingClientRect();
+    return !root || !o ? [] : [...root.querySelectorAll('.plate, .intent, .ally, .status, .threat, .partsn, .stance-btn')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; });
+  }, []);
   const bodyOf = useCallback((id: string) => bodies.current.get(id)?.querySelector('.tank') ?? null, []);
   const { disp, banner, busy, acting } = usePlayback(view, fxRoot, pointOf, bodyOf, i18n);
 
@@ -90,19 +106,11 @@ export function Combat({ view }: { view: RunView }) {
   const locked = over || waiting || you.ready || !!pending || !you.unit.alive || c.side !== 'players';
   const costOf = (card: CardInst): number | 'X' | 'unplayable' => cardNumbers(view, view.you, card).cost.now;
   const playable = useCallback((card: CardInst): boolean => { const cost = costOf(card); return cost !== 'unplayable' && (cost === 'X' || cost <= you.energy); }, [view]);
-  const targetKind = (s: Sel): 'enemy' | 'ally' | 'none' => {
-    if (!s) return 'none';
-    if (s.k === 'potion') return POTIONS[meRun.potions[s.slot] ?? '']?.target ?? 'none';
-    const card = you.hand.find((h) => h.uid === s.uid);
-    return card && CARDS[card.id] ? cardBody(card).target : 'none';
-  };
+  const targetKind = (s: Sel): TargetKind => (!s ? 'none' : s.k === 'potion' ? potionTarget(meRun.potions[s.slot]) : cardTarget(you.hand.find((h) => h.uid === s.uid)));
   const livingAllies = others.filter((p) => p.unit.alive);
-  const targetsFor = (s: Sel): string[] => {
-    const k = targetKind(s);
-    return k === 'enemy' ? c.enemies.filter((e) => e.alive).map((e) => e.id) : k === 'ally' ? (livingAllies.length ? livingAllies.map((p) => p.unit.id) : [you.unit.id]) : [];
-  };
+  const targetsFor = (s: Sel): string[] => targetsOf(targetKind(s), c, you);
   const needsTarget = useCallback((card: CardInst): boolean => {
-    const k = CARDS[card.id] ? cardBody(card).target : 'none';
+    const k = cardTarget(card);
     return k === 'enemy' || (k === 'ally' && livingAllies.length > 0);
   }, [livingAllies.length]);
 
@@ -111,10 +119,16 @@ export function Combat({ view }: { view: RunView }) {
   const target = hot && legal.includes(hot) ? hot : sole;
 
   useEffect(() => { if (sel?.k === 'card' && !you.hand.some((h) => h.uid === sel.uid)) { setSel(null); setHot(null); setArmed(null); } }, [you.hand, sel]);
-  useEffect(() => { setAskEnd(false); }, [c.turn, you.energy, you.hand.length]);
+  useEffect(() => { gate.current.askedAt = null; setAskEnd(false); }, [c.turn, you.energy, you.hand.length]);
   useEffect(() => { sendHover(sel?.k === 'card' ? sel.uid : null, sel ? target : null); }, [sel, target]);
 
-  const clear = (): void => { setSel(null); setHot(null); setArmed(null); };
+  const clear = (): void => { setSel(null); setHot(null); setArmed(null); setPointing(null); };
+  /** « Utiliser » a déjà confirmé : sans cible à choisir, le ravitaillement part tout de suite. */
+  const usePotion = (slot: number): void => {
+    hideTips(); clear();
+    const s: Sel = { k: 'potion', slot }, ids = targetsFor(s);
+    if (mustAim(targetKind(s), ids)) setSel(s); else fire(s, ids[0] ?? null);
+  };
   const fire = (s: Sel, to: string | null): void => {
     if (!s) return;
     if (over || waiting) return;
@@ -154,7 +168,7 @@ export function Combat({ view }: { view: RunView }) {
   const game = useRef({ fire, unitAt, targetsFor, playable, needsTarget });
   game.current = { fire, unitAt, targetsFor, playable, needsTarget };
   const handApi = useMemo<HandApi>(() => ({
-    select: (uid) => { hideTips(); setArmed(null); setHot(null); setSel(uid ? { k: 'card', uid } : null); if (uid) sfx('hover'); },
+    select: (uid) => { hideTips(); setPointing(null); setArmed(null); setHot(null); setSel(uid ? { k: 'card', uid } : null); if (uid) sfx('hover'); },
     drag: (uid, at) => {
       setDragging(!!at);
       const s: Sel = { k: 'card', uid }, path = aimPath.current, root = stage.current;
@@ -180,19 +194,28 @@ export function Combat({ view }: { view: RunView }) {
     play: (uid) => game.current.fire({ k: 'card', uid }, null),
   }), []);
 
-  // ── clavier ──
+  // ── fin de tour et clavier ──
+  // Le nouveau tour n'est pas encore annoncé à l'écran : on n'en finit pas un qu'on n'a pas vu commencer.
+  const starting = useGame((s) => s.queue.some((b) => b.events.some((e) => e.e === 'turnStart' && e.side === 'players' && e.turn === c.turn)));
+  const announcing = starting && !(banner?.side === 'players' && banner.turn >= c.turn);
   const endTurn = useCallback((): void => {
     if (over || waiting) return;
-    if (you.ready) { sfx('click'); act({ t: 'ready', on: false }); return; }
-    if (locked) return;
-    if (confirmEnd && !askEnd && you.hand.some(playable) && you.energy > 0) { setAskEnd(true); return; }
-    setAskEnd(false); clear(); sfx('ready');
+    if (you.ready) { if (performance.now() >= gate.current.quietUntil) { sfx('click'); act({ t: 'ready', on: false }); } return; } // un double clic n'annule pas « Prêt »
+    if (locked || announcing) return;
+    const said = pressEnd(gate.current, performance.now(), confirmEnd && you.hand.some(playable) && you.energy > 0);
+    setAskEnd(said === 'ask' || (said === 'wait' && gate.current.askedAt !== null));
+    if (said !== 'end') return;
+    clear(); sfx('ready');
     act({ t: 'ready', on: true });
-  }, [over, waiting, you, locked, confirmEnd, askEnd, playable]);
+  }, [over, waiting, you, locked, announcing, confirmEnd, playable]);
+  // Le bouton reste muet un court instant après l'annonce du nouveau tour.
+  useEffect(() => { if (banner?.side === 'players') hush(gate.current, performance.now()); }, [banner]);
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
       if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target instanceof HTMLInputElement) return;
+      // Touche tenue : la répétition automatique ne joue rien et ne finit aucun tour.
+      if (e.repeat && e.key !== 'Tab') { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); return; }
       const digit = /^Digit(\d)$/.exec(e.code)?.[1] ?? /^(\d)$/.exec(e.key)?.[1];
       if (digit !== undefined) {
         const card = you.hand[(Number(digit) + 9) % 10];
@@ -202,7 +225,7 @@ export function Combat({ view }: { view: RunView }) {
         const i = target ? legal.indexOf(target) : -1;
         setHot(legal[(i + (e.shiftKey ? -1 : 1) + legal.length) % legal.length] ?? null);
       } else if (e.key === 'Enter' && sel) { e.preventDefault(); fire(sel, target); }
-      else if (e.key === 'Escape') { clear(); setAskEnd(false); }
+      else if (e.key === 'Escape') { clear(); gate.current.askedAt = null; setAskEnd(false); }
       else if (e.key.toLowerCase() === 'e') { e.preventDefault(); endTurn(); }
       else if (e.key === ' ' && busy && e.target === document.body) { e.preventDefault(); skipAnimations(); }
     };
@@ -216,15 +239,33 @@ export function Combat({ view }: { view: RunView }) {
     const src = sel.k === 'card' ? sel.uid : { potion: sel.slot };
     try { return previewShot(view, view.you, src, target ?? undefined); } catch { return null; }
   }, [sel, target, view, over]);
-  const intents = useMemo(() => new Map(c.enemies.filter((e) => e.alive).map((e) => { try { return [e.id, previewIntent(view, e.id)] as const; } catch { return [e.id, { kind: 'unknown' as const, targets: e.targets }] as const; } })), [view]);
-  const threat = [...intents.values()].reduce((sum, i) => sum + (i.shots && i.targets.includes(view.you) ? i.shots.dmg * i.shots.hits : 0), 0);
+  const intents = useMemo(() => new Map(c.enemies.filter((e) => e.alive).map((e): [string, IntentPreview] => { try { return [e.id, previewIntent(view, e.id)]; } catch { return [e.id, { kind: 'unknown', targets: e.targets, numbers: { dmg: [], pen: [], plating: [], first: [] } }]; } })), [view]);
+  const threat = useMemo(() => threatOn(intents.values(), view.you), [intents, view.you]);
 
   const pickUnit = (id: string, touch: boolean): void => {
-    if (!sel || !legal.includes(id)) return;
+    if (pointing) { signal(pointing, id); return; }
+    if (!sel) return;
+    if (!legal.includes(id)) { clear(); return; } // comme un clic sur le terrain
     if (touch && armed !== id && preview === null && targetKind(sel) !== 'enemy') { fire(sel, id); return; }
     if (touch && armed !== id) { setArmed(id); setHot(id); return; }
     fire(sel, id);
   };
+  const signal = (id: SignalId, to: string | null): void => { sfx('signal'); send({ m: 'signal', id, ...(to && { target: to }) }); setPointing(null); };
+  /** Un seul ennemi, ou une cible déjà en vue : on la désigne. Sinon on demande laquelle. */
+  const pointSignal = (id: SignalId): void => {
+    const only = sel && target ? target : foes.length === 1 ? foes[0]!.id : null;
+    if (only) signal(id, only); else { clear(); setPointing(id); }
+  };
+  // ── bulles du premier combat ──
+  const unlocked = useSession((s) => s.me?.unlocked), coaching = useSettings((s) => tipsOn(s.tips, unlocked));
+  const worn = useGame((s) => (coaching ? s.log.findLast(({ ev }) => ev.e === 'armor' && ev.reason === 'wear' && ev.unit.startsWith('e:')) : undefined)?.ev);
+  const scene = useMemo(() => {
+    const at = worn?.e === 'armor' ? worn.unit : null;
+    return {
+      calm: !busy && !locked && !pointing && !pile && !logOpen, preview, aiming: !!sel, worn: at && c.enemies.some((e) => e.id === at && e.alive) ? at : null,
+      shooter: [...intents].find(([, i]) => i.shots?.chance[view.you] !== undefined)?.[0] ?? null, plating: threat.max > 0 ? you.unit.plating : 0, ending: threat.max > 0 && (askEnd || !you.hand.some(playable)),
+    };
+  }, [busy, locked, pointing, pile, logOpen, preview, sel, worn, intents, view, askEnd, playable, threat.max]);
   const refs = useRef(new Map<string, (el: HTMLButtonElement | null) => void>());
   const setBody = (id: string): ((el: HTMLButtonElement | null) => void) => {
     let f = refs.current.get(id);
@@ -232,10 +273,7 @@ export function Combat({ view }: { view: RunView }) {
     return f;
   };
 
-  const nameOf = (e: { def: string; id: string }): string => {
-    const same = c.enemies.filter((x) => x.def === e.def), base = l(ENEMIES[e.def]?.name);
-    return same.length > 1 ? `${base} ${String.fromCharCode(65 + same.findIndex((x) => x.id === e.id))}` : base;
-  };
+  const nameOf = (e: { def: string; id: string }): string => enemyName(unitDefs, e.id, l) || l(ENEMIES[e.def]?.name);
   const allyTag = (id: string): React.ReactNode => {
     const h = hovers[id], run = view.players.find((p) => p.id === id);
     if (!h?.card) return null;
@@ -245,60 +283,68 @@ export function Combat({ view }: { view: RunView }) {
   const readyCount = c.players.filter((p) => p.ready || !p.unit.alive).length;
   const meDisp = disp[you.unit.id];
   const meIndex = seatOf(you.playerId)?.index ?? 0;
+  // Tir au doigt : la carte reprend sa taille dès qu'une cible est désignée, et « Tirer » remplace « Fin de tour ».
+  const aimedAt = armed !== null && legal.includes(armed) ? armed : null;
+  const aiming = aimedAt !== null || (dragging && place.compact && targetKind(sel) === 'enemy');
+  const confirmTo = sel && !locked && !over ? aimedAt ?? (sel.k === 'potion' ? sole : null) : null;
+  // Téléphone couché : une carte agrandie se pose entre les alliés et le premier ennemi.
+  const freeX = useMemo(() => (place.compact && !place.portrait && foes.length > 0 ? [Math.max(0, ...place.allies.map((a) => a.x + a.w)) + 4, place.foesLeft - 4] as const : null), [place, foes.length]);
 
   return (
-    <div className={`combat ${place.portrait ? 'portrait' : 'landscape'} ${place.compact ? 'is-compact' : ''} ${place.portrait && foes.length > 3 ? 'crowded' : ''} ${sel ? 'choosing' : ''} ${dragging ? 'dragging' : ''}`} data-act={view.act}>
+    <div className={`combat ${place.portrait ? 'portrait' : 'landscape'} ${place.compact ? 'is-compact' : ''} ${place.portrait && foes.length > 3 ? 'crowded' : ''} ${sel || pointing ? 'choosing' : ''} ${dragging ? 'dragging' : ''}`} data-act={view.act}>
       <Scene act={view.act} kind="combat" />
-      <RunBar view={view} hp={meDisp?.hp} onPotion={locked ? undefined : (slot) => { hideTips(); setHot(null); setSel(sel?.k === 'potion' && sel.slot === slot ? null : { k: 'potion', slot }); }} activePotion={sel?.k === 'potion' ? sel.slot : null} onLog={() => setLog(true)} />
+      <RunBar view={view} hp={meDisp?.hp} onPotion={locked ? undefined : usePotion} activePotion={sel?.k === 'potion' ? sel.slot : null} onLog={() => setLog(true)} />
 
       <div className="stage" ref={stage} onClick={(e) => { if (e.target !== e.currentTarget) return; if (busy) skipAnimations(); clear(); }}>
         {others.map((p, i) => {
           const run = view.players.find((x) => x.id === p.playerId), d = disp[p.unit.id], slot: Slot | undefined = place.allies[i], seat = seatOf(p.playerId), net = lobby?.players.find((x) => x.id === p.playerId);
           if (!run || !d || !slot) return null;
-          const can = legal.includes(p.unit.id);
+          const can = legal.includes(p.unit.id) || (!!pointing && d.alive), away = !!net && !net.connected;
           return (
-            <div key={p.playerId} className={`ally sheet ${slot.compact ? 'ally-small' : ''} ${d.alive ? '' : 'dead'} ${can ? 'targetable' : ''} ${hot === p.unit.id ? 'hovered' : ''} ${net && !net.connected ? 'away' : ''}`} style={{ left: slot.x, top: slot.y, width: slot.w, height: slot.h }}>
+            <div key={p.playerId} className={`ally sheet ${slot.compact ? 'ally-small' : ''} ${d.alive ? '' : 'dead'} ${can ? 'targetable' : ''} ${hot === p.unit.id ? 'hovered' : ''} ${away ? 'away' : ''}`} style={{ left: slot.x, top: slot.y, width: slot.w, height: slot.h }}>
               <button type="button" className="ally-hit" ref={setBody(p.unit.id)} tabIndex={can ? 0 : -1} aria-label={t('combat.allyAria', { name: run.name, hp: d.hp, max: d.maxHp })} onClick={(e) => pickUnit(p.unit.id, (e.nativeEvent as PointerEvent).pointerType === 'touch')} onPointerEnter={(e) => { if (e.pointerType === 'mouse' && can) setHot(p.unit.id); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null); }}>
                 <TankSprite look={TANKS[p.unit.def as keyof typeof TANKS].look} asset={`tank/${p.unit.def}`} />
               </button>
               <div className="ally-info">
-                <div className="ally-name"><SeatMark i={seat?.index ?? 0} /><b>{run.name}</b>{net && !net.connected ? <Icon name="plug" size="1.2em" title={t('coop.away')} /> : p.ready ? <span className="ally-ready"><Icon name="check" size="1em" title={t('combat.ready')} /></span> : null}</div>
+                <div className="ally-name"><SeatMark i={seat?.index ?? 0} /><b>{run.name}</b>{away ? <Icon name="plug" size="1.2em" title={t('coop.away')} /> : p.ready ? <span className="ally-ready"><Icon name="check" size="1em" title={t('combat.ready')} /></span> : null}</div>
                 <div className="ally-row">{d.plating > 0 && <span className="plate-plating"><Icon name="plating" size="1.1em" />{d.plating}</span>}<HpBar hp={d.hp} max={d.maxHp} plating={d.plating} label={t('combat.hpOf', { name: run.name })} /><b>{d.hp}</b></div>
                 <div className="ally-row ally-extra"><ArmorPair front={d.armor} flank={flankOf(d.armor, p.stance === 'face' && p.unit.def === 'rempart')} base={p.unit.baseArmor} /><span title={t('combat.handN', { n: p.hand.length })}><Icon name="cards" size="1.2em" />{p.hand.length}</span><span title={t('combat.energyN', { n: p.energy })}><Icon name="energy" size="1.1em" />{p.energy}</span></div>
                 {slot.h > 90 && <Statuses statuses={d.statuses} compact room={slot.w * 0.6} />}
                 {allyTag(p.playerId)}
               </div>
+              {away && place.compact && d.alive && <AwayInCard id={p.playerId} />}
             </div>
           );
         })}
 
         {meDisp && <UnitView id={you.unit.id} side="player" def={you.unit.def} name={coop ? meRun.name : l(TANKS[meRun.tank].name)} slot={place.me} disp={meDisp} baseArmor={you.unit.baseArmor} faceStance={you.stance === 'face' && meRun.tank === 'rempart'}
-          spriteRef={setBody(you.unit.id)} targetable={legal.includes(you.unit.id) && legal.length > 1} hovered={hot === you.unit.id} onPick={(touch) => pickUnit(you.unit.id, touch)}
+          spriteRef={setBody(you.unit.id)} targetable={(legal.includes(you.unit.id) && legal.length > 1) || !!pointing} hovered={hot === you.unit.id} onPick={(touch) => pickUnit(you.unit.id, touch)}
           seat={coop ? meIndex : undefined}
+          footRoom={place.compact ? Math.max(70, (place.portrait ? size.w - 24 : place.foesLeft - place.me.x) - (threat.max > 0 ? 66 : 0) - (meRun.tank === 'rempart' ? 136 : meRun.tank === 'demonteur' ? 46 : 0)) : undefined}
           under={<div className="me-extra">
-            {threat > 0 && !over && <Tip className="threat" label={t('combat.threat', { n: threat })} body={<div className="item-info"><strong>{t('combat.threat', { n: threat })}</strong><p>{t('combat.threatTip')}</p></div>}><Icon name="dmg" size="1.2em" />{threat}</Tip>}
+            {threat.max > 0 && !over && <Tip className="threat" label={t('combat.threat', { n: threat.max })} body={<div className="item-info"><strong>{t('combat.threat', { n: threat.max })}</strong><p>{t('combat.threatTip')}</p><p>{t('combat.threatMean', { n: threat.mean })}</p></div>}><Icon name="dmg" size="1.2em" />{threat.max}</Tip>}
             {meRun.tank === 'demonteur' && <Tip className="partsn" label={t('combat.partsN', { n: you.parts })} body={<p>{t('combat.partsTip')}</p>}><Icon name="part" size="1.3em" /><b>{you.parts}</b></Tip>}
-            {meRun.tank === 'rempart' && <button type="button" className="stance-btn" disabled={locked || you.stanceUsed} onClick={() => { sfx('click'); act({ t: 'stance', is: you.stance === 'face' ? 'mobile' : 'face' }); }} aria-label={t(you.stance === 'face' ? 'stance.toMobile' : 'stance.toFace')} title={t(you.stance === 'face' ? 'stance.toMobile' : 'stance.toFace')}><Icon name={you.stance === 'face' ? 'face' : 'mobile'} size="1.5em" /><span>{t(you.stance === 'face' ? 'stance.face' : 'stance.mobile')}</span>{!you.stanceUsed && <Icon name="next" size="1em" />}</button>}
+            {meRun.tank === 'rempart' && <StanceBtn stance={you.stance === 'face' ? 'face' : 'mobile'} disabled={locked || you.stanceUsed} used={you.stanceUsed} />}
           </div>} />}
 
         {foes.map((e, i) => {
           const d = disp[e.id], slot = place.enemies[i], def = ENEMIES[e.def], intent = intents.get(e.id);
           if (!d || !slot || !def) return null;
-          const can = legal.includes(e.id), stale = busy && d.move !== e.move;
-          return <UnitView key={e.id} id={e.id} side="enemy" def={e.def} name={nameOf(e)} slot={slot} disp={d} baseArmor={e.baseArmor} targetable={can} hovered={target === e.id || acting === e.id}
+          const can = legal.includes(e.id) || !!pointing, stale = busy && d.move !== e.move;
+          return <UnitView key={e.id} id={e.id} side="enemy" def={e.def} name={nameOf(e)} slot={slot} disp={d} baseArmor={e.baseArmor} traits={describeEnemyTraits(e.def, lang, traitNumbers(view, e.id))} targetable={can} hovered={(pointing ? hot : target) === e.id || acting === e.id}
             targetLabel={t('combat.targetAria', { name: nameOf(e), hp: d.hp, armor: d.armor })} spriteRef={setBody(e.id)}
-            onHover={(on) => { if (sel) setHot(on ? e.id : null); }} onPick={(touch) => pickUnit(e.id, touch)}
+            onHover={(on) => { if (sel || pointing) setHot(on ? e.id : null); }} onPick={(touch) => pickUnit(e.id, touch)}
             aimed={coop && slot.compact && intent && !stale ? seats.filter((x) => intent.targets.includes(x.id)) : undefined}
             intent={intent && !stale ? <Intent intent={intent} moveId={e.move} def={def} you={view.you} seats={seats} compact={slot.compact} /> : undefined}
             tag={c.players.some((p) => p.playerId !== view.you && e.touchedBy.includes(p.playerId)) && coop && !you.crossfired.includes(e.id) && c.side === 'players' ? <Tip className="cross-tag" label={t('traj.crossfire')} body={<p>{t('combat.crossTip')}</p>}><Icon name="crossfire" size="1.4em" /></Tip> : undefined} />;
         })}
 
         <svg className="aim" width={size.w} height={size.h} aria-hidden="true"><path ref={aimPath} /></svg>
-        {preview && <Trajectory preview={preview} shooter={you.unit.id} pointOf={pointOf} width={size.w} height={size.h} compact={place.compact} />}
+        {preview && <Trajectory preview={preview} shooter={you.unit.id} pointOf={pointOf} plates={plates} width={size.w} height={size.h} compact={place.compact} />}
         <div className="fx-root" ref={fxRoot} aria-hidden="true" />
-        {armed && sel && <Btn kind="red" className="confirm-shot" onClick={() => fire(sel, armed)} icon="aim">{t('combat.fireAt')}</Btn>}
         {banner && <div key={banner.key} className={`turn-banner turn-${banner.side}`} aria-hidden="true"><span>{banner.side === 'players' ? t('combat.turnN', { n: banner.turn }) : t('combat.enemyTurn')}</span></div>}
-        <Bubbles seats={seats} pointOf={pointOf} />
+        {coaching && !over && <Coach scene={scene} player={view.you} nameOf={(id) => enemyName(unitDefs, id, l)} threat={threat.max} stage={stage.current} plates={plates} />}
+        <Bubbles seats={seats} pointOf={pointOf} nameOf={(id) => enemyName(unitDefs, id, l) || seats.find((x) => `p:${x.id}` === id)?.name || ''} />
       </div>
 
       <div className="deckbar">
@@ -307,13 +353,16 @@ export function Combat({ view }: { view: RunView }) {
           <div className="sheet energy-n"><b className="wide">{you.energy}</b><span>{t('combat.energy')}</span></div>
         </div>
         <button type="button" className="pile pile-draw" onClick={() => { sfx('click'); setPile('draw'); }} aria-label={t('combat.drawAria', { n: you.draw.length })}><DrawPile /><span className="sheet pile-n"><i>{t('combat.draw')}</i><b className="wide">{you.draw.length}</b></span></button>
-        <Hand view={view} hand={over ? [] : you.hand} selected={sel?.k === 'card' ? sel.uid : null} needsTarget={needsTarget} playable={playable} locked={locked} targetId={target} api={handApi} compact={place.compact} />
+        <Hand view={view} hand={over ? [] : you.hand} selected={sel?.k === 'card' ? sel.uid : null} needsTarget={needsTarget} playable={playable} locked={locked} targetId={target} api={handApi} compact={place.compact} portrait={place.portrait} aiming={aiming} freeX={freeX} />
+        {pointing && <PointBar id={pointing} onSkip={() => signal(pointing, null)} onCancel={() => setPointing(null)} />}
         {!you.unit.alive && !over && <p className="down-note sheet" role="status">{t('combat.down')}</p>}
         <div className="end">
-          {coop && <SignalPad target={target} />}
-          <Btn kind="arrow" className={`end-btn ${you.ready && you.unit.alive ? 'is-ready' : ''} ${!locked && !you.hand.some(playable) ? 'nudge' : ''}`} disabled={over || !you.unit.alive || (!you.ready && locked)} onClick={endTurn} aria-keyshortcuts="E">
+          {coop && <SignalPad onPoint={over ? undefined : pointSignal} />}
+          {confirmTo && sel ? <Btn key="shoot" kind="arrow" className="end-btn confirm-shot" onClick={() => { fire(sel, confirmTo); hush(gate.current, performance.now()); }}>
+            {preview?.segments[0] ? t('combat.fireAt', { n: preview.segments[0].chance }) : t(sel.k === 'potion' ? 'run.usePotion' : 'combat.play')}
+          </Btn> : <Btn key="end" kind="arrow" className={`end-btn ${you.ready && you.unit.alive ? 'is-ready' : ''} ${!locked && !you.hand.some(playable) ? 'nudge' : ''}`} disabled={over || !you.unit.alive || (!you.ready && (locked || announcing))} onClick={endTurn} aria-keyshortcuts="E">
             {over ? t('combat.over') : !you.unit.alive ? t('combat.downShort') : you.ready ? t('combat.cancelReady') : askEnd ? t('combat.sureEnd', { n: you.energy }) : coop ? t('combat.readyBtn') : t('combat.end')}
-          </Btn>
+          </Btn>}
           {coop && <small className="ready-n">{t('combat.readyN', { n: readyCount, max: c.players.length })}</small>}
         </div>
         <div className="pile-group">
@@ -323,7 +372,7 @@ export function Combat({ view }: { view: RunView }) {
       </div>
 
       {busy && !place.compact && <button type="button" className="skip" onClick={skipAnimations}>{t('combat.skip')}</button>}
-      {coop && <AwayBanner />}
+      {coop && !place.compact && <AwayBanner />}
       {pending && !busy && !over && <PendingPanel key={pending.id} pending={pending} />}
       {pile && <Modal wide title={t(`combat.${pile}Title`, { n: you[pile].length })} onClose={() => setPile(null)}>{pile === 'draw' && <p className="note">{t('combat.drawNote')}</p>}{you[pile].length ? <CardGrid cards={you[pile]} /> : <p>{t('combat.pileEmpty')}</p>}</Modal>}
       {logOpen && <CombatLog view={view} onClose={() => setLog(false)} />}

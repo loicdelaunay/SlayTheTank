@@ -1,7 +1,10 @@
-/** Durée d'un MP3 (couche III), en additionnant ses trames. 0 si le fichier n'en contient aucune. */
 const BITRATES = { v1: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], v2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160] };
 const FREQS = [44100, 48000, 32000];
 
+/** Une boucle hors du morceau le couperait au premier passage. La durée affichée est arrondie : on tolère cet écart. */
+export const loopFits = (loop: readonly [number, number], seconds: number): boolean => loop[0] < seconds && loop[1] <= seconds + 0.1;
+
+/** Durée d'un MP3 (couche III), en additionnant ses trames. 0 si le fichier n'en contient aucune. */
 export function mp3Seconds(b: Uint8Array): number {
   const byte = (i: number): number => b[i] ?? 0;
   let i = 0, seconds = 0;

@@ -115,7 +115,7 @@ const cards: CardDef[] = [
   {
     id: 'demonteur-obus-lime-main', pool: 'demonteur', rarity: 'common', type: 'shot',
     name: { fr: 'Obus limé main', en: 'Hand-Filed Shell' },
-    flavor: { fr: 'Tolérance : à peu près.', en: 'Tolerance: roughly.' },
+    flavor: { fr: 'Tolérance : à peu près.', en: 'Tolerance: roughly.' },
     cost: 2, target: 'enemy',
     effects: [
       { op: 'spendParts', n: 2, then: [{ op: 'status', id: 'visee', n: 4, to: 'self' }] },
@@ -303,7 +303,7 @@ const cards: CardDef[] = [
   {
     id: 'demonteur-canon-a-boulons', pool: 'demonteur', rarity: 'uncommon', type: 'shot',
     name: { fr: 'Canon à boulons', en: 'Bolt Cannon' },
-    flavor: { fr: 'Calibre : tout ce qui rentre.', en: 'Caliber: whatever fits.' },
+    flavor: { fr: 'Calibre : tout ce qui rentre.', en: 'Caliber: whatever fits.' },
     cost: 1, target: 'enemy',
     effects: [{ op: 'spendAllParts', then: [{ op: 'shot', dmg: { base: 6, per: 3, of: 'x' }, pen: 6 }] }],
     up: { effects: [{ op: 'spendAllParts', then: [{ op: 'shot', dmg: { base: 8, per: 4, of: 'x' }, pen: 7 }] }] },

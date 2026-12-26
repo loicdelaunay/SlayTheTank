@@ -18,6 +18,12 @@ export function tokenize(text: string): Token[] {
   return out;
 }
 
+/** Deux versions d'un texte ont-elles les mêmes valeurs, dans le même ordre ? Sinon on ne peut pas les comparer une à une. */
+export function sameShape(a: string, b: string): boolean {
+  const tags = (s: string): string => tokenize(s).map((k) => (k.t === 'num' ? k.tag : '')).filter(Boolean).join();
+  return tags(a) === tags(b);
+}
+
 /**
  * Texte de règles avec mots-clés en gras et valeurs mises en avant. `base` est le même texte aux valeurs
  * de départ : une valeur plus haute ou plus basse est colorée et fléchée.

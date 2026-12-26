@@ -58,11 +58,10 @@ export class TokenSource {
   drop(): void { this.#token = null; }
 
   async #fetch(): Promise<string> {
-    const res = await send(this.#url, {
+    const body = await send<unknown>(this.#url, {
       method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: signJwt(this.#key, this.#audience, Date.now()) }).toString(),
-    }, this.#sleep);
-    const body: unknown = await res.json();
+    }, this.#sleep, (res) => res.json());
     const value = str(body, 'access_token');
     if (!value) throw new Error('réponse de Google sans jeton d’accès');
     this.#token = { value, until: Date.now() + Math.max(30, (num(body, 'expires_in') ?? 3600) - 120) * 1000 };

@@ -12,7 +12,7 @@
 import type { Action, CardBody, CardInst, CombatPlayer, CombatState, GameEvent, PlayerRun, RunState, Unit } from './types.ts';
 import type { Exec, Frame, Suspended } from './combat-types.ts';
 import { announceAll, lockTargets } from './ai.ts';
-import { PLAYER } from './balance.ts';
+import { byPlayers, COOP, PLAYER } from './balance.ts';
 import { alliesOf, combatOf, costOf, livingEnemies, livingPlayers, readCounter, seatOf } from './combat-read.ts';
 import { setUp } from './combat-setup.ts';
 import { endTurnFrames, openTurn, triggerFrame } from './combat-turn.ts';
@@ -102,8 +102,15 @@ export function removePlayerFromCombat(state: RunState, playerId: string, events
   const over = combatOutcome(state) !== null;
   const saved = player.pending?.resume as Suspended | undefined;
   delete player.pending;
+  const before = c.players.length;
   c.players = c.players.filter((p) => p.playerId !== playerId);
   if (over) return;
+  // Leurs PV suivent la taille de l'équipe, comme leurs dégâts ; la part déjà perdue reste perdue.
+  const ratio = byPlayers(COOP.enemyHp, c.players.length) / byPlayers(COOP.enemyHp, before);
+  for (const e of livingEnemies(c)) {
+    e.maxHp = Math.max(1, Math.round(e.maxHp * ratio));
+    e.hp = Math.min(e.maxHp, Math.max(1, Math.round(e.hp * ratio)));
+  }
   for (const e of livingEnemies(c)) if (e.targets.includes(playerId)) lockTargets(state, e);
   // Son choix retenait la fin du tour de toute l'équipe : elle reprend sans lui.
   if (saved && saved.owner === null) run(resumeExec(state, events, saved));

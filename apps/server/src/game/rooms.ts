@@ -78,7 +78,11 @@ export class Rooms {
   async join(user: { id: string; name: string }, code: string, tank: TankId | undefined): Promise<string> {
     const room = this.#rooms.get(code);
     if (!room) throw new AppError('not-found');
-    if (this.#byUser.get(user.id) !== room) await this.#free(user.id);
+    if (this.#byUser.get(user.id) !== room) {
+      // On ne quitte son salon que pour un autre où l'on peut entrer (revérifié à l'entrée : la dernière place peut partir).
+      await room.exec(() => room.checkEntry(user.id));
+      await this.#free(user.id);
+    }
     await room.exec(() => this.#enter(room, user, tank));
     return code;
   }

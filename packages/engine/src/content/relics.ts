@@ -8,7 +8,7 @@ import type { RelicDef } from '../types.ts';
 // ─── Départ (4) : chacun renforce la règle propre de son tank dès le premier combat ───────────────
 const starters: RelicDef[] = [
   {
-    id: 'casemate-lunette', name: { fr: 'Lunette de pointage', en: 'Gunner\'s Scope' }, rarity: 'starter', tank: 'casemate',
+    id: 'casemate-lunette', name: { fr: 'Lunette de pointage', en: 'Gunner’s Scope' }, rarity: 'starter', tank: 'casemate',
     // Rapproche des 100 % qui déclenchent la Traversée ; même monnaie que l'Affût.
     hooks: [{ on: 'turnStart', do: [{ op: 'status', id: 'visee', n: 2, to: 'self' }] }],
     flavor: { fr: 'Fond de bouteille, mais fond de bouteille gradué.', en: 'Bottle glass, but graduated bottle glass.' },
@@ -25,7 +25,7 @@ const starters: RelicDef[] = [
     id: 'rempart-plaque', name: { fr: 'Plaque cabossée', en: 'Dented Plate' }, rarity: 'starter', tank: 'rempart',
     mods: { startPlating: 4 },
     hooks: [{ on: 'deflect', do: [{ op: 'plating', n: 3, to: 'self' }] }],
-    flavor: { fr: 'Elle a servi. C\'est bon signe.', en: 'It has seen use. That is a good sign.' },
+    flavor: { fr: 'Elle a servi. C’est bon signe.', en: 'It has seen use. That is a good sign.' },
     art: 'A thick bent steel-grey plastic plate covered in round dents, strapped with wire to the nose of a heavy model tank',
   },
   {
@@ -41,13 +41,13 @@ const commons: RelicDef[] = [
   {
     id: 'relic-cale-a-poncer', name: { fr: 'Cale à poncer', en: 'Sanding Block' }, rarity: 'common',
     hooks: [{ on: 'combatStart', do: [{ op: 'tear', n: 2, to: 'randomFoe' }] }],
-    flavor: { fr: 'Quelqu\'un commence toujours plus lisse que les autres.', en: 'Someone always starts smoother than the rest.' },
+    flavor: { fr: 'Quelqu’un commence toujours plus lisse que les autres.', en: 'Someone always starts smoother than the rest.' },
     art: 'A cork sanding block wrapped in worn abrasive paper resting on a half-smoothed plastic armor plate, pale dust around it',
   },
   {
     id: 'relic-loupe-frontale', name: { fr: 'Loupe frontale', en: 'Head Magnifier' }, rarity: 'common',
     hooks: [{ on: 'combatStart', do: [{ op: 'status', id: 'visee', n: 5, to: 'self' }] }],
-    flavor: { fr: 'On a l\'air bête. On voit très bien.', en: 'You look silly. You see everything.' },
+    flavor: { fr: 'On a l’air bête. On voit très bien.', en: 'You look silly. You see everything.' },
     art: 'A black headband magnifier with two flip-down lenses lying on a workbench, enlarging a tiny tank wheel behind the glass',
   },
   {
@@ -69,7 +69,7 @@ const commons: RelicDef[] = [
     art: 'A fat roll of glossy black electrical tape with a loose end stuck across a jagged hole in a small plastic hull',
   },
   {
-    id: 'relic-bille-d-acier', name: { fr: 'Bille d\'acier', en: 'Steel Bearing' }, rarity: 'common',
+    id: 'relic-bille-d-acier', name: { fr: 'Bille d’acier', en: 'Steel Bearing' }, rarity: 'common',
     hooks: [{ on: 'ricochet', perTurn: 1, do: [{ op: 'damage', n: 4, to: 'target' }] }],
     flavor: { fr: 'Elle roule toujours du bon côté.', en: 'It always rolls the right way.' },
     art: 'One mirror-polished steel ball bearing sitting in a shallow dent on a grey plastic plate, reflecting a workbench lamp',
@@ -81,9 +81,9 @@ const commons: RelicDef[] = [
     art: 'A sharpened wooden toothpick poking precisely into the narrow gap between two side skirts of a small olive model tank',
   },
   {
-    id: 'relic-chiffon-d-atelier', name: { fr: 'Chiffon d\'atelier', en: 'Shop Rag' }, rarity: 'common',
+    id: 'relic-chiffon-d-atelier', name: { fr: 'Chiffon d’atelier', en: 'Shop Rag' }, rarity: 'common',
     hooks: [{ on: 'combatStart', do: [{ op: 'status', id: 'vernis', n: 1, to: 'self' }] }],
-    flavor: { fr: 'De quelle couleur était-il ? Oui.', en: 'What color was it? Yes.' },
+    flavor: { fr: 'De quelle couleur était-il ? Oui.', en: 'What color was it? Yes.' },
     art: 'A crumpled cotton rag stained with dozens of paint colors, draped over the turret of a clean, freshly wiped model tank',
   },
   {
@@ -96,19 +96,19 @@ const commons: RelicDef[] = [
   {
     id: 'relic-boite-de-vis', name: { fr: 'Boîte de vis', en: 'Tin of Screws' }, rarity: 'common',
     onPickup: [{ op: 'scrap', n: 80 }, { op: 'potion' }],
-    flavor: { fr: 'Aucune n\'a la bonne taille. Toutes ont un prix.', en: 'None of them fit. All of them sell.' },
+    flavor: { fr: 'Aucune n’a la bonne taille. Toutes ont un prix.', en: 'None of them fit. All of them sell.' },
     art: 'A dented round tin crammed with mismatched tiny screws, nuts and washers, a few spilled out around it on bare wood',
   },
   {
     id: 'relic-aimant-de-poche', name: { fr: 'Aimant de poche', en: 'Pocket Magnet' }, rarity: 'common',
     mods: { scrapPct: 25 },
-    flavor: { fr: 'Marche aussi sur les clés du voisin.', en: 'Also works on the neighbour\'s keys.' },
+    flavor: { fr: 'Marche aussi sur les clés du voisin.', en: 'Also works on the neighbour’s keys.' },
     art: 'A small red horseshoe magnet bristling with metal filings, tiny bolts and a bent paper clip clinging to its two tips',
   },
   {
     id: 'relic-pinceau-triple-zero', name: { fr: 'Pinceau triple zéro', en: 'Triple-Zero Brush' }, rarity: 'common',
     onPickup: [{ op: 'deck', action: 'upgrade', n: 1 }, { op: 'deck', action: 'upgrade', n: 1, random: true }],
-    flavor: { fr: 'Trois poils, dont deux d\'accord.', en: 'Three hairs, two of them in agreement.' },
+    flavor: { fr: 'Trois poils, dont deux d’accord.', en: 'Three hairs, two of them in agreement.' },
     art: 'An extremely fine paintbrush with a needle-thin tip dotting a drop of red paint onto a miniature tank hatch handle',
   },
   {
@@ -120,7 +120,7 @@ const commons: RelicDef[] = [
   {
     id: 'relic-sac-a-chutes', name: { fr: 'Sac à chutes', en: 'Offcut Bag' }, rarity: 'common',
     hooks: [{ on: 'exhausted', do: [{ op: 'plating', n: 3, to: 'self' }] }],
-    flavor: { fr: 'Rien ne se perd, tout s\'entasse.', en: 'Nothing is wasted. Everything piles up.' },
+    flavor: { fr: 'Rien ne se perd, tout s’entasse.', en: 'Nothing is wasted. Everything piles up.' },
     art: 'A small canvas pouch spilling grey plastic sprue scraps and trimmed offcuts, tied half shut with a piece of string',
   },
   {
@@ -130,9 +130,9 @@ const commons: RelicDef[] = [
     art: 'A thumb-sized jeweller\'s anvil with a flattened strip of brass on top and a tiny hammer leaning against its side',
   },
   {
-    id: 'relic-lampe-d-etabli', name: { fr: 'Lampe d\'établi', en: 'Bench Lamp' }, rarity: 'common',
+    id: 'relic-lampe-d-etabli', name: { fr: 'Lampe d’établi', en: 'Bench Lamp' }, rarity: 'common',
     hooks: [{ on: 'turnEnd', if: { k: 'counter', of: 'energy', gte: 1 }, do: [{ op: 'plating', n: 5, to: 'self' }] }],
-    flavor: { fr: 'Elle éclaire surtout ce qui n\'est pas fini.', en: 'It mostly lights up what is unfinished.' },
+    flavor: { fr: 'Elle éclaire surtout ce qui n’est pas fini.', en: 'It mostly lights up what is unfinished.' },
     art: 'A green articulated desk lamp bending over an unfinished model tank, casting a warm circle of light on scattered parts',
   },
   {
@@ -142,9 +142,9 @@ const commons: RelicDef[] = [
     art: 'A brass spinning top balanced upright on its point, blurred by rotation, deflecting a small shell off its polished rim',
   },
   {
-    id: 'relic-boite-d-allumettes', name: { fr: 'Boîte d\'allumettes', en: 'Matchbox' }, rarity: 'common',
+    id: 'relic-boite-d-allumettes', name: { fr: 'Boîte d’allumettes', en: 'Matchbox' }, rarity: 'common',
     hooks: [{ on: 'pierce', perCombat: 1, do: [{ op: 'status', id: 'incendie', n: 4, to: 'target' }] }],
-    flavor: { fr: 'Le plastique n\'aime pas ça. Le modéliste non plus.', en: 'Plastic hates it. So does the modeller.' },
+    flavor: { fr: 'Le plastique n’aime pas ça. Le modéliste non plus.', en: 'Plastic hates it. So does the modeller.' },
     art: 'An open plain cardboard matchbox with red-tipped matches, one of them lit and leaning toward a small plastic tank wheel',
   },
   {
@@ -162,11 +162,11 @@ const commons: RelicDef[] = [
   {
     id: 'relic-telephone-a-ficelle', name: { fr: 'Téléphone à ficelle', en: 'Tin-Can Phone' }, rarity: 'common', coopOnly: true,
     hooks: [{ on: 'crossfire', perTurn: 1, do: [{ op: 'plating', n: 4, to: 'team' }] }],
-    flavor: { fr: '« Tu le vois ? — Non, lui non plus. »', en: '"Can you see it?" "No. It cannot see me either."' },
+    flavor: { fr: '« Tu le vois ? — Non, lui non plus. »', en: '“Can you see it?” “No. It cannot see me either.”' },
     art: 'Two empty tin cans joined by a taut string stretched between the hatches of two little model tanks of different colors',
   },
   {
-    id: 'relic-boite-d-echange', name: { fr: 'Boîte d\'échange', en: 'Swap Box' }, rarity: 'common', coopOnly: true,
+    id: 'relic-boite-d-echange', name: { fr: 'Boîte d’échange', en: 'Swap Box' }, rarity: 'common', coopOnly: true,
     hooks: [{ on: 'combatStart', do: [{ op: 'draw', n: 1, to: 'team' }, { op: 'plating', n: 3, to: 'team' }] }],
     flavor: { fr: 'Une tourelle contre trois roues et ton goûter.', en: 'One turret for three wheels and your snack.' },
     art: 'A shoebox split by cardboard dividers, holding sorted spare turrets, wheels and hatches in several colors, two tweezers reaching in',
@@ -214,13 +214,13 @@ const uncommons: RelicDef[] = [
       { on: 'allyDown', do: [{ op: 'energy', n: 2 }, { op: 'draw', n: 2 }] },
       { on: 'combatStart', do: [{ op: 'plating', n: 6, to: 'allies' }] },
     ],
-    flavor: { fr: 'Trop petit pour un tank. L\'intention compte.', en: 'Too small for a tank. It is the thought that counts.' },
+    flavor: { fr: 'Trop petit pour un tank. L’intention compte.', en: 'Too small for a tank. It is the thought that counts.' },
     art: 'A tiny stretcher made of toothpicks and gauze with a broken plastic tank turret lying on it, wrapped in a small bandage',
   },
   {
     id: 'relic-pointe-diamant', name: { fr: 'Pointe diamant', en: 'Diamond Tip' }, rarity: 'uncommon',
     mods: { pen: 1 },
-    flavor: { fr: 'Raye le verre, l\'acier et les certitudes.', en: 'Scratches glass, steel and certainty.' },
+    flavor: { fr: 'Raye le verre, l’acier et les certitudes.', en: 'Scratches glass, steel and certainty.' },
     art: 'A metal engraving scriber with a sparkling diamond tip cutting a bright groove into a dark steel-colored armor plate',
   },
   {
@@ -238,7 +238,7 @@ const uncommons: RelicDef[] = [
   {
     id: 'relic-album-photo', name: { fr: 'Album de rebonds', en: 'Bounce Album' }, rarity: 'uncommon',
     hooks: [{ on: 'combatWon', do: [{ op: 'heal', n: { per: 1, of: 'ricochetsThisCombat', max: 6 }, to: 'self' }] }],
-    flavor: { fr: 'Page 3 : celui qui a failli marcher.', en: 'Page 3: the one that nearly worked.' },
+    flavor: { fr: 'Page 3 : celui qui a failli marcher.', en: 'Page 3: the one that nearly worked.' },
     art: 'An open photo album with small snapshots of shells bouncing off tank armor, held in place by black paper corners',
   },
   {
@@ -250,7 +250,7 @@ const uncommons: RelicDef[] = [
   {
     id: 'relic-compas-a-pointes', name: { fr: 'Compas à pointes', en: 'Dividers' }, rarity: 'uncommon',
     hooks: [{ on: 'pierce', every: 5, do: [{ op: 'energy', n: 1 }] }],
-    flavor: { fr: 'Cinq trous alignés : un motif.', en: 'Five holes in a row: that is a pattern.' },
+    flavor: { fr: 'Cinq trous alignés : un motif.', en: 'Five holes in a row: that is a pattern.' },
     art: 'A pair of steel drafting dividers stepping along a grey armor plate, leaving a row of five evenly spaced pierced holes',
   },
   {
@@ -319,9 +319,9 @@ const rares: RelicDef[] = [
     art: 'A mirror-polished sloped armor plate on a heavy model tank, reflecting an incoming shell and the bright flash of its impact',
   },
   {
-    id: 'demonteur-etau', name: { fr: 'Étau d\'établi', en: 'Bench Vise' }, rarity: 'rare', tank: 'demonteur',
+    id: 'demonteur-etau', name: { fr: 'Étau d’établi', en: 'Bench Vise' }, rarity: 'rare', tank: 'demonteur',
     mods: { tearOnPierce: 1 },
-    flavor: { fr: 'Serrer jusqu\'à ce que ça devienne des pièces.', en: 'Tighten until it turns into parts.' },
+    flavor: { fr: 'Serrer jusqu’à ce que ça devienne des pièces.', en: 'Tighten until it turns into parts.' },
     art: 'A heavy blue cast-iron bench vise crushing a grey plastic tank hull, armor plates popping off and bending under pressure',
   },
   {
@@ -333,7 +333,7 @@ const rares: RelicDef[] = [
   {
     id: 'relic-photogravure', name: { fr: 'Planche photogravée', en: 'Photo-Etched Sheet' }, rarity: 'rare',
     mods: { armor: 1 },
-    flavor: { fr: 'Un dixième de millimètre d\'orgueil.', en: 'A tenth of a millimetre of pride.' },
+    flavor: { fr: 'Un dixième de millimètre d’orgueil.', en: 'A tenth of a millimetre of pride.' },
     art: 'A thin brass photo-etched sheet with intricate grilles and tiny brackets, one delicate piece being bent off with flat tweezers',
   },
   {
@@ -345,7 +345,7 @@ const rares: RelicDef[] = [
   {
     id: 'relic-obus-porte-bonheur', name: { fr: 'Obus porte-bonheur', en: 'Lucky Shell' }, rarity: 'rare',
     hooks: [{ on: 'turnStart', every: 3, do: [{ op: 'status', id: 'visee', n: 10, to: 'self' }] }],
-    flavor: { fr: 'On le ressort toujours du trou, on l\'essuie, on recommence.', en: 'Pull it out of the hole, wipe it off, use it again.' },
+    flavor: { fr: 'On le ressort toujours du trou, on l’essuie, on recommence.', en: 'Pull it out of the hole, wipe it off, use it again.' },
     art: 'A polished brass shell on a keyring chain with a small green four-leaf clover painted on its side, gleaming under warm light',
   },
   {
@@ -369,7 +369,7 @@ const rares: RelicDef[] = [
   {
     id: 'relic-boite-sous-blister', name: { fr: 'Boîte sous blister', en: 'Shrink-Wrapped Kit' }, rarity: 'rare',
     hooks: [{ on: 'hpLost', if: { k: 'counter', of: 'hp', lte: 25 }, perCombat: 1, do: [{ op: 'cleanse', to: 'self' }, { op: 'plating', n: 20, to: 'self' }] }],
-    flavor: { fr: 'On s\'était juré de ne jamais l\'ouvrir.', en: 'We swore we would never open it.' },
+    flavor: { fr: 'On s’était juré de ne jamais l’ouvrir.', en: 'We swore we would never open it.' },
     art: 'A pristine sealed model kit box in shiny shrink wrap with a plain tank silhouette on the lid, one corner of the film torn',
   },
   {
@@ -381,7 +381,7 @@ const rares: RelicDef[] = [
   {
     id: 'relic-vernis-craqueleur', name: { fr: 'Vernis craqueleur', en: 'Crackle Medium' }, rarity: 'rare',
     hooks: [{ on: 'pierce', perTurn: 1, do: [{ op: 'status', id: 'fissure', n: 1, to: 'target' }] }],
-    flavor: { fr: 'Cent ans d\'usure en dix minutes.', en: 'A hundred years of wear in ten minutes.' },
+    flavor: { fr: 'Cent ans d’usure en dix minutes.', en: 'A hundred years of wear in ten minutes.' },
     art: 'A turret side covered in a web of dry crackled paint spreading outward from one round shell hole, a small varnish jar nearby',
   },
 ];
@@ -391,7 +391,7 @@ const bosses: RelicDef[] = [
   {
     id: 'boss-moteur-gonfle', name: { fr: 'Moteur gonflé', en: 'Souped-Up Motor' }, rarity: 'boss',
     mods: { energy: 1, armor: -2 },
-    flavor: { fr: 'On a retiré le poids inutile. Et l\'utile.', en: 'We removed the dead weight. And some of the live weight.' },
+    flavor: { fr: 'On a retiré le poids inutile. Et l’utile.', en: 'We removed the dead weight. And some of the live weight.' },
     art: 'An oversized toy electric motor with copper coils crammed into a small tank hull, armor plates unbolted and lying around it',
   },
   {
@@ -424,7 +424,7 @@ const bosses: RelicDef[] = [
   {
     id: 'boss-carapace-de-plomb', name: { fr: 'Carapace de plomb', en: 'Lead Carapace' }, rarity: 'boss',
     mods: { armor: 3, draw: -1 },
-    flavor: { fr: 'L\'étagère a cédé en premier.', en: 'The shelf gave way first.' },
+    flavor: { fr: 'L’étagère a cédé en premier.', en: 'The shelf gave way first.' },
     art: 'A small model tank buried under thick overlapping sheets of dull grey lead, its suspension flattened and the wooden shelf bending',
   },
   {
@@ -464,7 +464,7 @@ const shops: RelicDef[] = [
   {
     id: 'shop-pince-de-precision', name: { fr: 'Pince de précision', en: 'Precision Nippers' }, rarity: 'shop',
     onPickup: [{ op: 'deck', action: 'remove', n: 2 }],
-    flavor: { fr: 'Le meilleur ajout, c\'est la découpe.', en: 'The best addition is a clean cut.' },
+    flavor: { fr: 'Le meilleur ajout, c’est la découpe.', en: 'The best addition is a clean cut.' },
     art: 'Slim single-blade cutters with black grips snipping two surplus parts off a plastic sprue, the pieces dropping into a bin',
   },
   {
@@ -476,7 +476,7 @@ const shops: RelicDef[] = [
   {
     id: 'shop-lot-en-vrac', name: { fr: 'Lot en vrac', en: 'Bulk Lot' }, rarity: 'shop',
     onPickup: [{ op: 'cardReward', rarity: 'rare' }, { op: 'potion' }],
-    flavor: { fr: 'Vendu en l\'état. Quel état ?', en: 'Sold as seen. Seen by whom?' },
+    flavor: { fr: 'Vendu en l’état. Quel état ?', en: 'Sold as seen. Seen by whom?' },
     art: 'A big transparent bag tied with twine, stuffed with jumbled tank parts, paint pots and one golden turret shining in the middle',
   },
   {
@@ -489,7 +489,7 @@ const shops: RelicDef[] = [
   {
     id: 'shop-bain-decapant', name: { fr: 'Bain décapant', en: 'Stripping Bath' }, rarity: 'shop',
     onPickup: [{ op: 'deck', action: 'transform', n: 2 }],
-    flavor: { fr: 'On repart du gris. C\'est reposant.', en: 'Back to grey. How restful.' },
+    flavor: { fr: 'On repart du gris. C’est reposant.', en: 'Back to grey. How restful.' },
     art: 'A glass jar of cloudy blue liquid with a model tank half dipped in it, old paint dissolving away in colored swirls',
   },
   {
@@ -505,7 +505,7 @@ const events: RelicDef[] = [
   {
     id: 'evt-notice-manquante', name: { fr: 'Page manquante', en: 'Missing Page' }, rarity: 'event',
     hooks: [{ on: 'shuffled', do: [{ op: 'draw', n: 2 }] }],
-    flavor: { fr: 'Étape 9. Tout s\'explique, mais trop tard.', en: 'Step 9. It all makes sense, far too late.' },
+    flavor: { fr: 'Étape 9. Tout s’explique, mais trop tard.', en: 'Step 9. It all makes sense, far too late.' },
     art: 'A single yellowed instruction page with an exploded turret drawing and arrows, taped back together and pinned to a cork board',
   },
   {
@@ -524,13 +524,13 @@ const events: RelicDef[] = [
   {
     id: 'evt-decalque-rare', name: { fr: 'Décalque rare', en: 'Rare Decal' }, rarity: 'event',
     mods: { incomingChance: -5, shopPct: -10 },
-    flavor: { fr: 'Posé de travers. Personne n\'ose le dire.', en: 'Applied crooked. Nobody dares mention it.' },
+    flavor: { fr: 'Posé de travers. Personne n’ose le dire.', en: 'Applied crooked. Nobody dares mention it.' },
     art: 'A shimmering iridescent decal shaped like a leaping fish sliding off its wet paper backing onto a dark turret side',
   },
   {
     id: 'evt-loupe-felee', name: { fr: 'Loupe fêlée', en: 'Cracked Magnifier' }, rarity: 'event',
     mods: { flankPen: 4, pen: -1 },
-    flavor: { fr: 'De face, on n\'y voit rien. De côté, on voit tout.', en: 'Useless head-on. Flawless sideways.' },
+    flavor: { fr: 'De face, on n’y voit rien. De côté, on voit tout.', en: 'Useless head-on. Flawless sideways.' },
     art: 'A round magnifying glass with a jagged crack across its lens, splitting the enlarged side view of a tank wheel into two shifted images',
   },
 ];

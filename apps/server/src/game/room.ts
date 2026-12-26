@@ -3,7 +3,7 @@ import type { Action, ApplyResult, GameEvent, RunState, TankId } from '@angle-mo
 import type { Config } from '../config.ts';
 import { AppError, safeError } from '../errors.ts';
 import type { Logger } from '../log.ts';
-import type { AwayVote, LobbyState, PublicLobby, ServerMsg, SignalId, Visibility } from '../protocol.ts';
+import { WS_CLOSE, type AwayVote, type LobbyState, type PublicLobby, type ServerMsg, type SignalId, type Visibility } from '../protocol.ts';
 import { discover, engineErrorCode, eventsFor, isAwaited, isOver, type GameEngine, type Seen, type SeenKind } from './engine.ts';
 import type { GameStore, LobbyRow, MemberRow, Result, ResultRow } from './store.ts';
 
@@ -18,7 +18,7 @@ export interface Conn {
 }
 
 export interface RoomDeps {
-  cfg: Pick<Config, 'awayVoteAfterMs' | 'waitingTtlMs' | 'playingTtlMs' | 'saveDelayMs' | 'unloadAfterMs'>;
+  cfg: Pick<Config, 'awayVoteAfterMs' | 'idleAfterMs' | 'waitingTtlMs' | 'playingTtlMs' | 'saveDelayMs' | 'unloadAfterMs'>;
   engine: GameEngine;
   store: GameStore;
   log: Logger;
@@ -32,21 +32,25 @@ interface Member extends MemberRow {
   conn: Conn | null;
   awaySince: number;
   awayTimer: NodeJS.Timeout | undefined;
+  /** Dernier geste, ou moment où la partie s'est mise à l'attendre pour autre chose. */
+  quietSince: number;
+  /** Connecté mais inactif depuis trop longtemps : tenu pour absent jusqu'à son prochain geste. */
+  idle: boolean;
   hover: { card: string | null; target: string | null };
   hoverTimer: NodeJS.Timeout | undefined;
   seen: Seen;
 }
 
-/** Code de fermeture envoyé à l'onglet remplacé par un autre. */
-export const CLOSE_REPLACED = 4001;
 /** Au-delà, un silence compte comme une pause dans la durée de partie. */
 const IDLE_CAP_MS = 5 * 60_000;
 const HOVER_EVERY_MS = 60;
 const RECORD_RETRY_MS = [0, 200, 1_000];
 
+/** Ce que la partie demande aux joueurs en ce moment : change à chaque tour et à chaque salle. */
+const stepOf = (s: RunState): string => [s.act, s.floor, s.phase, s.combat?.turn].join();
 const sleep = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
 const newMember = (m: MemberRow): Member => ({
-  ...m, conn: null, awaySince: Date.now(), awayTimer: undefined, hover: { card: null, target: null }, hoverTimer: undefined,
+  ...m, conn: null, awaySince: Date.now(), awayTimer: undefined, quietSince: Date.now(), idle: false, hover: { card: null, target: null }, hoverTimer: undefined,
   seen: { card: new Set(), relic: new Set(), enemy: new Set(), potion: new Set() },
 });
 
@@ -134,9 +138,18 @@ export class Room {
   }
 
   // ─── Salon ──────────────────────────────────────────────────────────────────────────────────────
+  /** Lève si ce joueur ne peut pas entrer (ni n'est déjà dedans). */
+  checkEntry(userId: string): void {
+    if (this.closed) throw new AppError('not-found');
+    if (this.#member(userId)) return;
+    if (this.#kicked.has(userId)) throw new AppError('forbidden');
+    if (this.status !== 'waiting') throw new AppError('lobby-started');
+    if (this.#members.length >= this.maxPlayers) throw new AppError('lobby-full');
+  }
+
   /** Ajoute un joueur (ou met à jour son tank s'il est déjà là). Synchrone : aucun autre ne peut s'intercaler. */
   add(user: { id: string; name: string }, tank: TankId | undefined): void {
-    if (this.closed) throw new AppError('not-found');
+    this.checkEntry(user.id);
     const known = this.#member(user.id);
     if (known) {
       if (tank && this.status === 'waiting' && known.tank !== tank) {
@@ -145,9 +158,6 @@ export class Room {
       }
       return;
     }
-    if (this.#kicked.has(user.id)) throw new AppError('forbidden');
-    if (this.status !== 'waiting') throw new AppError('lobby-started');
-    if (this.#members.length >= this.maxPlayers) throw new AppError('lobby-full');
     this.#members.push(newMember({ id: user.id, name: user.name, tank: tank ?? 'casemate', ready: false }));
     this.#lobbyChanged();
   }
@@ -285,9 +295,11 @@ export class Room {
       const old = m.conn;
       old.room = null;
       old.send({ m: 'replaced' });
-      old.close(CLOSE_REPLACED, 'replaced');
+      old.close(WS_CLOSE.replaced, 'replaced');
     }
     m.conn = conn;
+    m.quietSince = Date.now();
+    m.idle = false;
     conn.room = this;
     clearTimeout(m.awayTimer);
     m.awayTimer = undefined;
@@ -307,7 +319,8 @@ export class Room {
     if (!m) return;
     this.#touch();
     m.conn = null;
-    m.awaySince = Date.now();
+    m.awaySince = m.idle ? m.quietSince : Date.now();
+    m.idle = false;
     if (this.status === 'waiting') m.ready = false;
     if (m.hover.card || m.hover.target) this.hover(m.id, null, null);
     this.#armAway(m);
@@ -331,6 +344,7 @@ export class Room {
 
   // ─── Partie ─────────────────────────────────────────────────────────────────────────────────────
   async act(conn: Conn, seq: number, action: Action): Promise<void> {
+    this.#stir(this.#need(conn.userId));
     const reject = (code: string): void => conn.send({ m: 'reject', seq, code });
     if (seq <= conn.lastSeq) return reject('bad-request');
     conn.lastSeq = seq;
@@ -351,7 +365,7 @@ export class Room {
   }
 
   voteAway(userId: string, target: string): void {
-    this.#need(userId);
+    this.#stir(this.#need(userId));
     if (!this.#votes().some((v) => v.target === target)) throw new AppError('bad-request');
     let yes = this.#yes.get(target);
     if (!yes) this.#yes.set(target, (yes = new Set()));
@@ -360,7 +374,7 @@ export class Room {
   }
 
   signal(userId: string, id: SignalId, target: string | undefined): void {
-    this.#need(userId);
+    this.#stir(this.#need(userId));
     const known = target !== undefined && this.#isTarget(target);
     this.#broadcast({ m: 'signal', from: userId, id, ...(known ? { target } : {}) });
   }
@@ -369,6 +383,7 @@ export class Room {
   hover(userId: string, card: string | null, target: string | null): void {
     const m = this.#member(userId);
     if (!m || this.#members.length < 2) return;
+    if (card || target) this.#stir(m); // tout reposer peut être automatique, en fin de tour
     const hand = this.#state?.combat?.players.find((c) => c.playerId === userId)?.hand;
     m.hover = { card: card && hand?.some((c) => c.uid === card) ? card : null, target: target && this.#isTarget(target) ? target : null };
     if (m.hoverTimer) return;
@@ -393,9 +408,11 @@ export class Room {
       difficulty: this.difficulty,
       maxPlayers: this.maxPlayers,
       status: this.status,
-      players: this.#members.map((m) => ({
-        id: m.id, name: m.name, tank: m.tank, ready: m.ready, connected: !!m.conn, awayMs: m.conn ? 0 : Math.max(1, now - m.awaySince), host: m.id === this.hostId,
-      })),
+      players: this.#members.map((m) => {
+        const connected = !!m.conn && !m.idle;
+        const awayMs = connected ? 0 : Math.max(1, now - (m.conn ? m.quietSince : m.awaySince));
+        return { id: m.id, name: m.name, tank: m.tank, ready: m.ready, connected, awayMs, host: m.id === this.hostId };
+      }),
     };
   }
 
@@ -415,7 +432,10 @@ export class Room {
   /** Appelé régulièrement : ferme les salons oubliés, sort de la mémoire les parties sans joueur. */
   async upkeep(now = Date.now()): Promise<void> {
     if (this.closed) return;
-    if (this.occupied) return this.#recordPending();
+    if (this.occupied) {
+      this.#spotIdle(now);
+      return this.#recordPending();
+    }
     const idle = now - this.#activeAt;
     if (idle > (this.status === 'playing' ? this.#d.cfg.playingTtlMs : this.#d.cfg.waitingTtlMs)) return this.#expire();
     if (this.#state && !this.#unrecorded && this.#dirty === 'no' && !this.#saving && idle > this.#d.cfg.unloadAfterMs) {
@@ -479,6 +499,26 @@ export class Room {
   #touch(): void {
     this.#activeAt = Date.now();
     this.#save('lobby');
+  }
+
+  /** Ce joueur vient de faire un geste (les battements automatiques n'en sont pas) : il est bien là. */
+  #stir(m: Member): void {
+    m.quietSince = Date.now();
+    if (!m.idle) return;
+    m.idle = false;
+    this.#broadcastLobby();
+    this.#refreshVotes();
+  }
+
+  /** Un onglet laissé ouvert ne doit pas bloquer les autres : attendu trop longtemps sans un geste, son joueur compte comme absent. */
+  #spotIdle(now: number): void {
+    const state = this.#state;
+    if (this.status !== 'playing' || !state || this.#members.length < 2) return;
+    const asleep = this.#members.filter((m) => m.conn && !m.idle && now - m.quietSince >= this.#d.cfg.idleAfterMs && isAwaited(state, m.id));
+    if (!asleep.length) return;
+    for (const m of asleep) m.idle = true;
+    this.#broadcastLobby();
+    this.#settleVotes();
   }
 
   #drop(m: Member): void {
@@ -556,9 +596,12 @@ export class Room {
     this.#playedMs += Math.min(now - this.#lastActionAt, IDLE_CAP_MS);
     this.#lastActionAt = now;
     this.#activeAt = now;
+    const before = this.#state;
     this.#state = result.state;
     this.#rev++;
+    const newStep = !before || stepOf(before) !== stepOf(result.state);
     for (const m of this.#members) {
+      if (!m.idle && (newStep || !isAwaited(before, m.id))) m.quietSince = now; // rien ne l'attendait encore : son délai part d'ici
       const fresh = discover(result.state, m.id, m.seen);
       if (fresh.length) this.#discovered.set(m.id, [...(this.#discovered.get(m.id) ?? []), ...fresh]);
       if (m.conn) this.#sendState(m, result.state, result.events, by);
@@ -574,16 +617,16 @@ export class Room {
   }
 
   // ─── Votes d'absence ────────────────────────────────────────────────────────────────────────────
-  /** Absents que la partie attend et contre qui on peut voter. Majorité des présents ; à deux, le présent suffit. */
+  /** Absents (coupés ou inactifs) que la partie attend et contre qui on peut voter. Majorité des présents ; à deux, le présent suffit. */
   #votes(): AwayVote[] {
     const state = this.#state;
     if (this.status !== 'playing' || !state) return [];
-    const present = this.#members.filter((m) => m.conn);
+    const present = this.#members.filter((m) => m.conn && !m.idle);
     if (!present.length) return [];
     const needed = Math.floor(present.length / 2) + 1;
     const limit = Date.now() - this.#d.cfg.awayVoteAfterMs;
     return this.#members
-      .filter((m) => !m.conn && m.awaySince <= limit && isAwaited(state, m.id))
+      .filter((m) => (m.conn ? m.idle : m.awaySince <= limit) && isAwaited(state, m.id))
       .map((m) => ({ target: m.id, yes: present.filter((p) => this.#yes.get(m.id)?.has(p.id)).map((p) => p.id), needed }));
   }
 
@@ -635,6 +678,7 @@ export class Room {
     if (this.status !== 'playing' || !state) return;
     this.#unrecorded = this.#members.map((m) => this.#resultRow(state, m.id, false)).filter((r) => r !== null);
     this.status = 'ended';
+    for (const m of this.#members) m.idle = false;
     this.#lobbyChanged();
     await this.#recordPending();
   }
@@ -652,9 +696,14 @@ export class Room {
     this.#save('lobby');
   }
 
+  /**
+   * Écrit des fins de partie dans l'historique. Le salon passe d'abord : coupé entre les deux, le serveur doit retrouver une partie
+   * finie à conclure, ou déjà quittée, jamais une partie en cours dont le résultat est déjà écrit (il ne s'écrit qu'une fois).
+   */
   async #record(rows: ResultRow[]): Promise<Map<string, Result> | null> {
     for (const wait of RECORD_RETRY_MS) {
       if (wait) await sleep(wait);
+      if (!(await this.flush())) continue;
       try {
         return await this.#d.store.recordResults(rows);
       } catch (err) {

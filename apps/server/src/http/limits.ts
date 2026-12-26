@@ -30,6 +30,12 @@ export class Limiter {
     return e.n <= rule.max * this.#scale;
   }
 
+  /** Le maximum est-il déjà atteint ? Ne compte rien. */
+  reached(key: string, rule: Rule): boolean {
+    const e = this.#hits.get(key);
+    return !!e && e.resetAt > Date.now() && e.n >= rule.max * this.#scale;
+  }
+
   clear(key: string): void {
     this.#hits.delete(key);
   }

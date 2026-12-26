@@ -4,7 +4,7 @@
  *  - Renfort converti en tir : garder le Renfort d'un tour à l'autre, puis l'envoyer dans la cible ;
  *  - Postures : effets différents en `face` et en `mobile` ;
  *  - Escorte : protéger un allié (soi-même en solo).
- * Rappel des durées : gagnés pendant son propre tour, `fumigene` et `blocage` perdent 1 dès la fin de ce tour. Il en faut donc 2.
+ * Rappel des durées : `fumigene` et `blocage` perdent 1 au début du tour suivant, après avoir servi. 1 suffit donc pour un tour ennemi.
  */
 import type { CardDef } from '../types.ts';
 
@@ -330,10 +330,10 @@ const cards: CardDef[] = [
     name: { fr: 'Plaque sur grappe', en: 'Slab on the Sprue' },
     flavor: { fr: 'Ne la détacher qu’en cas de besoin.', en: 'Snap off only when needed.' },
     cost: 2, target: 'none', retain: true,
-    effects: [{ op: 'plating', n: 13, to: 'self' }, { op: 'status', id: 'blocage', n: 2, to: 'self' }],
+    effects: [{ op: 'plating', n: 13, to: 'self' }, { op: 'status', id: 'blocage', n: 1, to: 'self' }],
     inHand: [{ on: 'turnEnd', do: [{ op: 'plating', n: 3, to: 'self' }] }],
     up: {
-      effects: [{ op: 'plating', n: 17, to: 'self' }, { op: 'status', id: 'blocage', n: 2, to: 'self' }],
+      effects: [{ op: 'plating', n: 17, to: 'self' }, { op: 'status', id: 'blocage', n: 1, to: 'self' }],
       inHand: [{ on: 'turnEnd', do: [{ op: 'plating', n: 4, to: 'self' }] }],
     },
     art: 'One thick unpainted plastic armor slab still attached to its grey sprue frame, leaning against a small wooden parts box, ready to be snapped off',
@@ -440,13 +440,13 @@ const cards: CardDef[] = [
     cost: 2, target: 'none', exhaust: true,
     effects: [
       { op: 'plating', n: 13, to: 'team' },
-      { op: 'status', id: 'fumigene', n: 2, to: 'team' },
+      { op: 'status', id: 'fumigene', n: 1, to: 'team' },
       { op: 'status', id: 'vernis', n: 1, to: 'team' },
     ],
     up: {
       effects: [
         { op: 'plating', n: 18, to: 'team' },
-        { op: 'status', id: 'fumigene', n: 2, to: 'team' },
+        { op: 'status', id: 'fumigene', n: 1, to: 'team' },
         { op: 'status', id: 'vernis', n: 2, to: 'team' },
       ],
     },

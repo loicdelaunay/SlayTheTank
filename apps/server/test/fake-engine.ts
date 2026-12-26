@@ -14,6 +14,7 @@ class FakeError extends Error {
   }
 }
 const FLOORS = 3;
+const hidden = (_card: CardInst, i: number): CardInst => ({ uid: `h${i}`, id: 'hidden', up: false });
 const card = (s: RunState, id: string): CardInst => ({ uid: `c${s.uid++}`, id, up: false });
 
 function unit(id: string, side: Unit['side'], def: string, hp: number): Unit {
@@ -142,8 +143,8 @@ export const fakeEngine: GameEngine = {
         ...combat,
         players: combat.players.map((c) => ({
           ...c,
-          draw: [...c.draw].sort((a, b) => (a.id < b.id ? -1 : 1)),
-          hand: c.playerId === playerId ? c.hand : c.hand.map((x) => ({ uid: x.uid, id: 'hidden', up: false })),
+          draw: c.playerId === playerId ? [...c.draw].sort((a, b) => (a.id < b.id ? -1 : 1)) : c.draw.map(hidden),
+          hand: c.playerId === playerId ? c.hand : c.hand.map(hidden),
         })),
       };
     }

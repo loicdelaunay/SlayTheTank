@@ -9,6 +9,9 @@ label="${1:-}"
 [[ "$label" =~ ^[a-z0-9-]*$ ]] || die "étiquette invalide (minuscules, chiffres et tirets)."
 umask 077
 mkdir -p "$BACKUP_DIR"
+# Une seule sauvegarde à la fois (celle de la nuit et une autre à la main) : la suivante attend son tour.
+exec 9> "$BACKUP_DIR/.verrou"
+flock 9
 stamp="$(date +%Y%m%d-%H%M%S)${label:+-$label}"
 file="$BACKUP_DIR/angle-mort-$stamp.dump"
 partial="$BACKUP_DIR/en-cours.part"

@@ -6,9 +6,9 @@ import { sfx } from '../audio/audio.ts';
 import { SeatMark } from '../combat/UnitView.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { act, useGame } from '../store/game.ts';
+import { COLS, planMap } from './mapLayout.ts';
 
 export const NODE_ICON: Record<MapNode['kind'], IconName> = { combat: 'combat', elite: 'elite', rest: 'rest', shop: 'shop', event: 'event', treasure: 'treasure', boss: 'boss' };
-const FLOORS = 16, COLS = 7;
 
 /** Carte de l'acte, comme un plan de montage. Horizontale sur écran large, verticale sinon. */
 export function RunMap({ view, readOnly }: { view: RunView; readOnly?: boolean }) {
@@ -25,16 +25,14 @@ export function RunMap({ view, readOnly }: { view: RunView; readOnly?: boolean }
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const wide = size.w > size.h * 1.05;
   const { nodes } = view.map;
   const me = view.players.find((p) => p.id === view.you);
   const next = useMemo(() => new Set(view.phase === 'map' ? reachable(view.map, view.nodeId).map((n) => n.id) : []), [view]);
 
-  // Repère du plan : `long` suit les salles, `cross` les colonnes.
-  const step = wide ? Math.max(74, (size.w - 150) / FLOORS) : 84, long = step * FLOORS + 130, short = wide && size.h < 420, cross = wide ? Math.max(short ? 330 : 318, size.h - 6) : size.w - 4;
-  const pad = short ? 27 : wide ? 46 : 32;
+  const { wide, dense, step, long, cross, pad, node, hit } = useMemo(() => planMap(size.w, size.h), [size]);
   const at = (n: MapNode): { x: number; y: number } => {
-    const boss = n.kind === 'boss', h = hash(n.id), jl = boss ? 0 : ((h % 17) - 8) * 0.9, jc = boss ? 0 : (((h >>> 5) % 13) - 6) * (wide && !short ? 0.9 : 0.4);
+    const boss = n.kind === 'boss', h = hash(n.id), jl = boss ? 0 : dense && wide ? (n.col % 2 ? 13 : -13) : ((h % 17) - 8) * 0.9, // plan serré : une colonne sur deux décalée, les salles voisines ne se touchent plus
+      jc = boss ? 0 : (((h >>> 5) % 13) - 6) * (dense ? 0.3 : 0.9);
     const a = 46 + (n.floor - 1) * step + jl + (boss ? 26 : 0), c = boss ? cross / 2 : pad + ((cross - pad * 2) * n.col) / (COLS - 1) + jc;
     return wide ? { x: a, y: c } : { x: c, y: long - a };
   };
@@ -44,13 +42,13 @@ export function RunMap({ view, readOnly }: { view: RunView; readOnly?: boolean }
     const el = box.current;
     if (!el) return;
     const mid = 46 + Math.max(0, floor) * step;
-    if (wide) el.scrollTo({ left: mid - size.w * 0.4 }); else el.scrollTo({ top: long - mid - size.h * 0.62 });
-  }, [floor, wide, step, long, size.w, size.h]);
+    if (wide) el.scrollTo({ left: mid - size.w * 0.4, top: (cross - size.h) / 2 }); else el.scrollTo({ top: long - mid - size.h * 0.62 });
+  }, [floor, wide, step, long, cross, size.w, size.h]);
 
   const votes = view.players.filter((p) => p.vote);
   const visited = new Set(view.visited);
   return (
-    <div className={`map ${wide ? 'map-wide' : 'map-tall'} ${short || !wide ? 'map-dense' : ''}`} ref={box} tabIndex={-1}>
+    <div className={`map ${wide ? 'map-wide' : 'map-tall'} ${dense ? 'map-dense' : ''}`} ref={box} tabIndex={-1} style={{ '--node': `${node}px`, '--hit': `${hit}px` } as CSSProperties}>
       <div className="map-plan" style={{ width: wide ? long : '100%', height: wide ? cross : long }}>
         <svg className="map-lines" width={wide ? long : cross + 4} height={wide ? cross : long} aria-hidden="true">
           {nodes.flatMap((n) => n.next.map((id) => {
@@ -69,7 +67,7 @@ export function RunMap({ view, readOnly }: { view: RunView; readOnly?: boolean }
             return (
               <li key={n.id} style={{ left: p.x, top: p.y } as CSSProperties} className={`node node-${n.kind} ${visited.has(n.id) ? 'done' : ''} ${here ? 'here' : ''} ${next.has(n.id) ? 'open' : ''} ${mine ? 'mine' : ''}`}>
                 <button type="button" disabled={!can || waiting} aria-current={here ? 'location' : undefined} aria-label={t('map.nodeAria', { kind: t(`room.${n.kind}`), n: n.floor }) + (visited.has(n.id) ? `, ${t('map.visited')}` : '')} title={t(`room.${n.kind}`)} onClick={() => { sfx('drive'); act({ t: 'vote', node: n.id }); }}>
-                  <Icon name={NODE_ICON[n.kind]} size={n.kind === 'boss' ? 58 : 28} />
+                  <Icon name={NODE_ICON[n.kind]} size={n.kind === 'boss' ? 58 : Math.round(node * 0.62)} />
                 </button>
                 {who.length > 0 && view.players.length > 1 && <span className="node-votes">{who.map((v) => <SeatMark key={v.id} i={view.players.indexOf(v)} />)}</span>}
               </li>

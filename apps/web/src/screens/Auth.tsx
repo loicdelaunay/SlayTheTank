@@ -73,6 +73,8 @@ export function Verify() {
     <Page title={t('auth.verifyTitle')}><Sheet className="form">
       {done ? <><p className="form-ok">{t('auth.verified')}</p><Btn kind="arrow" onClick={() => go('/')}>{t('auth.toGame')}</Btn></>
         : token && state === 'wait' ? <Spinner label={t('auth.verifying')} />
+          // Lien ouvert dans un navigateur qui n'est pas connecté à ce compte : on revient ici après la connexion.
+          : token && state === 'unauthorized' ? <><p>{t('auth.needLogin')}</p><Btn kind="arrow" onClick={() => go(`/login?next=${encodeURIComponent(`/verify?token=${token}`)}`)}>{t('auth.login')}</Btn></>
           : token || state !== 'wait' ? <><p className="form-error" role="alert">{errorText(lang, state)}</p>{me && resend}<Btn kind="plain" onClick={() => go('/')}>{t('ui.home')}</Btn></>
             : me ? <><p>{t('auth.verifySent', { email: me.email })}</p>{resend}<Btn kind="arrow" onClick={() => go('/')}>{t('auth.toGame')}</Btn></>
               : status === 'loading' ? <Spinner label={t('ui.loading')} /> : <><p>{t('auth.needLogin')}</p><Btn kind="arrow" onClick={() => go('/login?next=/verify')}>{t('auth.login')}</Btn></>}

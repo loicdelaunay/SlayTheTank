@@ -37,18 +37,22 @@ export class Google {
   /** Ne renvoie rien : le jeton ne sort pas de cette classe. */
   async authenticate(): Promise<void> { await this.#tokens.get(); }
 
-  async #call(url: string, req: Req = {}): Promise<Response> {
+  /**
+   * Pour un appel `once`, seule AmbiguousError peut avoir coûté quelque chose : jeton introuvable ou 4xx,
+   * Google n'a rien exécuté.
+   */
+  async #call<T>(url: string, req: Req, read: (res: Response) => Promise<T>): Promise<T> {
     for (let renewed = false; ; renewed = true) {
       const headers = { ...req.headers, authorization: `Bearer ${await this.#tokens.get()}` };
       try {
-        return await send(url, { ...req, headers }, this.#sleep);
+        return await send(url, { ...req, headers }, this.#sleep, read);
       } catch (e) {
         if (renewed || !(e instanceof HttpError) || e.status !== 401) throw e;
         this.#tokens.drop();
       }
     }
   }
-  async #json(url: string, req?: Req): Promise<unknown> { return (await this.#call(url, req)).json(); }
+  #json(url: string, req: Req = {}): Promise<unknown> { return this.#call<unknown>(url, req, (res) => res.json()); }
 
   // ─── Cloud Storage ──────────────────────────────────────────────────────────────────────────────
   uri(name: string): string { return `gs://${this.bucket}/${name}`; }
@@ -75,7 +79,7 @@ export class Google {
     return names;
   }
   async read(name: string): Promise<Buffer> {
-    return Buffer.from(await (await this.#call(`${this.#object(name)}?alt=media`, { timeoutMs: 280_000 })).arrayBuffer());
+    return Buffer.from(await this.#call(`${this.#object(name)}?alt=media`, { timeoutMs: 280_000 }, (res) => res.arrayBuffer()));
   }
 
   /** Lignes d'un gros fichier JSONL, une par une. Une coupure reprend au début de la ligne interrompue. */
@@ -85,7 +89,7 @@ export class Google {
       const before = done;
       try {
         const headers: Record<string, string> = done ? { range: `bytes=${done}-` } : {};
-        const res = await this.#call(`${this.#object(name)}?alt=media`, { headers, timeoutMs: 900_000 });
+        const res = await this.#call(`${this.#object(name)}?alt=media`, { headers, timeoutMs: 900_000 }, (r) => Promise.resolve(r));
         if (done && res.status !== 206) throw new Error('reprise du téléchargement refusée');
         let parts: Uint8Array[] = [];
         for await (const chunk of res.body ?? []) {

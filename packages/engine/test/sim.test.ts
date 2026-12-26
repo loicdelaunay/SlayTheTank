@@ -5,7 +5,8 @@ import { legalActions } from '../src/legal.ts';
 import { TANKS } from '../src/registry.ts';
 import { applyAction, createRun, forceReady, removePlayer } from '../src/run.ts';
 import { viewFor } from '../src/view.ts';
-import { botAction, playGame } from '../sim/bot.ts';
+import { botAction } from '../sim/bot.ts';
+import { playGame } from '../sim/game.ts';
 
 const IDS = Object.keys(TANKS) as TankId[];
 const team = (tank: TankId, n: number): TankId[] => Array.from({ length: n }, (_, i) => IDS[(IDS.indexOf(tank) + i) % IDS.length]!);

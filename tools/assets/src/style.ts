@@ -81,17 +81,21 @@ const CAMO: Record<NonNullable<TankLook['camo']>, string> = {
   none: '', stripes: 'wavy airbrushed stripes', blotch: 'soft camouflage blotches', splinter: 'hard-edged splinter camouflage',
   bare: 'large areas of unpainted grey plastic', primer: 'patches of grey primer showing through', rust: 'rust streaks and chipped paint',
 };
-/** Couleurs et gabarit du tank provisoire du jeu, pour que l'image finale lui ressemble. */
-export function lookFacts(look: TankLook): string {
+/**
+ * Couleurs et gabarit du tank provisoire du jeu, pour que l'image finale lui ressemble. `rawMaterial` : la matière
+ * est le sujet (chrome, laiton, carton...) ; lui ajouter de la peinture ou des plaques de plastique le contredirait.
+ */
+export function lookFacts(look: TankLook, rawMaterial = false): string {
+  if (rawMaterial) return `It is ${SIZE[look.size]}. Its materials look exactly as described above, in place of paint and bare plastic. Overall tone ${look.paint}, touches of ${look.accent}.`;
   const camo = CAMO[look.camo ?? 'none'];
   return `It is ${SIZE[look.size]}. Main paint colour ${look.paint}, second colour ${look.accent}${camo ? `, ${camo}` : ''}.`;
 }
 
 export const REFERENCE_NOTE = 'The image above is a style reference only: match its photographic treatment, materials, palette and lighting. Do not copy its subject, pose or composition.';
 
-export function imagePrompt(family: Family, subject: string, facts: string, n: number): string {
+export function imagePrompt(family: Family, subject: string, facts: string, n: number, framing = FRAMING[family]): string {
   const s = subject.trim().replace(/[.\s]+$/, '');
-  return [CAMERA[SHOT[family]], `Subject: ${s}.`, facts, FRAMING[family], MATERIALS, PALETTE, takeNote(family, n), EXCLUSIONS].filter(Boolean).join('\n');
+  return [CAMERA[SHOT[family]], `Subject: ${s}.`, facts, framing, MATERIALS, PALETTE, takeNote(family, n), EXCLUSIONS].filter(Boolean).join('\n');
 }
 
 // ─── Décors ───────────────────────────────────────────────────────────────────────────────────────
@@ -106,11 +110,15 @@ const SCENES = [
   { scene: 'shop', what: 'A tiny market stall made of matchboxes, wooden sticks and a striped paper awning stands to one side, with trays of screws, spare wheels, paint jars and brass shells, lit by a string of tiny bulbs' },
   { scene: 'rest', what: 'A quiet maintenance corner: a small tea light glows in a tin lid like a campfire, with brushes standing in a glass, a folded cloth and a drying rack holding a few painted parts. Peaceful, warm and dim' },
 ] as const;
-const TITLE_SCENE = 'The hero shot of the whole game: an empty road of model gravel leads towards a desk lamp that glows like a rising sun behind the silhouettes of ruined foam-board houses, with paint jars standing like towers on both sides. The upper third is a calm, dark, open space';
+const TITLE_SCENE = 'The hero shot of the whole game: an empty road of model gravel leads towards a desk lamp that glows like a rising sun behind the silhouettes of ruined foam-board houses, with paint jars standing like towers on both sides';
+/** Une seule lampe, celle du soleil levant : le décor de l'acte I en a déjà une autre, à gauche. */
+const TITLE_PLACE = 'a hobby workbench at night, its far end lost in darkness; under the gravel, a green cutting mat with a pale grid; that lamp is the only light in the room';
+/** L'écran-titre est une affiche, pas une scène vide : le cadrage des décors (« no strong focal point ») l'éteindrait. */
+const TITLE_FRAMING = 'Wide cinematic key art, scenery only, without any vehicle. One strong focal point: the glowing lamp, just above the centre of the frame, with long warm rays and deep shadows reaching towards the viewer. The horizon sits at about 45% of the height. The upper third is calm, dark and open, and the lower corners stay simple.';
 
-export interface SceneDef { id: string; act: 1 | 2 | 3; scene: string; subject: string }
+export interface SceneDef { id: string; act: 1 | 2 | 3; scene: string; subject: string; framing?: string }
 /** Décors attendus par le web sous la clé `bg/<acte>-<scène>`, plus l'écran-titre. */
 export const BACKGROUNDS: SceneDef[] = [
   ...PLACES.flatMap(({ act, place }) => SCENES.map(({ scene, what }) => ({ id: `${act}-${scene}`, act, scene, subject: `${what}. Setting: ${place}` }))),
-  { id: '1-title', act: 1, scene: 'title', subject: `${TITLE_SCENE}. Setting: ${PLACES[0].place}` },
+  { id: '1-title', act: 1, scene: 'title', subject: `${TITLE_SCENE}. Setting: ${TITLE_PLACE}`, framing: TITLE_FRAMING },
 ];

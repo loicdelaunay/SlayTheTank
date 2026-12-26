@@ -27,11 +27,12 @@ export function contentPolicy(cfg: Pick<Config, 'origins' | 'production' | 'publ
   ].join('; ');
 }
 
+/** En-têtes de sécurité de toutes les réponses. */
 export function registerSecurity(app: FastifyInstance, cfg: Config): void {
   const csp = contentPolicy(cfg);
   const https = cfg.publicUrl.startsWith('https:');
 
-  app.addHook('onRequest', async (req, reply) => {
+  app.addHook('onRequest', async (_req, reply) => {
     reply.headers({
       'content-security-policy': csp,
       'x-content-type-options': 'nosniff',
@@ -42,7 +43,15 @@ export function registerSecurity(app: FastifyInstance, cfg: Config): void {
       'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
       ...(cfg.production && https ? { 'strict-transport-security': 'max-age=15552000' } : {}),
     });
-    if (!req.url.startsWith('/api/') && req.url !== '/api') return;
+  });
+}
+
+/**
+ * Règles des routes /api. À poser dans le greffon qui les déclare, pas selon l'adresse demandée : celle-ci peut s'écrire
+ * autrement (/%61pi) et atteindre quand même la route.
+ */
+export function guardApi(api: FastifyInstance, cfg: Config): void {
+  api.addHook('onRequest', async (req, reply) => {
     reply.header('cache-control', 'no-store');
     if (SAFE.has(req.method)) return;
     // Anti-CSRF : un formulaire d'un autre site ne peut ni poser cet en-tête, ni cacher son origine.

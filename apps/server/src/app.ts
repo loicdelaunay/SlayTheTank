@@ -1,3 +1,4 @@
+import type { Socket } from 'node:net';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { LogController, type FastifyError, type FastifyInstance } from 'fastify';
@@ -15,13 +16,15 @@ import { GameStore } from './game/store.ts';
 import { Limiter } from './http/limits.ts';
 import { compileTrust, ipKey } from './http/network.ts';
 import { COOKIE, registerRoutes } from './http/routes.ts';
-import { registerSecurity } from './http/security.ts';
+import { guardApi, registerSecurity } from './http/security.ts';
 import { registerWeb } from './http/static.ts';
 import { createMailer, type Mailer } from './mail/mailer.ts';
 import type { ApiError } from './protocol.ts';
 import { Gateway } from './ws.ts';
 
 const PURGE_EVERY_MS = 3_600_000;
+/** À l'arrêt, temps laissé aux requêtes en cours. */
+const HTTP_GRACE_MS = 2_000;
 /** À l'arrêt, un SMTP muet ne doit pas retenir le processus. */
 const MAIL_GRACE_MS = 3_000;
 
@@ -82,6 +85,7 @@ export async function buildApp({ cfg, db, engine, mailer: customMailer, logStrea
   http.setErrorHandler((err: FastifyError | AppError, req, reply) => {
     const known = err instanceof AppError ? err : fromHttpError(err);
     if (known.status >= 500) log.error({ err: safeError(err), route: `${req.method} ${req.routeOptions.url ?? '-'}` }, 'requête en échec');
+    reply.header('cache-control', 'no-store');
     if (known.retryAfterSec !== undefined) reply.header('retry-after', known.retryAfterSec);
     return reply.code(known.status).send({ error: known.code } satisfies ApiError);
   });
@@ -93,6 +97,7 @@ export async function buildApp({ cfg, db, engine, mailer: customMailer, logStrea
   registerSecurity(http, cfg);
   await http.register(
     async (api) => {
+      guardApi(api, cfg);
       await api.register(rateLimit, { global: true, max: 300 * cfg.rateScale, timeWindow: '1 minute', cache: 20_000, keyGenerator: (req) => ipKey(req.ip) });
       registerRoutes(api, { cfg, db, accounts, sessions, rooms, store, version: pkg.version });
     },
@@ -103,6 +108,12 @@ export async function buildApp({ cfg, db, engine, mailer: customMailer, logStrea
   const restored = await rooms.restore();
   if (restored) log.info({ lobbies: restored }, 'salons repris');
   gateway.listen(http.server);
+  // Toutes les connexions, même muettes, à moitié reçues ou refusées en WebSocket : à l'arrêt, aucune ne doit nous retenir.
+  const sockets = new Set<Socket>();
+  http.server.on('connection', (socket: Socket) => {
+    sockets.add(socket);
+    socket.once('close', () => sockets.delete(socket));
+  });
 
   const purge = async (): Promise<void> => {
     limiter.sweep();
@@ -122,8 +133,10 @@ export async function buildApp({ cfg, db, engine, mailer: customMailer, logStrea
     async close() {
       clearInterval(purgeTimer);
       await gateway.close();
-      await http.close();
-      const lost = await rooms.flush();
+      await rooms.flush(); // les parties d'abord : rien de ce qui suit ne doit pouvoir en priver les joueurs
+      const cut = setTimeout(() => sockets.forEach((s) => s.destroy()), HTTP_GRACE_MS);
+      await http.close().finally(() => clearTimeout(cut));
+      const lost = await rooms.flush(); // ce qu'ont changé les dernières requêtes
       if (lost) log.error({ lobbies: lost }, 'salons non enregistrés à l’arrêt');
       mailer.close();
       await Promise.race([background.idle(), new Promise((ok) => setTimeout(ok, MAIL_GRACE_MS).unref())]);

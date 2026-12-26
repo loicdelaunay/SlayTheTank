@@ -84,8 +84,8 @@ const tanks: TankDef[] = [
       en: 'A crane, a claw and no instructions. Anything sticking out of anyone else ends up in its spares box.',
     },
     signature: {
-      fr: '**Récupération** : chaque point de **Blindage** arraché à un ennemi, par toi ou un **allié**, te donne 1 **Pièce**. Tu gardes tes **Pièces** pendant tout le combat et tu les dépenses avec tes cartes.',
-      en: '**Salvage**: each point of **Armor** stripped from an enemy, by you or an **ally**, gives you 1 **Part**. You keep your **Parts** for the whole combat and spend them with your cards.',
+      fr: '**Récupération** : chaque point de **Blindage** arraché à un ennemi, par toi ou un **allié**, te donne 1 **Pièce**, ricochets compris. Tu gardes tes **Pièces** pendant tout le combat et tu les dépenses avec tes cartes.',
+      en: '**Salvage**: each point of **Armor** stripped from an enemy, by you or an **ally**, gives you 1 **Part**, ricochets included. You keep your **Parts** for the whole combat and spend them with your cards.',
     },
     maxHp: 74, armor: 6, energy: 3,
     mods: {},

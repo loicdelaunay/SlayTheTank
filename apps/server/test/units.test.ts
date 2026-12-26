@@ -4,7 +4,7 @@ import { cleanName, isOffensive, nameKey } from '../src/auth/names.ts';
 import { hashPassword, isWeakPassword, needsRehash, verifyPassword } from '../src/auth/password.ts';
 import { loadConfig, PRIVATE_NETWORKS } from '../src/config.ts';
 import { safeError } from '../src/errors.ts';
-import { clientIp, compileTrust, ipKey, originAllowed } from '../src/http/network.ts';
+import { clientIp, compileTrust, ipKey, networkKey, originAllowed } from '../src/http/network.ts';
 import { renderMail } from '../src/mail/templates.ts';
 
 describe('pseudos', () => {
@@ -72,6 +72,13 @@ describe('réseau', () => {
     expect(ipKey('2001:db8:1:2:3:4:5:6')).toBe(ipKey('2001:0db8:0001:0002::1'));
     expect(ipKey('2001:db8:1:3::1')).not.toBe(ipKey('2001:db8:1:2::1'));
     expect(ipKey('::1')).toBe('0:0:0:0');
+  });
+  it('regroupe les clés par réseau, /24 ou /48', () => {
+    const net = (address: string) => networkKey(ipKey(address));
+    expect(net('203.0.113.9')).toBe(net('::ffff:203.0.113.200'));
+    expect(net('203.0.113.9')).not.toBe(net('203.0.114.9'));
+    expect(net('2001:db8:1:2::1')).toBe(net('2001:db8:1:3::1'));
+    expect(net('2001:db8:1::1')).not.toBe(net('2001:db8:2::1'));
   });
   it('contrôle les origines', () => {
     const prod = { origins: ['https://jeu.example.com'], allowLocalOrigins: false };

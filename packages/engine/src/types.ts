@@ -16,12 +16,12 @@ export type StatusId =
   | 'calibrage' // +X PEN par obus
   | 'visee' // +X PEN sur le prochain obus, puis consommé
   | 'reactif' // blindage réactif : quand un obus te perce, son tireur perd X PV
-  | 'fumigene' // les obus qui te visent ont -20 points de % de percer ; -1 par tour
+  | 'fumigene' // les obus qui te visent ont -20 points de % de percer ; -1 au DÉBUT du tour de ton camp : X = tours adverses couverts
   | 'reparation' // soigne X à la fin du tour, puis -1
   | 'vernis' // annule la prochaine altération négative
   | 'soudure' // +X Renfort à la fin du tour
-  | 'blocage' // le Renfort ne disparaît pas au début du tour ; -1 par tour
-  // altérations négatives
+  | 'blocage' // le Renfort ne disparaît pas au début du tour, puis -1 : X = débuts de tour couverts
+  // altérations négatives ; « -1 par tour » : à la fin du tour du porteur
   | 'fissure' // subit +50 % de dégâts des obus qui percent ; -1 par tour
   | 'enraye' // inflige -25 % de dégâts d'obus ; -1 par tour
   | 'dessoude' // gagne -25 % de Renfort ; -1 par tour
@@ -165,7 +165,7 @@ export interface Mods {
   pierceChance?: number; incomingChance?: number;
   bounces?: number; bounceDmgPct?: number; bounceDmg?: number; bouncePen?: number;
   tearOnRicochet?: number; tearOnPierce?: number;
-  /** L'usure subie quand un obus ricoche sur moi (-1 = plus d'usure). */
+  /** Ajouté au point d'usure subi quand un obus ricoche sur moi : -1 = aucune usure, +1 = 2 points par ricochet. */
   wear?: number;
   armor?: number;
   platingKept?: number; // Renfort conservé au maximum au début du tour
@@ -314,6 +314,7 @@ export type RunEffect =
   | { op: 'maxHp'; n: number }
   | { op: 'relic'; id?: string; rarity?: RelicRarity }
   | { op: 'loseRelic' } // au hasard, jamais l'artefact de départ
+  /** Sans emplacement libre, il rejoint le butin de la salle (`rewards`), à prendre une fois de la place faite. */
   | { op: 'potion'; id?: string }
   | { op: 'gainCard'; id: string; upgraded?: boolean }
   | { op: 'cardReward'; pool?: CardPool; rarity?: Rarity; upgraded?: boolean }
@@ -324,7 +325,7 @@ export type RunEffect =
 export type RunCond =
   | { k: 'scrap'; gte: number }
   | { k: 'hp'; gt: number }
-  | { k: 'hasRelics'; gte: number }
+  | { k: 'hasRelics'; gte: number } // sans compter l'artefact de départ
   | { k: 'hasPotion' }
   | { k: 'upgradable' }
   | { k: 'tank'; is: TankId };
@@ -397,7 +398,7 @@ export interface PlayerRun {
   deck: CardInst[];
   relics: RelicInst[];
   potions: (string | null)[];
-  /** Écran individuel de la salle en cours. */
+  /** Écran individuel de la salle en cours. `rewards` : aussi, dans toute salle, les ravitaillements gagnés sans emplacement libre. */
   rewards?: Reward[];
   shop?: ShopItem[];
   event?: { id: string; chosen?: number; outcome?: L10n };
@@ -425,6 +426,8 @@ export interface Unit {
   tempArmor: number; // part de `armor` qui expire au début de son prochain tour
   plating: number; // Renfort
   statuses: Partial<Record<StatusId, number>>;
+  /** Dernière unité qui a posé Incendie ici : ce que le feu détruit lui revient. */
+  burnedBy?: string;
   alive: boolean;
 }
 
@@ -533,6 +536,7 @@ export type GameEvent =
   | { e: 'enterNode'; node: string; kind: NodeKind }
   | { e: 'combatStart'; encounter: string }
   | { e: 'turnStart'; turn: number; side: 'players' | 'enemies' }
+  | { e: 'overdrive'; turn: number } // Surrégime : le combat s'éternise, tous les ennemis se renforcent
   | { e: 'cardPlayed'; player: string; card: CardInst; target?: string }
   | { e: 'potionUsed'; player: string; id: string; target?: string }
   | { e: 'enemyMove'; unit: string; move: string }
@@ -556,13 +560,16 @@ export type GameEvent =
   | { e: 'ready'; player: string; on: boolean }
   | { e: 'combatEnd'; won: boolean }
   | { e: 'relicGained'; player: string; id: string }
+  | { e: 'potionLost'; player: string; id: string } // aucun emplacement libre
   | { e: 'runEnd'; won: boolean };
 
 export interface ApplyResult { state: RunState; events: GameEvent[] }
 
 /** Prévision affichée avant de jouer : segments probables, sans tirage. */
 export interface ShotPreview {
+  /** Trajet du PREMIER obus ; pour un tir sur tous, une chaîne par ennemi. */
   segments: {
+    from: string; // unité d'où part ce segment : le tireur, puis celle qui a fait rebondir l'obus ou qu'il a traversée
     to: string; facing: Facing; pen: number; armor: number; chance: number;
     dmg: number; // dégâts si l'obus perce, Renfort et altérations compris
     /** Probabilité que l'obus arrive jusqu'à ce segment, en %. */
@@ -570,10 +577,38 @@ export interface ShotPreview {
     why: ShotSegment['why'];
     crossfire?: boolean;
   }[];
+  /** Obus que la carte va tirer en tout, tous ennemis compris. */
+  shells: number;
+  /** PEN et chance de l'obus suivant sur la même cible, quand elles diffèrent du premier (Visée et tir croisé ne servent qu'une fois). */
+  next?: { pen: number; chance: number };
+  /**
+   * PV retirés en moyenne aux ennemis par tous les obus de la carte : rebonds, usure et report sur le voisin compris, mais pas les
+   * effets annexes (« à chaque ricochet… », artefacts). Au dixième.
+   */
+  expected: number;
 }
+
+/** Valeurs en cours d'un texte de règles, dans l'ordre de lecture des effets : à passer telles quelles à describe*. */
+export interface LiveNumbers {
+  dmg: number[]; // tirs et dégâts directs réunis
+  pen: number[];
+  plating: number[];
+  /** Pour chaque valeur de `pen` : PEN du premier obus s'il est le seul à profiter de la Visée, sinon null. */
+  first: (number | null)[];
+}
+/** Ce qu'un ennemi va faire, effets certains de ses voisins de gauche compris (ils agissent avant lui). */
 export interface IntentPreview {
   kind: IntentKind;
   targets: string[];
-  shots?: { dmg: number; pen: number; hits: number; chance: Record<string, number> }; // chance par joueur visé
+  /** `pen` et `chance` (par joueur visé) valent pour tous les obus ; `first` : le premier, quand la Visée n'aide que lui. */
+  shots?: {
+    dmg: number; pen: number; hits: number; chance: Record<string, number>;
+    first?: { player: string; pen: number; chance: number };
+  };
+  /** Dégâts directs que recevra chaque joueur, avant Renfort. */
+  direct?: Record<string, number>;
+  /** Renfort que son action lui donne, Soudure de fin de tour comprise. */
   plating?: number;
+  /** Valeurs en cours, pour describeMove. */
+  numbers: LiveNumbers;
 }

@@ -1,10 +1,10 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { readServiceKey } from '../src/auth.ts';
-import { imageAssets, matcher, musicAssets, promptHash, promptOf } from '../src/catalog.ts';
+import { imageAssets, matcher, musicAssets, promptHash, promptOf, RAW_MATERIAL, selectTracks } from '../src/catalog.ts';
 import { redact } from '../src/errors.ts';
 import { inspect, render } from '../src/images.ts';
-import { imageEstimate, usageCost, usd } from '../src/ledger.ts';
+import { imagePrice, usageCost, usd } from '../src/ledger.ts';
 import { mp3Seconds } from '../src/mp3.ts';
 import { parsePick } from '../src/picks.ts';
 import { imageRequest, readBatchLine, requestKey } from '../src/results.ts';
@@ -47,6 +47,20 @@ describe('consignes', () => {
       if (SPECS[a.family].cutout) expect(text, a.key).not.toMatch(/checkerboard|(white|solid|plain) background/i);
     }
   });
+  it('ne recouvrent pas de plastique ou de camouflage un ennemi dont la matière est le sujet', () => {
+    for (const id of RAW_MATERIAL) {
+      const a = all.find((x) => x.key === `enemy/${id}`);
+      expect(a, id).toBeDefined();
+      expect(a?.facts, id).not.toMatch(/grey plastic|camouflage|primer|paint colour/);
+    }
+    expect(all.find((x) => x.key === 'enemy/guetteur')?.facts).toContain('camouflage blotches'); // les maquettes peintes gardent le leur
+  });
+  it('donnent à l’écran-titre une seule lampe et un point fort, aux décors de jeu une scène vide', () => {
+    const text = (key: string): string => { const a = all.find((x) => x.key === key); if (!a) throw new Error(key); return promptOf(a, 1); };
+    expect(text('bg/1-title')).toContain('One strong focal point');
+    expect(text('bg/1-title')).not.toMatch(/no strong focal point|green desk lamp|empty stage/);
+    expect(text('bg/1-combat')).toContain('no strong focal point');
+  });
   it('orientent les ennemis à gauche et les joueurs à droite', () => {
     for (const a of all) if (a.family === 'enemy' || a.family === 'tank') expect(promptOf(a, 1)).toContain(`pointing to the ${a.family === 'enemy' ? 'left' : 'right'} edge`);
   });
@@ -71,6 +85,15 @@ it('sélectionne par motif', () => {
   expect([hit('card', 'card/x'), hit('enemy/*, tank/*', 'tank/billard'), hit('card/casemate-*', 'card/casemate-tir'), hit('card', 'cardx/y'), hit('enemy/a', 'enemy/ab')]).toEqual([true, true, true, false, false]);
 });
 
+it('sélectionne les morceaux, avec ou sans « music/ »', () => {
+  const ids = (p?: string): string[] => selectTracks(musicAssets(), p).map((t) => t.id);
+  expect(ids('map-*')).toEqual(['map-1', 'map-2', 'map-3']);
+  for (const p of ['boss-2', 'music/boss-2']) expect(ids(p)).toEqual(['boss-2']);
+  for (const p of [undefined, 'music', 'music/*', '*']) expect(ids(p)).toHaveLength(16);
+  expect(ids('menu, music/map-1')).toEqual(['menu', 'map-1']);
+  expect(() => ids('inconnu')).toThrow('Aucun morceau');
+});
+
 it('comprend les choix', () => {
   expect(parsePick('enemy/moustique=b001-2:flip')).toEqual({ key: 'enemy/moustique', pick: { take: 'b001-2', flip: true } });
   expect(parsePick('music/menu=m004-1:loop=3.2-98')).toEqual({ key: 'music/menu', pick: { take: 'm004-1', loop: [3.2, 98] } });
@@ -89,7 +112,7 @@ it('rapproche une ligne de lot dont Google a réordonné ou complété les champ
 });
 
 it('calcule les coûts aux tarifs publiés', () => {
-  expect(imageEstimate('batch', 0, 0)).toBeCloseTo(0.0168 + 0.004, 4);
+  expect(imagePrice('batch', 0, 0).likely).toBeCloseTo(0.0168 + 0.004, 4);
   expect(usageCost('online', { promptTokenCount: 0, candidatesTokenCount: 1120 })).toBeCloseTo(0.0336, 6);
   expect(usageCost('batch', {})).toBeUndefined();
   expect(usd(0.0213)).toBe('0,021 $');

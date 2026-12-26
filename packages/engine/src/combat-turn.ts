@@ -2,7 +2,7 @@
 import type { CombatPlayer, HookState, RunState, StatusId, Trigger, Unit } from './types.ts';
 import type { Exec, Frame } from './combat-types.ts';
 import { announceAll, lockTargets, moveOf } from './ai.ts';
-import { PLAYER } from './balance.ts';
+import { OVERDRIVE, PLAYER } from './balance.ts';
 import { combatOf, enemyById, livingEnemies, livingPlayers, modOf, statusOf, tankById, TURN_TALLIES, unitById, unitId } from './combat-read.ts';
 import { addStatus, draw, exhaustCard, gainPlating, heal, loseHp, newCtx, runApart, settled } from './effects.ts';
 import type { HookFilter } from './hooks.ts';
@@ -13,15 +13,16 @@ const step = (name: Extract<Frame, { t: 'step' }>['step'], unit = ''): Frame => 
 export const triggerFrame = (on: Trigger, unit: Unit, targets: string[] = [], only?: HookFilter): Frame =>
   ({ t: 'trigger', on, unit: unit.id, c: newCtx(unit.id, unit.def, { targets }), ...(only ? { only } : {}) });
 
-/** Fin du tour des joueurs, tour des ennemis, puis début du tour suivant. */
-export function endTurnFrames(s: RunState): Frame[] {
+/** Fin du tour des joueurs. */
+export function playersEndFrames(s: RunState): Frame[] {
   const tanks = livingPlayers(combatOf(s)).map((p) => p.unit);
   return [
     ...tanks.flatMap((u) => [triggerFrame('turnEnd', u, [], 'gear'), step('upkeep', u.id), step('endHand', u.id), step('endClean', u.id)]),
     ...tanks.map((u) => step('decay', u.id)), // toute l'équipe à la fois : l'ordre des joueurs ne change pas les durées
-    step('enemySide'),
   ];
 }
+/** Fin du tour des joueurs, tour des ennemis, puis début du tour suivant. */
+export const endTurnFrames = (s: RunState): Frame[] => [...playersEndFrames(s), step('enemySide')];
 
 export function runStep(x: Exec, f: Extract<Frame, { t: 'step' }>): void {
   const c = combatOf(x.s);
@@ -29,6 +30,8 @@ export function runStep(x: Exec, f: Extract<Frame, { t: 'step' }>): void {
   if (f.step === 'enemySide') {
     c.side = 'enemies';
     x.ev.push({ e: 'turnStart', turn: c.turn, side: 'enemies' });
+    // Tout le camp à la fois : un Fumigène offert par un voisin pendant ce tour servira face aux joueurs.
+    for (const e of livingEnemies(c)) wane(x, e, 'fumigene');
     // Un ennemi arrivé pendant ce tour n'agit qu'au suivant.
     for (const e of livingEnemies(c)) x.after.push(step('enemyStart', e.id), step('enemyMove', e.id), step('enemyEnd', e.id));
     x.after.push(step('newTurn'));
@@ -69,13 +72,18 @@ export function runStep(x: Exec, f: Extract<Frame, { t: 'step' }>): void {
 
 const resetHooks = (states: Iterable<HookState>): void => { for (const state of states) state.turn = 0; };
 
-/** Début du tour d'une unité : Renfort perdu, blindage temporaire expiré, Incendie. */
+/** Une charge de moins à une altération à durée. */
+function wane(x: Exec, u: Unit, id: StatusId): void {
+  if (statusOf(u, id) > 0) addStatus(x, u, id, -1);
+}
+/** Début du tour d'une unité : Renfort perdu (Arc-boutement sert, puis perd 1), blindage temporaire expiré, Incendie. */
 function beginTurn(x: Exec, u: Unit): void {
   const kept = statusOf(u, 'blocage') > 0 ? u.plating : Math.min(u.plating, Math.max(0, modOf(x.s, u, 'platingKept')));
   if (kept < u.plating) {
     x.ev.push({ e: 'plating', unit: u.id, n: kept - u.plating });
     u.plating = kept;
   }
+  wane(x, u, 'blocage');
   if (u.tempArmor !== 0) {
     x.ev.push({ e: 'armor', unit: u.id, n: -u.tempArmor, reason: 'expire' });
     u.armor -= u.tempArmor;
@@ -83,7 +91,7 @@ function beginTurn(x: Exec, u: Unit): void {
   }
   const fire = statusOf(u, 'incendie');
   if (fire > 0) {
-    loseHp(x, u, fire, 'incendie', newCtx(u.id, 'incendie'));
+    loseHp(x, u, fire, 'incendie', newCtx(u.burnedBy ?? u.id, 'incendie')); // ce que le feu détruit revient à qui l'a mis
     addStatus(x, u, 'incendie', -1);
   }
 }
@@ -96,10 +104,10 @@ function upkeep(x: Exec, u: Unit): void {
     addStatus(x, u, 'reparation', -1);
   }
 }
-const TIMED: readonly StatusId[] = STATUS_IDS.filter((id) => STATUSES[id].decays);
-/** Une charge de moins aux altérations à durée. */
-export function decay(x: Exec, u: Unit): void {
-  for (const id of TIMED) if (statusOf(u, id) > 0) addStatus(x, u, id, -1);
+const TIMED: readonly StatusId[] = STATUS_IDS.filter((id) => STATUSES[id].decays === 'end');
+/** Fin du tour : une charge de moins aux altérations à durée, sauf Fumigène et Arc-boutement, décomptés au début du tour suivant. */
+function decay(x: Exec, u: Unit): void {
+  for (const id of TIMED) wane(x, u, id);
 }
 
 function refresh(x: Exec, p: CombatPlayer): void {
@@ -108,7 +116,10 @@ function refresh(x: Exec, p: CombatPlayer): void {
   p.ready = false;
   p.stanceUsed = false;
   p.crossfired = [];
-  if (combatOf(x.s).turn > 1) beginTurn(x, p.unit); // rien n'a encore été gagné ni posé au premier tour
+  if (combatOf(x.s).turn > 1) { // rien n'a encore été gagné ni posé au premier tour
+    wane(x, p.unit, 'fumigene');
+    beginTurn(x, p.unit);
+  }
   // `counters.energy` et `counters.draw` : ce qui a été reçu trop tard au tour précédent.
   p.energy = Math.max(0, tankDef(p.unit.def).energy + modOf(x.s, p.unit, 'energy') + (p.counters.energy ?? 0));
   delete p.counters.energy;
@@ -140,7 +151,17 @@ function newTurn(x: Exec): void {
   c.side = 'players';
   for (const e of c.enemies) e.touchedBy = [];
   x.ev.push({ e: 'turnStart', turn: c.turn, side: 'players' });
+  if (c.turn >= OVERDRIVE.fromTurn) overdrive(x);
   openTurn(x, ['turnStart']);
+}
+/** Surrégime : passé un certain tour, tout le camp ennemi se renforce à chaque tour. Aucun combat ne peut durer indéfiniment. */
+function overdrive(x: Exec): void {
+  const c = combatOf(x.s);
+  x.ev.push({ e: 'overdrive', turn: c.turn });
+  for (const e of livingEnemies(c)) {
+    addStatus(x, e, 'puissance', OVERDRIVE.puissance);
+    addStatus(x, e, 'calibrage', OVERDRIVE.calibrage);
+  }
 }
 export function openTurn(x: Exec, triggers: Trigger[]): void {
   const each = (frames: (unit: Unit) => Frame[]): void => {

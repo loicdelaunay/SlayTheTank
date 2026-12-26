@@ -11,16 +11,19 @@ import type {
   CardBody, CardInst, CardPool, CardTarget, CardType, Cond, Counter, Effect, EnemyDef, EventDef, Hook, IntentKind, L10n, Lang,
   Mods, MoveDef, PotionDef, RelicDef, RunCond, RunEffect, ShotMods, Stance, StatusId, To, Trigger, Val,
 } from './types.ts';
+import { OVERDRIVE } from './balance.ts';
 import { cardBody, CARDS, ENEMIES, POTIONS, potionDef, relicDef, RELICS, TANKS } from './registry.ts';
 import { describeStatus, STATUSES } from './statuses.ts';
 
 export { describeStatus };
 
-/** Valeurs courantes (voir `cardNumbers`). Un tableau suit l'ordre de lecture des effets ; un nombre vaut pour le premier. */
+/** Valeurs courantes (`cardNumbers`, `IntentPreview.numbers`…). Un tableau suit l'ordre de lecture des effets ; un nombre vaut pour le premier. */
 export interface DescribeCtx {
   dmg?: number | readonly number[];
   pen?: number | readonly number[];
   plating?: number | readonly number[];
+  /** PEN du premier obus de chaque tir, quand la Visée ne sert qu'à lui : le texte le dit entre parenthèses. */
+  first?: readonly (number | null)[];
 }
 
 // ─── Contexte de rédaction ────────────────────────────────────────────────────────────────────────
@@ -50,12 +53,14 @@ interface Ctx {
   allyNamed: { v: boolean };
   /** Le dernier tir de la carte compte plusieurs obus. */
   salvo: { v: boolean };
+  /** La dernière phrase parlait d'un seul autre que toi (« un allié gagne… ») : « gagne » se lirait encore à la troisième personne. */
+  other: { v: boolean };
 }
 
 function newCtx(lang: Lang, over: Partial<Ctx> = {}): Ctx {
   return {
     lang, pov: 'you', target: 'enemy', implicit: true, x: 'energy', permanent: false, late: 'none', isShot: false,
-    seen: { dmg: 0, pen: 0, plating: 0 }, allyNamed: { v: false }, salvo: { v: false }, ...over,
+    seen: { dmg: 0, pen: 0, plating: 0 }, allyNamed: { v: false }, salvo: { v: false }, other: { v: false }, ...over,
   };
 }
 const pick = (c: Ctx, fr: string, en: string): string => (c.lang === 'fr' ? fr : en);
@@ -193,8 +198,15 @@ const sameSubject = (a: string, b: string): boolean => {
 };
 /** Verbe conjugué, précédé de son sujet si ce n'est pas soi. */
 function act(c: Ctx, verb: Verb, to: To = 'self'): string {
-  if (to === 'self') return c.pov === 'you' ? pick(c, verb.fr[0], verb.en[0]) : pick(c, verb.fr[1], verb.en[1]);
+  if (to === 'self') {
+    const unclear = c.other.v;
+    c.other.v = false;
+    if (c.pov === 'foe') return pick(c, verb.fr[1], verb.en[1]);
+    // « Un allié gagne 9 Renfort. Toi, tu gagnes 3 Renfort. »
+    return pick(c, unclear ? `toi, tu ${verb.fr[0].replace(/e(\**)$/, 'es$1')}` : verb.fr[0], verb.en[0]);
+  }
   const w = whoIs(c, to);
+  c.other.v = !w.plural;
   return `\u0001${w.subj}\u0002 ${w.plural ? pick(c, verb.fr[2], verb.en[0]) : pick(c, verb.fr[1], verb.en[1])}`;
 }
 const my = (c: Ctx, fr: readonly [you: string, it: string], en: readonly [you: string, it: string]): string =>
@@ -522,9 +534,11 @@ function condText(c: Ctx, cond: Cond, not = false): string {
 }
 /** « si … » avec élision devant « il ». */
 function ifText(c: Ctx, cond: Cond): string {
-  const t = condText(c, cond);
-  if (c.lang === 'en') return `if ${t}`;
-  return /^ils?\b/.test(t) ? `s’${t}` : `si ${t}`;
+  if (c.lang === 'en') return `if ${condText(c, cond)}`;
+  // « si l'obus a ricoché et que tu as joué… » : la conjonction se répète.
+  const [t = '', ...more] = cond.k === 'all' ? cond.cs.map((x) => condText(c, x)) : [condText(c, cond)];
+  const rest = more.map((x) => ` et ${/^\**[aeiouéèêâîôû]/i.test(x) ? `qu’${x}` : `que ${x}`}`).join('');
+  return `${/^ils?\b/.test(t) ? `s’${t}` : `si ${t}`}${rest}`;
 }
 function costText(c: Ctx, gte: number | undefined, lte: number | undefined, not: boolean): string {
   if (not) {
@@ -699,6 +713,7 @@ function shotClause(c: Ctx, e: Extract<Effect, { op: 'shot' }>, inline: boolean)
   const single = hits === 1;
   c.salvo.v = !single;
   const dmg = equalDamage(c, e.dmg) ?? amount(c, e.dmg, 'dmg', DAMAGE);
+  const lead = c.live?.first?.[c.seen.pen];
   const penNow = liveValue(c, 'pen');
   const named = to === 'target' ? (c.implicit ? null : targetWho(c)) : whoIs(c, to);
 
@@ -716,6 +731,7 @@ function shotClause(c: Ctx, e: Extract<Effect, { op: 'shot' }>, inline: boolean)
   let text: string;
   const forced = e.mods?.force;
   if (forced === 'pierce') pen = '';
+  else if (typeof lead === 'number') pen += pick(c, ` (1er obus : PEN ${num(lead, 'fr')})`, ` (1st shell: PEN ${num(lead, 'en')})`);
   const withPen = pen === '' ? '' : `, ${pen}`;
   if (forced === 'ricochet') {
     // Un obus qui ne perce jamais n'inflige rien : ni dégâts ni PEN à annoncer.
@@ -920,6 +936,10 @@ function clause(c: Ctx, e: Effect, inline: boolean): Clause | null {
     case 'tear': {
       const a = amount(c, e.n, 'armor', ARMOR);
       if (e.to === 'self') return { text: `${act(c, V.lose)} ${whole(a)}${pick(c, ' pour ce combat', ' this combat')}` };
+      if (typeof e.n !== 'number' && e.n.of === 'targetArmor' && e.n.per >= 1 && e.n.max === undefined) {
+        const w = whoIs(c, e.to);
+        return { text: `${act(c, V.tear)} ${pick(c, `tout le **Blindage** ${w.of}`, `all of ${w.poss} **Armor**`)}` };
+      }
       return { text: `${act(c, V.tear)} ${a.lead}${fromWhom(c, e.to)}${a.more}` };
     }
     case 'status': return statusClause(c, e.id, e.n, e.to);
@@ -1026,9 +1046,9 @@ function effectSentences(c: Ctx, effects: readonly Effect[], heads: readonly str
         const hit: Ctx = { ...c, target: 'hit', implicit: true };
         branch(pick(c, 'à chaque **perforation**', 'on each **pierce**'), e.onPierce ?? [], hit);
         branch(pick(c, 'à chaque **ricochet**', 'on each **ricochet**'), e.onRicochet ?? [], hit);
-        branch((e.hits ?? 1) === 1 && e.to !== 'foes'
-          ? c.pov === 'foe' ? pick(c, 'si l’obus détruit un tank', 'if the shell destroys a tank') : pick(c, 'si l’obus détruit un ennemi', 'if the shell destroys an enemy')
-          : c.pov === 'foe' ? pick(c, 'à chaque tank détruit', 'for each tank destroyed') : pick(c, 'à chaque ennemi détruit', 'for each enemy destroyed'),
+        // Un seul obus de joueur peut en détruire plusieurs, en les traversant.
+        branch(c.pov === 'you' ? pick(c, 'à chaque ennemi détruit', 'for each enemy destroyed')
+          : (e.hits ?? 1) === 1 && e.to !== 'foes' ? pick(c, 'si l’obus détruit un tank', 'if the shell destroys a tank') : pick(c, 'à chaque tank détruit', 'for each tank destroyed'),
         e.onKill ?? [], { ...c, target: 'killed', implicit: false });
       }
       continue;
@@ -1167,7 +1187,7 @@ function hpAmount(c: Ctx, e: { n?: number; pct?: number }): string {
 function deckText(c: Ctx, e: Extract<RunEffect, { op: 'deck' }>): string {
   const verb: Record<typeof e.action, L10n> = {
     upgrade: { fr: '**peins**', en: '**paint**' }, remove: { fr: 'retire', en: 'remove' },
-    transform: { fr: 'transforme', en: 'transform' }, duplicate: { fr: 'copie', en: 'duplicate' },
+    transform: { fr: '**transforme**', en: '**transform**' }, duplicate: { fr: 'copie', en: 'duplicate' },
   };
   return pick(c,
     `${verb[e.action].fr} ${count(c, null, e.n, CARD)}${e.random ? ' au hasard' : ''} de ton paquet`,
@@ -1259,8 +1279,8 @@ export function describeMods(mods: Mods, lang: Lang, pov: 'you' | 'foe' = 'you')
   const c = newCtx(lang, { pov });
   return finish(modParts(c, mods).map((p) => sentence(c, [], [p])), lang);
 }
-export function describeHooks(hooks: readonly Hook[], lang: Lang, pov: 'you' | 'foe' = 'you'): string {
-  const c = newCtx(lang, { pov, implicit: false });
+export function describeHooks(hooks: readonly Hook[], lang: Lang, pov: 'you' | 'foe' = 'you', live?: DescribeCtx): string {
+  const c = newCtx(lang, { pov, implicit: false, live });
   return finish(hooks.flatMap((h) => hookSentences(c, h)), lang);
 }
 export function describeRelic(relic: string | RelicDef, lang: Lang): string {
@@ -1292,7 +1312,9 @@ export function describeRunCond(cond: RunCond, lang: Lang): string {
   switch (cond.k) {
     case 'scrap': return pick(c, `Il faut ${cond.gte} ferraille.`, `Requires ${cond.gte} scrap.`);
     case 'hp': return pick(c, `Il faut plus de ${cond.gt} PV.`, `Requires more than ${cond.gt} HP.`);
-    case 'hasRelics': return pick(c, `Il faut au moins ${cond.gte} ${many(cond.gte, 'fr') ? 'artefacts' : 'artefact'}.`, `Requires at least ${cond.gte} ${many(cond.gte, 'en') ? 'relics' : 'relic'}.`);
+    case 'hasRelics': return pick(c,
+      `Il faut au moins ${cond.gte} ${many(cond.gte, 'fr') ? 'artefacts' : 'artefact'} en plus de celui de départ.`,
+      `Requires at least ${cond.gte} ${many(cond.gte, 'en') ? 'relics' : 'relic'} besides your starter.`);
     case 'hasPotion': return pick(c, 'Il faut un ravitaillement.', 'Requires a supply.');
     case 'upgradable': return pick(c, 'Il faut une carte à **peindre**.', 'Requires a card to **paint**.');
     case 'tank': { const name = TANKS[cond.is]?.name[lang] ?? cond.is; return pick(c, `Réservé au ${name}.`, `${name} only.`); }
@@ -1302,8 +1324,8 @@ export function describeRunCond(cond: RunCond, lang: Lang): string {
 export function describeMove(move: Pick<MoveDef, 'effects'>, lang: Lang, live?: DescribeCtx): string {
   return finish(effectSentences(newCtx(lang, { pov: 'foe', live }), move.effects), lang);
 }
-/** Particularités permanentes d'un ennemi : modificateurs, réactions, altérations de départ. */
-export function describeEnemyTraits(enemy: string | EnemyDef, lang: Lang): string {
+/** Particularités permanentes d'un ennemi : modificateurs, réactions, altérations de départ. `live` : voir `traitNumbers`. */
+export function describeEnemyTraits(enemy: string | EnemyDef, lang: Lang, live?: DescribeCtx): string {
   const def = typeof enemy === 'string' ? ENEMIES[enemy] : enemy;
   if (!def) return '';
   const c = newCtx(lang, { pov: 'foe' });
@@ -1311,7 +1333,7 @@ export function describeEnemyTraits(enemy: string | EnemyDef, lang: Lang): strin
   if (def.startPlating) start.push(count(c, 'plating', def.startPlating, PLATING));
   for (const [id, n] of Object.entries(def.startStatuses ?? {}) as [StatusId, number][]) start.push(`${n} **${STATUSES[id].name[lang]}**`);
   const opening = start.length > 0 ? sentence(c, [], [`${pick(c, 'commence avec', 'starts with')} ${listOf(start, lang)}`]) : '';
-  return [typo(opening, lang), describeMods(def.mods ?? {}, lang, 'foe'), describeHooks(def.hooks ?? [], lang, 'foe')].filter(Boolean).join(' ');
+  return [typo(opening, lang), describeMods(def.mods ?? {}, lang, 'foe'), describeHooks(def.hooks ?? [], lang, 'foe', live)].filter(Boolean).join(' ');
 }
 
 // ─── Mots-clés ────────────────────────────────────────────────────────────────────────────────────
@@ -1329,6 +1351,7 @@ const FORMS: Record<string, Record<Lang, readonly string[]>> = {
   peinture: { fr: ['peins', 'peinte', 'peintes', 'peindre'], en: ['paint', 'painted'] },
   pieces: { fr: ['pièce'], en: ['part'] },
   allie: { fr: ['alliés'], en: ['allies'] },
+  transformer: { fr: ['transforme'], en: [] },
 };
 const kw = (frName: string, enName: string, fr: string, en: string): Keyword => ({ name: { fr: frName, en: enName }, text: { fr: typo(fr, 'fr'), en } });
 
@@ -1348,7 +1371,9 @@ export const KEYWORDS: Record<string, Keyword> = {
     'L’obus n’inflige rien, use 1 Blindage et rebondit une fois vers le voisin annoncé, sur le Flanc, avec la moitié de ses dégâts.',
     'The shell deals nothing, wears 1 Armor and bounces once to the marked neighbor, on the Flank, with half its damage.'),
   usure: kw('Usure', 'Wear', 'Un obus qui ricoche fait perdre 1 Blindage jusqu’à la fin du combat.', 'A shell that ricochets costs 1 Armor until the end of combat.'),
-  arracher: kw('Arracher', 'Strip', 'Retire du Blindage jusqu’à la fin du combat, sans descendre sous 0.', 'Removes Armor until the end of combat, never below 0.'),
+  arracher: kw('Arracher', 'Strip',
+    'Retire du Blindage jusqu’à la fin du combat, sans descendre sous 0. L’usure compte : ton obus qui ricoche sur un ennemi lui arrache 1 Blindage.',
+    'Removes Armor until the end of combat, never below 0. Wear counts: your shell that ricochets off an enemy strips 1 Armor from it.'),
   traversee: kw('Traversée', 'Overpenetration',
     'L’obus qui perce continue et frappe l’Avant de l’ennemi suivant, à droite, à pleins dégâts, avec son propre jet.',
     'A shell that pierces carries on and hits the Front of the next enemy to the right, at full damage, with its own roll.'),
@@ -1362,9 +1387,12 @@ export const KEYWORDS: Record<string, Keyword> = {
   innee: kw('Innée', 'Innate', 'Toujours dans la main de départ.', 'Always in your opening hand.'),
   injouable: kw('Injouable', 'Unplayable', 'Ne peut pas être jouée.', 'Cannot be played.'),
   peinture: kw('Peinte', 'Painted', 'Version améliorée de la carte.', 'The improved version of the card.'),
+  transformer: kw('Transformer', 'Transform',
+    'La carte est remplacée par une autre du même paquet, tirée au hasard et non peinte.',
+    'The card is replaced by another one from the same set, picked at random and unpainted.'),
   pieces: kw('Pièces', 'Parts',
-    'Ressource du Démonteur : 1 par point de Blindage arraché à un ennemi, par lui ou un allié. Gardées pendant tout le combat.',
-    'The Wrecker’s resource: 1 per point of Armor stripped from an enemy, by it or an ally. Kept for the whole combat.'),
+    'Ressource du Démonteur : 1 par point de Blindage arraché à un ennemi, par lui ou un allié, ricochets compris. Gardées pendant tout le combat.',
+    'The Wrecker’s resource: 1 per point of Armor stripped from an enemy, by it or an ally, ricochets included. Kept for the whole combat.'),
   allie: kw('Allié', 'Ally', 'Un autre joueur en vie. En solo, une carte qui vise un allié s’applique à ton propre tank.', 'Another player still alive. In solo, a card that targets an ally applies to your own tank.'),
   affut: kw('Affût', 'Ambush', 'À la fin de ton tour, chaque Énergie non dépensée te donne 2 Visée.', 'At the end of your turn, each unspent Energy grants you 2 Aim.'),
   carambolage: kw('Carambolage', 'Carom',
@@ -1375,8 +1403,11 @@ export const KEYWORDS: Record<string, Keyword> = {
     'An enemy shell that ricochets off you flies back at its shooter, on the Flank, with half its damage and a new roll.'),
   postures: kw('Postures', 'Stances', 'Tu peux changer de posture une fois par tour, gratuitement.', 'You can switch stance once per turn, for free.'),
   recuperation: kw('Récupération', 'Salvage',
-    'Chaque point de Blindage arraché à un ennemi, par toi ou un allié, te donne 1 Pièce.',
-    'Each point of Armor stripped from an enemy, by you or an ally, gives you 1 Part.'),
+    'Chaque point de Blindage arraché à un ennemi, par toi ou un allié, te donne 1 Pièce, ricochets compris.',
+    'Each point of Armor stripped from an enemy, by you or an ally, gives you 1 Part, ricochets included.'),
+  surregime: kw('Surrégime', 'Overdrive',
+    `Un combat ne dure pas éternellement : à partir du tour ${OVERDRIVE.fromTurn}, tous les ennemis gagnent ${OVERDRIVE.puissance} Puissance et ${OVERDRIVE.calibrage} Calibrage au début de chaque tour.`,
+    `No fight lasts forever: from turn ${OVERDRIVE.fromTurn} on, all enemies gain ${OVERDRIVE.puissance} Power and ${OVERDRIVE.calibrage} Calibration at the start of each turn.`),
   'posture-face': kw('Posture de face', 'Head-on Stance', '+3 Blindage à l’Avant, mais Flanc à 0.', '+3 Armor on the Front, but the Flank drops to 0.'),
   'posture-mobile': kw('Posture mobile', 'Mobile Stance', '+1 carte piochée au début du tour.', '+1 card drawn at the start of the turn.'),
   ...Object.fromEntries(Object.values(STATUSES).map((s) => [s.id, { name: s.name, text: { fr: typo(s.rule.fr, 'fr'), en: s.rule.en } }])),

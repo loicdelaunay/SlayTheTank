@@ -1,5 +1,5 @@
 /** Composants de base : boutons, feuilles de notice, champs, fenêtres. */
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { sfx } from '../audio/audio.ts';
 import { Icon, type IconName } from '../art/icons.tsx';
 import { useI18n } from '../i18n/index.ts';
@@ -58,13 +58,14 @@ export function Modal({ title, onClose, children, wide, className }: { title: st
   const ref = useRef<HTMLDialogElement>(null);
   const { t } = useI18n();
   const id = useId();
-  useEffect(() => {
+  // Avant le retrait du DOM, sinon le navigateur ne sait plus à qui rendre le focus.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (el && !el.open) el.showModal();
     return () => el?.close();
   }, []);
   return (
-    <dialog ref={ref} className={`modal sheet ${wide ? 'modal-wide' : ''} ${className ?? ''}`} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose?.(); }} onClick={(e) => { if (e.target === ref.current) onClose?.(); }}>
+    <dialog ref={ref} className={`modal sheet ${wide ? 'modal-wide' : ''} ${className ?? ''}`} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose?.(); }} onClose={() => { if (ref.current?.open === false) onClose?.(); }} onClick={(e) => { if (e.target === ref.current) onClose?.(); }}>
       <div className="modal-in">
         <header className="modal-head">
           <h2 id={id}>{title}</h2>

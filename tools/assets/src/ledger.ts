@@ -9,14 +9,23 @@ export const HARD_CAP_USD = 100;
 /** Tarifs Vertex AI relevés le 26/12/2026, en dollars par million de jetons. */
 const RATES = { batch: { in: 0.75, text: 3.75, image: 15 }, online: { in: 1.5, text: 7.5, image: 30 } };
 const IMAGE_1K = 1120, IMAGE_2K = 1680, IMAGE_IN = 1120, THINKING = 1070;
+/**
+ * Jetons de réflexion réservés par image. Rien ne borne cette réflexion chez Google, et elle varie d'une image à
+ * l'autre (542 à 1072 dans ses exemples) : on bloque près de quatre fois le cas courant, rendu dès l'arrivée du coût réel.
+ */
+const THINKING_HELD = 4096;
 export const MUSIC_USD = 0.08;
 export const UPSCALE_USD = (IMAGE_2K * RATES.online.image + IMAGE_IN * RATES.online.in) / 1e6;
-/** La réflexion du modèle varie d'une image à l'autre : on réserve 25 % de plus que l'estimation. */
-const MARGIN = 1.25;
 
 export type Tier = keyof typeof RATES;
-export const imageEstimate = (tier: Tier, promptChars: number, refs: number): number =>
-  (IMAGE_1K * RATES[tier].image + THINKING * RATES[tier].text + (promptChars / 4 + refs * IMAGE_IN) * RATES[tier].in) / 1e6;
+/** `likely` : coût annoncé dans le devis. `held` : montant bloqué dans le registre jusqu'au coût réel. */
+export interface Price { likely: number; held: number }
+export function imagePrice(tier: Tier, promptChars: number, refs: number): Price {
+  const cost = (thinking: number): number => (IMAGE_1K * RATES[tier].image + thinking * RATES[tier].text + (promptChars / 4 + refs * IMAGE_IN) * RATES[tier].in) / 1e6;
+  return { likely: cost(THINKING), held: cost(THINKING_HELD) };
+}
+export const fixedPrice = (usd: number): Price => ({ likely: usd, held: usd });
+export const sumPrices = (all: Price[]): Price => ({ likely: all.reduce((s, p) => s + p.likely, 0), held: all.reduce((s, p) => s + p.held, 0) });
 
 /** Coût réel d'après `usageMetadata`, ou undefined si la réponse n'en contient pas. */
 export function usageCost(tier: Tier, usage: unknown): number | undefined {
@@ -46,6 +55,8 @@ export interface Entry {
   actualUsd?: number;
   /** Prises refusées ou perdues : « clé n » → raison. */
   failed?: Record<string, string>;
+  /** Prises payées dont l'image n'a pas pu être reliée au sujet : ni perdues, ni à redemander. */
+  unmatched?: number;
   note?: string;
 }
 
@@ -75,10 +86,10 @@ export class Ledger {
       if (!(n >= 0)) throw new UserError('ASSETS_BUDGET_USD doit être un nombre positif.');
       cap = Math.min(HARD_CAP_USD, n);
     }
-    if (!existsSync(path)) return new Ledger(path, cap, []);
+    // Un registre absent ou illisible bloque tout : repartir de zéro ferait oublier des dépenses.
+    if (!existsSync(path)) throw new UserError(`Registre de dépenses absent : ${path}. Il est versionné : remettez-le avec « git checkout -- tools/assets/ledger.json » avant de continuer.`);
     let raw: unknown;
     try { raw = JSON.parse(readFileSync(path, 'utf8')); } catch { raw = null; }
-    // Un registre illisible bloque tout : repartir de zéro ferait oublier des dépenses.
     if (!isRecord(raw) || !Array.isArray(raw.entries)) throw new UserError(`Registre de dépenses illisible : ${path}. Restaurez-le depuis git avant de continuer.`);
     return new Ledger(path, cap, raw.entries as Entry[]);
   }
@@ -88,29 +99,28 @@ export class Ledger {
   committed(): number { return this.entries.reduce((s, e) => s + (e.status === 'void' ? 0 : (e.actualUsd ?? e.reservedUsd)), 0); }
   remaining(): number { return this.cap - this.committed(); }
 
-  /** Montant bloqué pour une estimation : marge comprise pour les images, prix fixe pour le reste. */
-  static hold(kind: Kind, estimate: number): number { return cents(estimate * (kind === 'batch' || kind === 'online' ? MARGIN : 1)); }
-  assertAffordable(kind: Kind, estimate: number): void {
-    const hold = Ledger.hold(kind, estimate);
+  assertAffordable(price: Price): void {
+    const hold = cents(price.held);
     if (this.committed() + hold > this.cap + 1e-9) {
       throw new UserError(`Plafond atteint : ${usd(this.committed())} déjà engagés sur ${usd(this.cap)}, il faudrait en réserver ${usd(hold)} de plus. Rien n’a été envoyé.`);
     }
   }
   /** Bloque le budget AVANT l'envoi et l'écrit sur disque : une coupure ne peut pas faire oublier une dépense. */
-  reserve(o: { kind: Kind; label: string; items: Item[]; estimate: number; dir?: string }): Entry {
-    this.assertAffordable(o.kind, o.estimate);
+  reserve(o: { kind: Kind; label: string; items: Item[]; price: Price; dir?: string }): Entry {
+    this.assertAffordable(o.price);
     const last = this.entries.reduce((m, e) => Math.max(m, Number(e.id.slice(1)) || 0), 0);
     const entry: Entry = {
       id: `${LETTER[o.kind]}${String(last + 1).padStart(3, '0')}`, kind: o.kind, at: new Date().toISOString(), label: o.label, status: 'reserved',
-      ...(o.dir && { dir: o.dir }), items: o.items.map(pack), reservedUsd: Ledger.hold(o.kind, o.estimate),
+      ...(o.dir && { dir: o.dir }), items: o.items.map(pack), reservedUsd: cents(o.price.held),
     };
     this.entries.push(entry);
     this.save();
     return entry;
   }
-  settle(entry: Entry, patch: Partial<Pick<Entry, 'status' | 'job' | 'actualUsd' | 'failed' | 'note'>>): void {
+  settle(entry: Entry, patch: Partial<Pick<Entry, 'status' | 'job' | 'actualUsd' | 'failed' | 'unmatched' | 'note'>>): void {
     Object.assign(entry, patch, patch.actualUsd !== undefined && { actualUsd: cents(patch.actualUsd) });
     if (entry.failed && !Object.keys(entry.failed).length) delete entry.failed;
+    if (!entry.unmatched) delete entry.unmatched;
     this.save();
   }
 

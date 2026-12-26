@@ -22,7 +22,6 @@ ask() {
 }
 # Entre apostrophes, comme le demande Docker Compose : ni $, ni #, ni guillemet n'est interprété.
 quote() { printf "'%s'" "${1//\'/\\\'}"; }
-from_env() { sed -n "s/^$1=//p" "$DEPLOY/.env" | tail -n 1 | sed "s/^['\"]//; s/['\"]\$//"; }
 
 if [ ! -f "$DEPLOY/.env" ]; then
   say "Réglages du jeu (enregistrés dans deploy/.env, lisible par root seulement)"
@@ -56,32 +55,29 @@ else
   say "deploy/.env existe déjà : réglages gardés"
 fi
 chmod 600 "$DEPLOY/.env"
-DOMAIN="$(from_env PUBLIC_URL)"; DOMAIN="${DOMAIN#https://}"; DOMAIN="${DOMAIN%/}"
-APP_PORT="$(from_env APP_PORT)"; APP_PORT="${APP_PORT:-3000}"
-if [ -z "$DOMAIN" ] || [ "$DOMAIN" = jeu.example.com ]; then die "PUBLIC_URL n'est pas rempli dans deploy/.env."; fi
+read_address
 
 say "Construction du jeu (quelques minutes la première fois)"
 REVISION="$(git -C "$REPO" -c safe.directory="$REPO" rev-parse --short HEAD 2>/dev/null || echo inconnue)"
 export REVISION
-compose build --pull app
+build_version
 say "Démarrage du jeu et de sa base"
-compose up -d
-wait_healthy || { compose logs --tail 40 app; die "le jeu ne répond pas. Les dernières lignes de son journal sont ci-dessus."; }
+switch_version
 
 say "nginx et certificat HTTPS pour $DOMAIN"
-SITE=/etc/nginx/sites-available/angle-mort.conf
+mkdir -p /var/lib/nginx # reçoit le cache du jeu ; le nginx de Debian y range déjà ses fichiers de travail
 install -d -m 755 /var/www/angle-mort
 install -m 644 "$DEPLOY/nginx/maintenance.html" /var/www/angle-mort/maintenance.html
 install -m 644 "$DEPLOY/nginx/angle-mort-cache.conf" /etc/nginx/angle-mort-cache.conf
 # Pose une configuration, la vérifie, et remet l'ancienne si nginx la refuse : les autres sites restent en ligne.
 set_site() {
-  local had=no edits=(-e "s/__DOMAIN__/$DOMAIN/g" -e "s/__PORT__/$APP_PORT/g")
-  [ -e /proc/net/if_inet6 ] || edits+=(-e '/listen \[::\]/d') # IPv6 désactivé sur cette machine
+  local had=no
   if [ -f "$SITE" ]; then cp "$SITE" "$SITE.avant"; had=yes; fi
-  sed "${edits[@]}" "$1" > "$SITE"
-  ln -sfn "$SITE" /etc/nginx/sites-enabled/angle-mort.conf
+  render_site "$1" > "$SITE"
+  rm -f /etc/nginx/sites-enabled/angle-mort.conf # nom du lien dans les premières versions
+  ln -sfn "$SITE" "$SITE_LINK"
   if ! nginx -t; then
-    if [ "$had" = yes ]; then mv "$SITE.avant" "$SITE"; else unlink /etc/nginx/sites-enabled/angle-mort.conf; fi
+    if [ "$had" = yes ]; then mv "$SITE.avant" "$SITE"; else unlink "$SITE_LINK"; fi
     die "nginx refuse la configuration (message ci-dessus). Elle a été retirée, vos autres sites ne sont pas touchés."
   fi
   systemctl reload nginx
@@ -97,9 +93,7 @@ set_site "$DEPLOY/nginx/angle-mort.conf"
 
 say "Sauvegarde quotidienne"
 install -d -m 700 "$BACKUP_DIR"
-for unit in angle-mort-backup.service angle-mort-backup.timer; do
-  sed "s|__DEPLOY__|$DEPLOY|g" "$DEPLOY/systemd/$unit" > "/etc/systemd/system/$unit"
-done
+for unit in "${UNITS[@]}"; do render_unit "$unit" > "/etc/systemd/system/$unit"; done
 systemctl daemon-reload
 systemctl enable --now angle-mort-backup.timer
 "$DEPLOY/backup.sh"

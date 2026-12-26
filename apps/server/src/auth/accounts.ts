@@ -6,6 +6,7 @@ import { AppError } from '../errors.ts';
 import type { Rooms } from '../game/rooms.ts';
 import { ERASED_NAME, type GameStore } from '../game/store.ts';
 import type { Limiter } from '../http/limits.ts';
+import { networkKey } from '../http/network.ts';
 import type { Mailer } from '../mail/mailer.ts';
 import type { Lang, Me } from '../protocol.ts';
 import { cleanName, nameKey } from './names.ts';
@@ -16,7 +17,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const RULES = {
   loginPair: { max: 8, windowMs: 15 * MINUTE }, // par adresse et par IP
-  loginEmail: { max: 60, windowMs: HOUR }, // par adresse, toutes IP confondues
+  loginFailures: { max: 60, windowMs: HOUR }, // échecs par adresse, toutes IP confondues : au-delà, régime serré
+  loginTight: { max: 5, windowMs: HOUR }, // en régime serré, par adresse et par réseau
   password: { max: 10, windowMs: 15 * MINUTE }, // mot de passe redemandé une fois connecté
   mailMinute: { max: 1, windowMs: MINUTE },
   mailHour: { max: 5, windowMs: HOUR },
@@ -83,17 +85,23 @@ export class Accounts {
   async login(o: { email: string; password: string; ip: string }): Promise<{ user: User; token: string }> {
     const { db, cfg, limiter } = this.#d;
     const email = normalizeEmail(o.email);
-    const pair = `login:${email}|${o.ip}`;
+    const [failures, pair, tight] = [`login:${email}`, `login:${email}|${o.ip}`, `login:${email}|${networkKey(o.ip)}/net`];
     // Compté avant la vérification : des essais lancés en parallèle ne contournent pas la limite.
     limiter.hit(pair, RULES.loginPair);
-    limiter.hit(`login:${email}`, RULES.loginEmail);
+    // Attaque menée depuis beaucoup d'IP : chaque réseau n'a plus que quelques essais, mais personne n'est refusé à cause des
+    // autres. Bloquer l'adresse elle-même permettrait à n'importe qui d'empêcher un joueur de se connecter.
+    if (limiter.reached(failures, RULES.loginFailures)) limiter.hit(tight, RULES.loginTight);
     const [user] = await db.query<User>(
       'SELECT id, email, email_verified_at, name, lang, password_hash, created_at FROM users WHERE email = $1', [email],
     );
     // Compte inconnu : même calcul, même durée, même réponse.
     const ok = await verifyPassword(o.password, user?.password_hash ?? (await decoyHash(cfg.scryptLogN)));
-    if (!user || !ok) throw new AppError('bad-credentials');
+    if (!user || !ok) {
+      limiter.allow(failures, RULES.loginFailures);
+      throw new AppError('bad-credentials');
+    }
     limiter.clear(pair);
+    limiter.clear(tight);
     if (needsRehash(user.password_hash, cfg.scryptLogN)) {
       await db.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, await hashPassword(o.password, cfg.scryptLogN)]);
     }
@@ -106,13 +114,23 @@ export class Accounts {
   }
 
   // ─── Jetons par e-mail ──────────────────────────────────────────────────────────────────────────
-  /** Confirme l'adresse. Renvoie le compte ; l'appelant ouvre une session si besoin. */
-  async verify(token: string): Promise<User> {
-    const userId = await this.#consume(token, 'verify');
-    if (!userId) throw new AppError('bad-token');
-    await this.#d.db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [userId]);
-    await this.#d.db.query(`DELETE FROM email_tokens WHERE user_id = $1 AND kind = 'verify'`, [userId]);
-    return this.#user(userId);
+  /**
+   * Confirme l'adresse. Le lien ne suffit pas, il faut aussi être connecté au compte : sinon, qui s'inscrit avec l'adresse d'un
+   * autre n'aurait qu'à attendre son clic pour garder, avec son propre mot de passe, un compte confirmé à ce nom.
+   */
+  async verify(token: string, signedIn: User | null): Promise<User> {
+    const { db } = this.#d;
+    const [row] = await db.query<{ user_id: string }>(
+      `SELECT user_id FROM email_tokens WHERE token_hash = $1 AND kind = 'verify' AND expires_at > $2`, [hashToken(token), new Date()],
+    );
+    if (!row) {
+      if (signedIn?.email_verified_at) return signedIn; // lien ouvert deux fois : pour lui, ce n'est pas une erreur
+      throw new AppError('bad-token');
+    }
+    if (row.user_id !== signedIn?.id) throw new AppError('unauthorized'); // le jeton reste valable pour après la connexion
+    await db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [signedIn.id]);
+    await db.query(`DELETE FROM email_tokens WHERE user_id = $1 AND kind = 'verify'`, [signedIn.id]);
+    return this.#user(signedIn.id);
   }
 
   async resend(user: User): Promise<void> {
@@ -146,8 +164,12 @@ export class Accounts {
     if (!owner) throw new AppError('bad-token');
     if (isWeakPassword(password, owner)) throw new AppError('weak-password');
     const hash = await hashPassword(password, cfg.scryptLogN);
-    const userId = await this.#consume(token, 'reset');
-    if (!userId) throw new AppError('bad-token');
+    // Usage unique : la suppression et la lecture sont une seule instruction.
+    const [used] = await db.query<{ user_id: string }>(
+      `DELETE FROM email_tokens WHERE token_hash = $1 AND kind = 'reset' AND expires_at > $2 RETURNING user_id`, [hashToken(token), new Date()],
+    );
+    if (!used) throw new AppError('bad-token');
+    const userId = used.user_id;
     // Recevoir ce message prouve aussi que l'adresse est la bonne.
     await db.query('UPDATE users SET password_hash = $2, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [userId, hash]);
     await db.query('DELETE FROM email_tokens WHERE user_id = $1', [userId]);
@@ -174,10 +196,14 @@ export class Accounts {
     const renamed = name !== undefined && name !== user.name;
     if (renamed) limiter.hit(`rename:${user.id}`, RULES.rename);
     try {
-      await db.query(
-        `UPDATE users SET name = COALESCE($2, name), name_key = COALESCE($3, name_key), lang = COALESCE($4, lang), password_hash = COALESCE($5, password_hash) WHERE id = $1`,
-        [user.id, name ?? null, name ? nameKey(name) : null, o.lang ?? null, hash ?? null],
-      );
+      await db.tx(async (q) => {
+        await q.query(
+          `UPDATE users SET name = COALESCE($2, name), name_key = COALESCE($3, name_key), lang = COALESCE($4, lang), password_hash = COALESCE($5, password_hash) WHERE id = $1`,
+          [user.id, name ?? null, name ? nameKey(name) : null, o.lang ?? null, hash ?? null],
+        );
+        // Un lien « mot de passe oublié » encore en attente annulerait ce choix.
+        if (hash) await q.query(`DELETE FROM email_tokens WHERE user_id = $1 AND kind = 'reset'`, [user.id]);
+      });
     } catch (err) {
       throw conflict(err);
     }
@@ -269,15 +295,6 @@ export class Accounts {
       hashToken(token), userId, kind, new Date(Date.now() + ttlMs),
     ]);
     return token;
-  }
-
-  /** Usage unique : la suppression et la lecture sont une seule instruction. */
-  async #consume(token: string, kind: 'verify' | 'reset'): Promise<string | null> {
-    if (!TOKEN_SHAPE.test(token)) return null;
-    const [row] = await this.#d.db.query<{ user_id: string }>(
-      'DELETE FROM email_tokens WHERE token_hash = $1 AND kind = $2 AND expires_at > $3 RETURNING user_id', [hashToken(token), kind, new Date()],
-    );
-    return row?.user_id ?? null;
   }
 }
 

@@ -1,4 +1,5 @@
 import type { CardInst, GameEvent, RunView } from '@angle-mort/engine';
+import { connect } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Config } from '../src/config.ts';
 import type { Db } from '../src/db/db.ts';
@@ -135,6 +136,7 @@ describe('partie à plusieurs', () => {
 
     await b.view();
     const wire = seen.join('');
+    for (const c of handOf(mine.view, a.me.id)) expect(wire).not.toContain(`"${c.uid}"`); // l'uid suffirait à retrouver la carte dans le paquet
     expect(wire).not.toMatch(/"seed"|"rng"|"relicPool"|future-relic/);
     const [{ run_state }] = await until(async () => server.db.query<{ run_state: { seed: string } }>('SELECT run_state FROM lobbies WHERE run_state IS NOT NULL AND members @> $1::jsonb', [JSON.stringify([{ id: a.me.id }])])) as [{ run_state: { seed: string } }];
     expect(run_state.seed).toMatch(/^[0-9a-f]{32}$/);
@@ -211,6 +213,44 @@ describe('partie à plusieurs', () => {
       expect((await a.next('error')).code).toBe('bad-request');
     } finally {
       await patient.stop();
+    }
+  });
+
+  it('tient pour absent un joueur connecté qui ne joue plus, jusqu’à son prochain geste', async () => {
+    const idleAfterMs = 400;
+    const own = await startServer({ idleAfterMs }, undefined, server.db);
+    try {
+      const { players: [a, b] } = await startCoop(own, 2);
+      for (const p of [a, b]) await p.act({ t: 'vote', node: 'n1' });
+      // Attendre les autres n'est pas être inactif : le délai part du moment où la partie attend quelque chose de lui.
+      await b.act({ t: 'ready', on: true });
+      await pause(idleAfterMs + 50);
+      await a.act({ t: 'ready', on: true });
+      await b.next('state', (s) => s.view.combat!.turn === 2);
+      await own.app.rooms.upkeep();
+      a.send({ m: 'voteAway', target: b.me.id });
+      expect((await a.next('error')).code).toBe('bad-request');
+
+      await a.act({ t: 'ready', on: true });
+      await pause(idleAfterMs + 50);
+      b.send({ m: 'ping' }); // un onglet oublié bat tout seul
+      await b.next('pong');
+      await own.app.rooms.upkeep();
+      const gone = (await a.next('lobby', (l) => !l.lobby.players[1]!.connected)).lobby.players[1]!;
+      expect(gone.awayMs).toBeGreaterThanOrEqual(idleAfterMs);
+      expect((await a.next('awayVote', (v) => v.votes.length > 0)).votes).toEqual([{ target: b.me.id, yes: [], needed: 1 }]);
+      a.send({ m: 'voteAway', target: b.me.id });
+      await a.next('state', (s) => s.view.combat!.turn === 3);
+      // Toujours pas de geste : inutile d'attendre à chaque tour.
+      await a.next('awayVote', (v) => v.votes[0]?.target === b.me.id && !v.votes[0].yes.length);
+
+      b.send({ m: 'signal', id: 'wait' });
+      await a.next('lobby', (l) => l.lobby.players[1]!.connected && l.lobby.players[1]!.awayMs === 0);
+      await a.next('awayVote', (v) => v.votes.length === 0);
+      a.send({ m: 'voteAway', target: b.me.id });
+      expect((await a.next('error')).code).toBe('bad-request');
+    } finally {
+      await own.stop();
     }
   });
 
@@ -367,6 +407,77 @@ describe('redémarrage du serveur', () => {
         expect(tanks.casemate).toEqual({ runs: 1, wins: 1, best: 0 });
         expect((await c.get<{ runs: HistoryRun[] }>('/me/history')).body.runs).toHaveLength(1);
       }
+    } finally {
+      await own.stop();
+    }
+  });
+
+  it('coupé net juste après l’historique, retrouve une partie finie et non une partie en cours', async () => {
+    await migrate(db);
+    await db.query('DELETE FROM lobbies');
+    // La base « meurt » pour ce serveur dès que l'historique est validé : rien de ce qu'il écrirait ensuite n'arrive.
+    let dead = false;
+    const alive = <T>(run: () => Promise<T>): Promise<T> => (dead ? Promise.reject(new Error('serveur coupé')) : run());
+    const mortal: Db = {
+      ...db, query: (q, p) => alive(() => db.query(q, p)),
+      tx: (fn) => alive(async () => {
+        let history = false;
+        const out = await db.tx((t) => fn({ query: (q, p) => ((history ||= q.includes('INTO run_history')), t.query(q, p)) }));
+        dead ||= history;
+        return out;
+      }),
+    };
+    const first = await startServer({ saveDelayMs: 60_000 }, undefined, mortal);
+    const c = await Client.player(first);
+    const code = await c.createLobby({ maxPlayers: 1 });
+    await c.attach(code);
+    ok(await c.act({ t: 'vote', node: 'n1' }));
+    await first.app.rooms.flush(); // dernier enregistrement avant la fin : partie en cours
+    const die = handOf(await c.view(), c.me.id).find((x) => x.id === 'die')!;
+    ok(await c.act({ t: 'play', card: die.uid }));
+    const { run } = await c.next('result');
+    expect(dead).toBe(true);
+    await first.stop();
+
+    const second = await startServer({}, undefined, db);
+    try {
+      const back = new Client(second);
+      back.cookie = c.cookie;
+      await back.attach(code);
+      expect((await back.next('state')).view.phase).toBe('defeat');
+      expect((await back.next('result')).run).toEqual(run);
+      expect((await back.get<{ runs: HistoryRun[] }>('/me/history')).body.runs).toHaveLength(1);
+    } finally {
+      await second.stop();
+    }
+  });
+
+  it('s’arrête vite et sans rien perdre malgré des connexions muettes', async () => {
+    const own = await boot({ saveDelayMs: 60_000 });
+    try {
+      const c = await Client.player(own);
+      await c.attach(await c.createLobby({ maxPlayers: 1 }));
+      ok(await c.act({ t: 'vote', node: 'n1' }));
+      const { hostname, port } = new URL(own.url);
+      const post = 'POST /api/auth/login HTTP/1.1\r\nHost: x\r\n';
+      const upgrade = 'GET /ws HTTP/1.1\r\nHost: x\r\nOrigin: http://localhost:5173\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n'
+        + 'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n';
+      // Rien, des en-têtes coupés, un corps coupé, et un WebSocket refusé dont le client ne répond pas à la fermeture.
+      const cut = ['', post, `${post}x-am: 1\r\ncontent-type: application/json\r\ncontent-length: 100\r\n\r\n{`, upgrade].map((text) => {
+        const s = connect(Number(port), hostname, () => s.write(text));
+        s.on('error', () => undefined).resume();
+        return new Promise((ok) => s.once('close', ok));
+      });
+      await pause(200);
+      const started = Date.now();
+      let closed = false;
+      const closing = own.app.close().then(() => (closed = true));
+      await until(() => own.db.query(`SELECT 1 FROM lobbies WHERE run_state ->> 'phase' = 'combat'`));
+      expect(closed, 'partie enregistrée avant d’attendre les connexions').toBe(false);
+      await closing;
+      expect(Date.now() - started).toBeLessThan(5_000);
+      await Promise.all(cut);
+      await c.until(() => c.closed?.code === 1012, 'fermeture');
     } finally {
       await own.stop();
     }

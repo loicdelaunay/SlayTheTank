@@ -73,7 +73,7 @@ export function LobbyRoom({ lobby }: { lobby: LobbyState }) {
       </Sheet>
       <TankPicker value={mine.tank} onChange={(tank) => send({ m: 'lobby', op: 'tank', tank })} taken={taken} />
       <div className="garage-go"><DifficultyPicker value={lobby.difficulty} max={host ? Math.max(lobby.difficulty, me?.unlocked[mine.tank] ?? 0) : lobby.difficulty} disabled={!host} onChange={(difficulty) => send({ m: 'lobby', op: 'config', difficulty })} />
-        <div className="lobby-go"><SignalPad target={null} />
+        <div className="lobby-go"><SignalPad />
           {host ? <Btn kind="arrow" className="big" disabled={!allReady} onClick={() => { sfx('ready'); send({ m: 'lobby', op: 'start' }); }}>{t(allReady ? 'lobby.start' : 'lobby.waitReady')}</Btn>
             : <Btn kind="arrow" className={`big ${mine.ready ? 'is-ready' : ''}`} onClick={() => { sfx('ready'); send({ m: 'lobby', op: 'ready', on: !mine.ready }); }}>{t(mine.ready ? 'lobby.unready' : 'lobby.imReady')}</Btn>}
           <Btn kind="plain" onClick={() => { send({ m: 'lobby', op: 'leave' }); setTimeout(() => { detach(); void useSession.getState().refresh(); }, 200); go('/coop'); }}>{t('lobby.leave')}</Btn></div></div>

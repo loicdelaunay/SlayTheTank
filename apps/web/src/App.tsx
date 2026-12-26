@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { RunView } from '@angle-mort/engine';
 import { ArtDefs } from './art/defs.tsx';
 import { useManifest } from './art/manifest.ts';
@@ -18,6 +18,7 @@ import { EventRoom, MapRoom, RestRoom, RewardRoom, ShopRoom } from './screens/Ro
 import { SettingsPage } from './screens/Settings.tsx';
 import { Title } from './screens/Title.tsx';
 import { attach, detach, useGame } from './store/game.ts';
+import { rememberRun, wasPlaying } from './store/lastRun.ts';
 import { useSession } from './store/session.ts';
 import { useSettings } from './store/settings.ts';
 import { toast, useToasts } from './store/toast.ts';
@@ -56,7 +57,7 @@ export function RunScreen() {
 
 function Session({ code }: { code: string }) {
   const { t, lang } = useI18n();
-  const lobby = useGame((s) => s.lobby), view = useGame((s) => s.view), socket = useGame((s) => s.socket), replaced = useGame((s) => s.replaced), refusal = useGame((s) => s.refusal), error = useGame((s) => s.lobbyError), result = useGame((s) => s.result);
+  const lobby = useGame((s) => s.lobby), view = useGame((s) => s.view), socket = useGame((s) => s.socket), replaced = useGame((s) => s.replaced), refusal = useGame((s) => s.refusal), error = useGame((s) => s.lobbyError), result = useGame((s) => s.result), slow = useGame((s) => s.slow);
   const { me, refresh } = useSession();
   useEffect(() => {
     let off = false;
@@ -64,14 +65,20 @@ function Session({ code }: { code: string }) {
     return () => { off = true; detach(); };
   }, [code]);
   useEffect(() => { if (refusal) toast(errorText(lang, refusal.code), 'bad'); }, [refusal, lang]);
+  const playing = !!view;
+  useEffect(() => { if (playing) rememberRun(code); }, [playing, code]);
+  // Session tombée : `me` se vide et l'écran de connexion prend le relais.
+  useEffect(() => { if (socket === 'denied') void refresh(); }, [socket, refresh]);
   if (replaced) return <Notice title={t('net.replacedTitle')} text={t('net.replaced')} action={t('net.takeBack')} run={() => attach(code)} />;
-  if (result || view) return <><RunScreen />{socket !== 'open' && socket !== 'idle' && <p className="net-lost sheet" role="status"><span className="dot" />{t('net.lost')}</p>}</>;
+  if (result || view) return <><RunScreen />{((socket !== 'open' && socket !== 'idle') || slow) && <p className="net-lost sheet" role="status"><span className="dot" />{t(socket === 'open' ? 'net.slow' : 'net.lost')}</p>}</>;
+  // Partie finie ou abandonnée, puis page rechargée : le salon n'existe plus, mais le code était bon.
+  if (error === 'not-found' && !me?.lobby && wasPlaying(code)) return <Notice title={t('net.overTitle')} text={t('net.over')} action={t('end.new')} run={() => go('/play')} other={t('history.title')} runOther={() => go('/history')} />;
   if (error) return <Notice title={t('net.cannotJoin')} text={errorText(lang, error)} action={t(me?.lobby && me.lobby !== code ? 'title.resume' : 'coop.title')} run={() => { void refresh(); go(me?.lobby && me.lobby !== code ? `/j/${me.lobby}` : '/coop'); }} />;
   if (lobby?.status === 'waiting') return <LobbyRoom lobby={lobby} />;
   return <Page title="Angle Mort"><Sheet className="form"><Spinner label={t(socket === 'lost' ? 'net.lost' : 'net.joining')} /></Sheet></Page>;
 }
-function Notice({ title, text, action, run }: { title: string; text: string; action: string; run: () => void }) {
-  return <Page title={title}><Sheet className="form"><p>{text}</p><Btn kind="arrow" onClick={run}>{action}</Btn></Sheet></Page>;
+function Notice({ title, text, action, run, other, runOther }: { title: string; text: string; action: string; run: () => void; other?: string; runOther?: () => void }) {
+  return <Page title={title}><Sheet className="form"><p>{text}</p><Btn kind="arrow" onClick={run}>{action}</Btn>{other && <Btn onClick={runOther}>{other}</Btn>}</Sheet></Page>;
 }
 
 /** Écrans réservés aux joueurs connectés : on revient ici après la connexion. */
@@ -107,9 +114,24 @@ function Screen() {
   }
 }
 
+/** Messages. Dans la couche supérieure du navigateur, pour rester lisibles par-dessus une fenêtre ouverte. */
+function Toasts() {
+  const list = useToasts((s) => s.list), box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el?.showPopover) return;
+    if (el.matches(':popover-open')) el.hidePopover();
+    if (list.length) el.showPopover(); // remontré : il repasse au-dessus de la dernière fenêtre
+  }, [list]);
+  return <>
+    <div ref={box} popover="manual" className="toasts" aria-hidden="true">{list.map((x) => <p key={x.id} className={`toast sheet toast-${x.tone}`}>{x.text}</p>)}</div>
+    <p className="sr" role="status" aria-live="polite">{list.at(-1)?.text}</p>
+  </>;
+}
+
 /** Réglages appliqués à la page entière, sons déverrouillés, infobulles et messages. */
 export function Chrome({ children }: { children: ReactNode }) {
-  const { lang } = useI18n(), { reduceMotion, textSize } = useSettings(), toasts = useToasts((s) => s.list), manifest = useManifest();
+  const { lang } = useI18n(), { reduceMotion, textSize } = useSettings(), manifest = useManifest();
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { document.documentElement.dataset.text = textSize; }, [textSize]);
   useEffect(() => {
@@ -126,7 +148,7 @@ export function Chrome({ children }: { children: ReactNode }) {
   }, []);
   // Une nouvelle liste d'images redessine tout : les composants d'art sont mémorisés.
   const key = useMemo(() => Object.keys(manifest.images).length, [manifest]);
-  return <><ArtDefs /><div key={key}>{children}</div><TipLayer /><div className="toasts" role="status" aria-live="polite">{toasts.map((x) => <p key={x.id} className={`toast sheet toast-${x.tone}`}>{x.text}</p>)}</div></>;
+  return <><ArtDefs /><div key={key}>{children}</div><TipLayer /><Toasts /></>;
 }
 
 export function App() {

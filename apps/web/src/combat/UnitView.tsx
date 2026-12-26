@@ -1,12 +1,13 @@
-import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { describeEnemyTraits, describeMove, describeStatus, ENEMIES, STATUSES, TANKS, type EnemyDef, type IntentPreview, type StatusId, type TankDef, type TankId } from '@angle-mort/engine';
+import { memo, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { describeMove, describeStatus, ENEMIES, STATUSES, TANKS, type EnemyDef, type IntentPreview, type StatusId, type TankDef, type TankId } from '@angle-mort/engine';
 import { Icon, StatusIcon, type IconName } from '../art/icons.tsx';
 import { assetImage } from '../art/manifest.ts';
 import { TankSprite } from '../art/TankSprite.tsx';
 import { useI18n } from '../i18n/index.ts';
+import { TEXT_SCALE, useSettings } from '../store/settings.ts';
 import { HpBar } from '../ui/kit.tsx';
 import { RichText } from '../ui/RichText.tsx';
-import { Tip } from '../ui/tip.tsx';
+import { Tip, TipGroup } from '../ui/tip.tsx';
 import type { Slot } from './layout.ts';
 import type { UnitDisp } from './playback.ts';
 
@@ -29,9 +30,9 @@ export function ArmorPair({ front, flank, base }: { front: number; flank: number
 /** `room` : largeur disponible ; ce qui dépasse est regroupé dans un « +n ». */
 export function Statuses({ statuses, compact, room }: { statuses: UnitDisp['statuses']; compact: boolean; room: number }) {
   const { lang, l } = useI18n();
+  const scale = useSettings((s) => TEXT_SCALE[s.textSize]), fits = Math.max(2, Math.floor(room / ((compact ? 34 : 44) * scale)));
   const list = (Object.entries(statuses) as [StatusId, number][]).filter(([, n]) => n > 0);
   if (!list.length) return null;
-  const fits = Math.max(2, Math.floor(room / (compact ? 34 : 44)));
   const shown = list.length > fits ? list.slice(0, fits - 1) : list, rest = list.slice(shown.length);
   const info = ([id, n]: [StatusId, number]): ReactNode => <div key={id} className="item-info"><strong>{l(STATUSES[id].name)} {n}</strong><p>{describeStatus(id, n, lang)}</p></div>;
   return (
@@ -53,11 +54,13 @@ export function Intent({ intent, moveId, def, you, seats, compact }: { intent: I
   const { shots } = intent, mine = intent.targets.includes(you), coop = seats.length > 1;
   const chance = shots ? shots.chance[you] ?? Object.values(shots.chance)[0] : undefined;
   const aimed = seats.filter((s) => intent.targets.includes(s.id));
+  const direct = intent.direct?.[you] ?? Object.values(intent.direct ?? {})[0];
   const body = (): ReactNode => (
     <div className="item-info">
       <strong>{move ? l(move.name) : t('intent.unknown')}</strong><small>{t(`intent.${intent.kind}`)}</small>
-      {move && <p><RichText text={describeMove(move, lang, shots ? { dmg: shots.dmg, pen: shots.pen } : undefined)} /></p>}
-      {shots && aimed.map((s) => <p key={s.id}>{coop && <SeatMark i={s.index} />} {t('intent.chanceOn', { name: s.id === you ? t('combat.you') : s.name, n: shots.chance[s.id] ?? 0 })}</p>)}
+      {move && <p><RichText text={describeMove(move, lang, intent.numbers)} /></p>}
+      {shots?.first && <p>{shots.first.player === you ? t('intent.firstYou', { pen: shots.first.pen, n: shots.first.chance }) : t('intent.firstOn', { name: seats.find((s) => s.id === shots.first?.player)?.name ?? '', pen: shots.first.pen, n: shots.first.chance })}</p>}
+      {shots && aimed.filter((s) => shots.chance[s.id] !== undefined).map((s) => <p key={s.id}>{coop && <SeatMark i={s.index} />} {s.id === you ? t('intent.chanceYou', { n: shots.chance[s.id] ?? 0 }) : t('intent.chanceOn', { name: s.name, n: shots.chance[s.id] ?? 0 })}</p>)}
       {!shots && coop && aimed.length > 0 && <p>{t('intent.targets', { names: aimed.map((s) => s.name).join(', ') })}</p>}
     </div>
   );
@@ -68,6 +71,7 @@ export function Intent({ intent, moveId, def, you, seats, compact }: { intent: I
         <b className="intent-dmg">{shots.dmg}{shots.hits > 1 && <i>×{shots.hits}</i>}</b>
         <span className="intent-pen"><Icon name="pen" size="1em" />{shots.pen}</span>
         {chance !== undefined && <span className="intent-pct">{chance}{compact ? '%' : ' %'}</span>}
+        {!!direct && <span className="intent-pen">+<Icon name="dmg" size="1em" />{direct}</span>}
         {intent.plating ? <Icon name="plating" size="1.1em" /> : intent.kind === 'attackDebuff' ? <Icon name="debuff" size="1em" /> : null}
       </> : <><Icon name={INTENT_ICON[intent.kind]} size="1.3em" />{!!intent.plating && <b>{intent.plating}</b>}{!compact && <span className="intent-name">{t(`intent.short.${intent.kind}`)}</span>}</>}
       {coop && !compact && aimed.length > 0 && <span className="intent-seats">{aimed.map((s) => <SeatMark key={s.id} i={s.index} />)}</span>}
@@ -77,18 +81,21 @@ export function Intent({ intent, moveId, def, you, seats, compact }: { intent: I
 
 interface Props {
   id: string; side: 'player' | 'enemy'; def: string; name: string; slot: Slot; disp: UnitDisp; baseArmor: number;
+  /** Particularités d'un ennemi, chiffres du moment compris. */
+  traits?: string;
   faceStance?: boolean; intent?: ReactNode; targetable?: boolean; hovered?: boolean; tag?: ReactNode; under?: ReactNode;
+  /** Largeur libre pour les altérations du joueur, à côté de ses autres repères. */
+  footRoom?: number | undefined;
   spriteRef: Ref<HTMLButtonElement>; targetLabel?: string; seat?: number | undefined;
   /** Joueurs visés, dans la plaque quand l'intention n'a pas la place de les montrer. */
   aimed?: Seat[] | undefined;
   onHover?: (on: boolean, touch: boolean) => void; onPick?: (touch: boolean) => void;
 }
 export const UnitView = memo(function UnitView(p: Props) {
-  const { lang, l, t } = useI18n();
+  const { l, t } = useI18n();
   const def: EnemyDef | TankDef | undefined = p.side === 'enemy' ? ENEMIES[p.def] : TANKS[p.def as TankId];
-  const traits = useMemo(() => (p.side === 'enemy' ? describeEnemyTraits(p.def, lang) : ''), [p.side, p.def, lang]);
   if (!def) return null;
-  const { slot, disp } = p;
+  const { slot, disp, traits } = p;
   const asset = `${p.side === 'enemy' ? 'enemy' : 'tank'}/${p.def}`;
   const style = { left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: slot.z, '--room': `${Math.round(slot.room)}px` } as CSSProperties;
   return (
@@ -98,11 +105,11 @@ export const UnitView = memo(function UnitView(p: Props) {
         onFocus={() => p.targetable && p.onHover?.(true, false)} onClick={(e) => p.onPick?.((e.nativeEvent as PointerEvent).pointerType === 'touch')}>
         <TankSprite look={def.look} asset={asset} flip={p.side === 'enemy'} ground />
       </button>
-      <div className="unit-top">
+      <TipGroup className="unit-top" onTap={p.targetable && p.onPick ? () => p.onPick?.(true) : undefined}>
         {disp.alive && p.intent}
         <div className="plate sheet">
           <div className="plate-row plate-head">
-            {p.seat !== undefined && <SeatMark i={p.seat} />}{traits ? <Tip className="plate-name traits" label={`${p.name}. ${traits}`} body={<div className="item-info"><strong>{p.name}</strong><p><RichText text={traits} /></p></div>}>{p.name}</Tip> : <span className="plate-name">{p.name}</span>}
+            {p.seat !== undefined && <SeatMark i={p.seat} />}{traits ? <Tip className={`plate-name traits ${p.name.length > 13 ? 'long' : ''}`} label={`${p.name}. ${traits}`} body={<div className="item-info"><strong>{p.name}</strong><p><RichText text={traits} /></p></div>}>{p.name}</Tip> : <span className={`plate-name ${p.name.length > 13 ? 'long' : ''}`}>{p.name}</span>}
             <ArmorPair front={disp.armor} flank={flankOf(disp.armor, !!p.faceStance)} base={p.baseArmor} />
             {!!p.aimed?.length && <span className="aimed-at" title={t('intent.targets', { names: p.aimed.map((s) => s.name).join(', ') })}>{p.aimed.map((s) => <SeatMark key={s.id} i={s.index} />)}</span>}
           </div>
@@ -113,8 +120,8 @@ export const UnitView = memo(function UnitView(p: Props) {
           </div>
         </div>
         {p.tag}
-      </div>
-      <div className="unit-foot"><Statuses statuses={disp.statuses} compact={slot.compact} room={p.side === 'enemy' ? slot.room : Infinity} />{p.under}</div>
+      </TipGroup>
+      <TipGroup className="unit-foot"><Statuses statuses={disp.statuses} compact={slot.compact} room={p.side === 'enemy' ? slot.room : p.footRoom ?? Infinity} />{p.under}</TipGroup>
       <span className="sr">{l(def.name)}</span>
     </div>
   );

@@ -1,15 +1,18 @@
-import { memo, useId, useMemo, type CSSProperties } from 'react';
+import { memo, useId, useMemo, useRef, type CSSProperties } from 'react';
 import { cardBody, CARDS, CARD_TYPE_NAMES, describeCard, KEYWORDS, keywordsIn, plainText, type CardInst, type DescribeCtx } from '@angle-mort/engine';
 import { assetImage } from '../art/manifest.ts';
 import { faultArt, features, planArt, shotArt, sprueArt } from '../art/cardArt.ts';
 import { Icon } from '../art/icons.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { RichText } from './RichText.tsx';
+import { fitClass, ROOMY, useCardFit } from './cardFit.ts';
+import { RichText, sameShape } from './RichText.tsx';
 
 export interface CardProps {
   card: Pick<CardInst, 'id' | 'up'> & Partial<CardInst>;
   /** Valeurs courantes en combat ; colorées si elles diffèrent de la carte. */
   live?: DescribeCtx;
+  /** Version à laquelle se comparer (avant peinture) : ce qui change est coloré. */
+  versus?: Pick<CardInst, 'id' | 'up'>;
   /** Sans texte de règles : petites tailles. */
   mini?: boolean;
   /** Coût courant s'il diffère. */
@@ -33,15 +36,15 @@ function KitFrame({ color }: { color: string }) {
   );
 }
 /** Cadre de grappe : tube de plastique gris, ou de la couleur de la peinture une fois peinte. */
-function SprueFrame({ painted }: { painted: boolean }) {
+function SprueFrame({ painted, y }: { painted: boolean; /** Hauteur de la barre qui sépare l'image du texte. */ y: number }) {
   const [d, m, l] = painted ? ['#7a5006', '#d99b1c', '#ffe08a'] : ['#555a5e', '#9aa1a3', '#dcdedf'];
-  const bar = 'M12 112H138';
+  const bar = `M12 ${y}H138`;
   return (
     <svg className="card-frame" viewBox="0 0 150 208" aria-hidden="true">
-      <path d="M14 114H136V197H14Z" fill="#f6f5f0" />
+      <path d={`M14 ${y + 2}H136V197H14Z`} fill="#f6f5f0" />
       {[[d, 12], [m, 9.6]].map(([c, w]) => <g key={String(w)} fill="none" stroke={String(c)} strokeWidth={w} strokeLinejoin="round"><path d={SPRUE} /><path d={bar} /></g>)}
       <g fill="none" stroke={l} strokeWidth="2.600" strokeLinejoin="round" transform="translate(-1.500 -1.900)"><path d={SPRUE} /><path d={bar} /></g>
-      {[[12, 199], [138, 199], [12, 112], [138, 112]].map(([x, y]) => <g key={`${x}${y}`}><circle cx={x} cy={y} r="7.600" fill={d} /><circle cx={x! - 0.4} cy={y! - 0.5} r="6.400" fill={m} /><circle cx={x! - 1.4} cy={y! - 2} r="2.300" fill={l} /></g>)}
+      {[[12, 199], [138, 199], [12, y], [138, y]].map(([x, y]) => <g key={`${x}${y}`}><circle cx={x} cy={y} r="7.600" fill={d} /><circle cx={x! - 0.4} cy={y! - 0.5} r="6.400" fill={m} /><circle cx={x! - 1.4} cy={y! - 2} r="2.300" fill={l} /></g>)}
     </svg>
   );
 }
@@ -50,7 +53,7 @@ function SprueFrame({ painted }: { painted: boolean }) {
  * Carte : boîte de maquette (tir), grappe à détacher (manœuvre), plan de montage (système), sachet raté (panne).
  * Tout est en `em`, la taille vient de --cw.
  */
-export const Card = memo(function Card({ card, live, mini, cost, className, style }: CardProps) {
+export const Card = memo(function Card({ card, live, versus, mini, cost, className, style }: CardProps) {
   const { lang, l, t } = useI18n();
   const uid = useId().replace(/[^a-z0-9]/gi, '');
   const def = CARDS[card.id];
@@ -60,24 +63,25 @@ export const Card = memo(function Card({ card, live, mini, cost, className, styl
     if (!def || img) return '';
     return def.type === 'shot' ? shotArt(def, card.up, uid) : def.type === 'maneuver' ? sprueArt(def, card.up) : def.type === 'system' ? planArt(def, card.up) : faultArt(def);
   }, [def, img, card.up, uid]);
+  const text = def ? describeCard(card, lang, live) : '', root = useRef<HTMLDivElement>(null);
+  const fit = useCardFit(root, def?.type ?? '', mini || !def ? null : plainText(text));
   if (!def || !body) return <div className={`card card-back ${className ?? ''}`} style={style} aria-label={t('card.hidden')}><Icon name="treasure" size="5em" /></div>;
 
-  const text = describeCard(card, lang, live), base = live ? describeCard(card, lang) : undefined;
-  // Une grappe est plus étroite qu'une boîte : le même texte y paraît plus long.
-  const len = plainText(text).length * (def.type === 'maneuver' ? 1.36 : 1), name = l(def.name);
-  const shown = cost ?? body.cost, cheaper = typeof shown === 'number' && typeof body.cost === 'number' && shown < body.cost, dearer = typeof shown === 'number' && typeof body.cost === 'number' && shown > body.cost;
+  const old = versus ? cardBody(versus) : body, was = live ? describeCard(card, lang) : versus ? describeCard(versus, lang) : undefined;
+  const base = was !== undefined && sameShape(was, text) ? was : undefined, name = l(def.name);
+  const shown = cost ?? body.cost, cheaper = typeof shown === 'number' && typeof old.cost === 'number' && shown < old.cost, dearer = typeof shown === 'number' && typeof old.cost === 'number' && shown > old.cost;
   const f = features(body.effects);
   const box = def.type === 'maneuver' ? '0 0 132 97' : '0 0 150 112';
   const pens = live?.pen === undefined ? undefined : typeof live.pen === 'number' ? live.pen : live.pen[0];
-  const pen = f.ops.has('shot') ? pens ?? f.pen : null;
+  const pen = f.ops.has('shot') ? pens ?? f.pen : null, penWas = versus ? features(old.effects).pen : f.pen;
   return (
-    <div className={`card card-${def.type} rarity-${def.rarity} ${card.up ? 'painted' : 'bare'} ${mini ? 'mini' : ''} ${className ?? ''}`} style={{ ...style, '--box': colorOf(def.id) } as CSSProperties}>
-      {def.type === 'maneuver' ? <SprueFrame painted={card.up} /> : def.type === 'shot' ? <KitFrame color={colorOf(def.id)} /> : <span className="card-sheet" />}
+    <div ref={root} className={`card card-${def.type} rarity-${def.rarity} ${card.up ? 'painted' : 'bare'} ${mini ? 'mini' : ''} ${className ?? ''} ${mini ? '' : fitClass(fit)}`} style={{ ...style, '--box': colorOf(def.id) } as CSSProperties}>
+      {def.type === 'maneuver' ? <SprueFrame painted={card.up} y={!mini && fit >= ROOMY ? 88 : 112} /> : def.type === 'shot' ? <KitFrame color={colorOf(def.id)} /> : <span className="card-sheet" />}
       <div className="card-art">{img ? <img src={img.src} alt="" draggable={false} loading="lazy" /> : <svg viewBox={box} preserveAspectRatio="xMidYMid slice" dangerouslySetInnerHTML={{ __html: art }} />}</div>
       <div className="card-title"><span className={name.length > 21 ? 'xlong' : name.length > 14 ? 'long' : ''}>{name}</span></div>
-      {!mini && <div className={`card-text ${len > 185 ? 'xxs' : len > 142 ? 'xs' : len > 105 ? 'sm' : len > 62 ? 'md' : ''}`}><p><RichText text={text} base={base} icons={false} /></p></div>}
+      {!mini && <div className="card-text"><p><RichText text={text} base={base} icons={false} /></p></div>}
       {shown !== 'unplayable' && <span className={`card-cost ${cheaper ? 'cheap' : dearer ? 'dear' : ''}`}><Medal /><b>{shown}</b></span>}
-      {pen !== null && <span className={`card-pen ${pens !== undefined && pens > f.pen ? 'up' : pens !== undefined && pens < f.pen ? 'down' : ''}`}><Icon name="pen" size="1.5em" />{pen}</span>}
+      {pen !== null && <span className={`card-pen ${pen > penWas ? 'up' : pen < penWas ? 'down' : ''}`}><Icon name="pen" size="1.5em" />{pen}</span>}
       {card.up && <span className="card-brush"><Icon name="brush" size="2.1em" title={t('card.painted')} /></span>}
       <span className="card-rarity" aria-hidden="true" />
       <span className="sr">{l(CARD_TYPE_NAMES[def.type])}{card.up ? `, ${t('card.painted')}` : ''}, {shown === 'unplayable' ? t('card.unplayable') : t('card.cost', { n: shown })}. {mini ? plainText(text) : ''}</span>

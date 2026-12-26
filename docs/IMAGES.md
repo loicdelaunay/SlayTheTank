@@ -100,14 +100,16 @@ a pick --auto                       # 4. choisit la planche test, puis en fait d
 a ref enemy enemy/forteresse        #    lumière et matières de cette image pour tous les ennemis
 a submit --variants 2 --yes         # 5. tout le reste, 2 prises par sujet (environ 16 $)
 a fetch --wait && a sheet          # 6. ouvrir planche.html, cliquer sur les meilleures prises, « Copier »
-a pick enemy/moustique=b002-14 ...  # 7. coller les choix ici (ou pick --from choix.txt)
+a pick enemy/moustique=b002-14 ...  # 7. coller les choix ici (ou pick --from choix.txt, cherché dans le dossier courant)
 a upscale-bg --yes                  # 8. décors choisis en 2K (environ 0,05 $ pièce)
-a music --yes                       # 9. les 16 morceaux (1,28 $)
+a music --only menu --yes           # 9. un morceau pour essayer l'accès à Lyria (0,08 $)
+a music --yes                       #    les 15 autres (1,20 $)
 a pick --auto --only 'music/*'      #    après écoute dans planche.html
 a publish                           # 10. écrit apps/web/public/assets
 ```
 
-Une image publiée remplace aussitôt son dessin provisoire. On peut publier au fur et à mesure et recommencer autant que l'on veut.
+Une image publiée remplace aussitôt son dessin provisoire. Le nom du fichier porte une empreinte de son contenu (`moustique.1a2b3c4d.webp`) : une image refaite change de nom, et aucun
+navigateur ne garde l'ancienne. On peut publier au fur et à mesure et recommencer autant que l'on veut.
 
 **À enregistrer dans git après chaque étape payante** : `tools/assets/ledger.json` (dépenses et lots en cours), `tools/assets/picks.json` (choix) et
 `apps/web/public/assets`. Les images brutes restent dans `tools/assets/work`, hors de git, et dans le seau.
@@ -124,9 +126,14 @@ Une image publiée remplace aussitôt son dessin provisoire. On peut publier au 
 | « fond opaque » | Le modèle a peint un fond : la prise n'est pas publiable, prenez-en une autre |
 | Nouvelle machine, dossier `work` vide | `fetch --again` retélécharge du seau ce qui a déjà été payé, sans nouvelle dépense |
 | Coupure pendant un envoi | Relancez `status` : l'outil retrouve le lot chez Google ou annule la réservation. Il n'envoie jamais deux fois sans le dire |
+| « impossible à rattacher » | Google a renvoyé des images sans qu'on reconnaisse leur demande. Elles sont payées et rangées dans `tools/assets/work/a-rattacher/<lot>`, avec le texte reçu ; `attendues.txt` donne les noms des prises en attente. Pour en adopter une, déplacez-la dans `tools/assets/work/raw` sous ce nom (par exemple `enemy/moustique/b002-14.png`). `submit` ne les redemande pas, sauf avec `--more` |
+| « Le registre ne connaît pas N envois déjà payés » | `ledger.json` est en retard sur le seau : récupérez sa dernière version (`git pull`, ou l'autre machine). Rien n'est envoyé tant que le compte est faux |
+| « Registre de dépenses absent » | Le fichier est versionné : `git checkout -- tools/assets/ledger.json` |
+| « deux appels de suite sans résultat » | Le plus souvent, la connexion coupe pendant les réponses : l'outil s'arrête au lieu de payer à l'aveugle. Ces deux appels sont comptés comme payés |
 | Un lot lancé par erreur | `cancel b003`. Les images déjà faites restent facturées |
 | `403` au lancement d'un lot alors que `check` passe | L'agent de service de Vertex doit lire le seau : `gcloud beta services identity create --service=aiplatform.googleapis.com --project=$PROJET`, puis donnez `roles/storage.objectAdmin` sur le seau à l'adresse affichée |
-| Musique qui boucle mal | Écoutez, notez les instants, puis `pick music/menu=m004-1:loop=3.2-98.5` |
+| Musique qui boucle mal | Écoutez, notez les instants, puis `pick music/menu=m004-1:loop=3.2-98.5`. Une boucle qui dépasse la fin du morceau est refusée |
+| Un seul morceau à refaire | `music --only boss-2 --more --yes` (0,08 $) |
 
 **Motifs** : `--only card` (une famille), `--only 'card/casemate-*'`, `--only enemy/juge,relic/billard-craie`. Familles : `tank`, `enemy`, `card`, `relic`, `potion`, `event`, `bg`.
 
@@ -145,8 +152,9 @@ Tarifs Vertex AI relevés le 26 décembre 2026.
 | Morceau Lyria 3 Pro, en ligne (pas de lot possible) | 0,08 $ |
 | Tout le jeu (383 images, 16 morceaux) | environ 9 $ à 1 prise par sujet, 17 $ à 2, 26 $ à 3 |
 
-Le **plafond de 100 $** est écrit dans le code. Avant chaque envoi, l'outil réserve l'estimation dans `ledger.json`, avec 25 % de marge pour les images, et refuse si le total dépasserait
-le plafond. À l'arrivée, la réservation est remplacée par le coût calculé d'après les jetons annoncés par Google. Un appel dont la réponse s'est perdue est compté comme payé.
+Le **plafond de 100 $** est écrit dans le code. Avant chaque envoi, l'outil réserve dans `ledger.json` plus que l'estimation (environ 0,033 $ par image en lot, de quoi couvrir près de quatre fois la
+réflexion habituelle du modèle, que rien ne borne chez Google) et refuse si le total dépasserait le plafond. À l'arrivée, la réservation est remplacée par le coût calculé d'après les jetons annoncés par Google.
+Un appel dont la réponse s'est perdue, même coupée au milieu, est compté comme payé. Avant de payer, l'outil compare aussi le registre avec le seau : s'il y manque un envoi, il refuse.
 Ce calcul ne remplace pas la facture : créez aussi une alerte de budget dans Google Cloud (Facturation, Budgets et alertes). Le stockage du seau coûte quelques centimes par mois ;
 videz-le quand tout est publié et versionné.
 

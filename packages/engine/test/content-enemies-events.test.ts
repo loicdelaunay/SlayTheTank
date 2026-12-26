@@ -106,7 +106,7 @@ describe('ennemis', () => {
     } as const;
     const PEN = [[3, 8], [5, 11], [7, 14]] as const;
     for (const e of enemies) {
-      // La Forteresse de la référence visuelle dépasse les 50 PV d'un normal de l'acte I : c'est voulu.
+      // La Forteresse de la référence visuelle dépasse les 50 PV d'un normal de l'acte I : c'est voulu (SPEC § 5).
       const [lo, hi] = e.id === 'forteresse' ? [54, 60] : HP[e.tier][e.act - 1]!;
       expect(e.hp[0], e.id).toBeGreaterThanOrEqual(lo);
       expect(e.hp[1], e.id).toBeLessThanOrEqual(hi);
@@ -162,7 +162,7 @@ describe('ennemis', () => {
           if (e.id === 'ballerine' && fx.id === 'dechenille') expect(fx.to).toBe('self');
           else expect(onPlayers, `${e.id} : ${fx.id} → ${fx.to}`).toBe(!isBuff(fx.id));
           // Décomptées avant le tour ennemi suivant : 1 ne servirait à rien.
-          if (fx.id === 'fissure' || fx.id === 'dechenille' || fx.id === 'fumigene') expect(fx.n, `${e.id} : ${fx.id}`).toBeGreaterThanOrEqual(2);
+          if (fx.id === 'fissure' || fx.id === 'dechenille') expect(fx.n, `${e.id} : ${fx.id}`).toBeGreaterThanOrEqual(2);
         }
       }
     }

@@ -49,14 +49,32 @@ describe('viewFor', () => {
     for (const id of ['ana', 'bob']) expect(JSON.stringify(viewFor(other, id))).toBe(JSON.stringify(viewFor(s, id)));
   });
 
-  it('trie la pioche sans perdre de carte', () => {
+  it('trie sa pioche sans perdre de carte', () => {
     const s = fighting();
+    const { draw } = viewFor(s, 'ana').combat!.players[0]!;
+    const real = seat(s, 'ana').draw;
+    expect(draw.map((c) => c.uid).sort()).toEqual(real.map((c) => c.uid).sort());
+    expect(draw.map((c) => c.id)).toEqual(real.map((c) => c.id).sort());
+  });
+
+  it('ne laisse pas retrouver la main d\'un allié : ni par les uid, ni par soustraction avec son paquet', () => {
+    const s = fighting();
+    const bob = seat(s, 'bob');
+    bob.hookState[`card:${bob.hand[0]!.uid}:0`] = { total: 1, turn: 1, combat: 1 };
     const view = viewFor(s, 'ana');
-    for (const p of view.combat!.players) {
-      const real = seat(s, p.playerId).draw;
-      expect(p.draw.map((c) => c.uid).sort()).toEqual(real.map((c) => c.uid).sort());
-      expect(p.draw.map((c) => c.id)).toEqual(real.map((c) => c.id).sort());
-    }
+    const seen = view.combat!.players[1]!;
+    const deck = view.players[1]!.deck.map((c) => c.uid);
+    expect([seen.hand.length, seen.draw.length]).toEqual([bob.hand.length, bob.draw.length]);
+    for (const c of [...seen.hand, ...seen.draw]) { expect(deck).not.toContain(c.uid); expect(c.id).toBe(HIDDEN_CARD); }
+    expect(new Set(seen.hand.map((c) => c.uid)).size).toBe(seen.hand.length);
+    expect(Object.keys(seen.hookState).filter((k) => k.startsWith('card:'))).toEqual([]);
+    // Deux mains différentes tirées du même paquet donnent exactement la même vue.
+    const other = structuredClone(s);
+    const twin = seat(other, 'bob');
+    [twin.hand[0], twin.draw[0]] = [twin.draw[0]!, twin.hand[0]!];
+    expect(JSON.stringify(viewFor(other, 'ana'))).toBe(JSON.stringify(view));
+    // Les siennes restent intactes.
+    expect(viewFor(s, 'bob').combat!.players[1]!.hand).toEqual(bob.hand);
   });
 
   it('montre sa main, masque celle des autres et retire leurs choix', () => {
@@ -64,7 +82,7 @@ describe('viewFor', () => {
     s.players[1]!.pending = pending(seat(s, 'bob').hand);
     const ana = viewFor(s, 'ana');
     expect(ana.combat!.players[0]!.hand).toEqual(seat(s, 'ana').hand);
-    expect(ana.combat!.players[1]!.hand).toEqual(seat(s, 'bob').hand.map((c) => ({ uid: c.uid, id: HIDDEN_CARD, up: false })));
+    expect(ana.combat!.players[1]!.hand).toEqual(seat(s, 'bob').hand.map((_c, i) => ({ uid: `h${i}`, id: HIDDEN_CARD, up: false })));
     expect(ana.players[1]!.pending).toBeUndefined();
     const bob = viewFor(s, 'bob');
     expect(bob.combat!.players[1]!.hand).toEqual(seat(s, 'bob').hand);

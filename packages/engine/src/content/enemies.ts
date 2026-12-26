@@ -1,10 +1,10 @@
 /**
  * Les 42 ennemis : 14 par acte (9 normaux ou unités invoquées, 3 élites, 2 boss). Chiffres : SPEC § 5.
  *
- * À savoir pour régler une durée : les altérations du joueur perdent 1 à la fin de SON tour, donc avant le tour
+ * À savoir pour régler une durée : les altérations négatives du joueur perdent 1 à la fin de SON tour, donc avant le tour
  * ennemi suivant. Fissuré ou Déchenillé posé par un ennemi vaut au moins 2 pour servir au tour d'après (la première
- * charge ne profite qu'aux ennemis placés à sa droite). Même chose pour un Fumigène qu'un ennemi se donne : il en
- * perd 1 aussitôt, à la fin de son propre tour.
+ * charge ne profite qu'aux ennemis placés à sa droite). Fumigène fait exception : il perd 1 au début du tour ennemi,
+ * après avoir servi. 1 Fumigène qu'un ennemi se donne couvre donc tout le prochain tour des joueurs.
  */
 import type { AiDef, Effect, EnemyDef, IntentKind, L10n, MoveDef, StatusId, To, Val } from '../types.ts';
 
@@ -31,11 +31,11 @@ const cycle = (...seq: string[]): AiDef => ({ kind: 'cycle', seq });
 const act1: EnemyDef[] = [
   {
     // La cible rêvée des ricochets : léger, fragile, agaçant.
-    id: 'moustique', name: t('Moustique', 'Mosquito'), act: 1, tier: 'normal', hp: [22, 26], armor: 3,
+    id: 'moustique', name: t('Moustique', 'Mosquito'), act: 1, tier: 'normal', hp: [25, 29], armor: 3,
     moves: [
-      move('piqure', t('Piqûre', 'Sting'), 'attack', shot(11, 6)),
-      move('rafale', t('Rafale agaçante', 'Nagging Burst'), 'attack', shot(7, 5, 2)),
-      move('zigzag', t('Zigzag', 'Zigzag'), 'buff', status('fumigene', 2, 'self'), status('visee', 2, 'self')),
+      move('piqure', t('Piqûre', 'Sting'), 'attack', shot(10, 7)),
+      move('rafale', t('Rafale agaçante', 'Nagging Burst'), 'attack', shot(7, 6, 2)),
+      move('zigzag', t('Zigzag', 'Zigzag'), 'buff', status('fumigene', 1, 'self'), status('visee', 2, 'self')),
     ],
     ai: { kind: 'random', first: 'piqure', moves: [{ move: 'piqure', w: 3, maxRow: 2 }, { move: 'rafale', w: 3, maxRow: 2 }, { move: 'zigzag', w: 2, maxRow: 1 }] },
     look: { size: 's', hull: 'light', turret: 'dome', gun: 'short', paint: '#c4553c', accent: '#e9c9a0', camo: 'none', extras: ['antenna'] },
@@ -45,9 +45,9 @@ const act1: EnemyDef[] = [
     // Blindage 9 : on l'use, ou on s'en sert de mur pour toucher son voisin.
     id: 'forteresse', name: t('Forteresse', 'Fortress'), act: 1, tier: 'normal', hp: [54, 60], armor: 9,
     moves: [
-      move('semonce', t('Semonce', 'Warning Shot'), 'attack', shot(14, 8)),
+      move('semonce', t('Semonce', 'Warning Shot'), 'attack', shot(14, 9)),
       move('colmater', t('Colmater les joints', 'Fill the Seams'), 'defend', plating(10)),
-      move('bordee', t('Bordée', 'Broadside'), 'attack', shot(18, 8)),
+      move('bordee', t('Bordée', 'Broadside'), 'attack', shot(17, 9)),
     ],
     ai: cycle('semonce', 'colmater', 'bordee'),
     look: { size: 'l', hull: 'sloped', turret: 'tower', gun: 'long', paint: '#75818c', accent: '#b9c2c9', camo: 'stripes', extras: ['antenna', 'skirts'] },
@@ -55,11 +55,11 @@ const act1: EnemyDef[] = [
   },
   {
     // La colle sur les chenilles expose ton Flanc à tous ceux qui tirent après lui.
-    id: 'englueur', name: t('Englueur', 'Glue Spreader'), act: 1, tier: 'normal', hp: [27, 32], armor: 4,
+    id: 'englueur', name: t('Englueur', 'Glue Spreader'), act: 1, tier: 'normal', hp: [31, 36], armor: 4,
     moves: [
       move('flaque', t('Flaque de colle', 'Glue Puddle'), 'debuff', status('dechenille', 2, 'target'), plating(6)),
-      move('jet', t('Jet poisseux', 'Sticky Squirt'), 'attackDebuff', shot(9, 5), status('enraye', 1, 'target')),
-      move('giclee', t('Grosse giclée', 'Big Squirt'), 'attack', shot(13, 5)),
+      move('jet', t('Jet poisseux', 'Sticky Squirt'), 'attackDebuff', shot(9, 6), status('enraye', 1, 'target')),
+      move('giclee', t('Grosse giclée', 'Big Squirt'), 'attack', shot(13, 6)),
     ],
     ai: cycle('flaque', 'giclee', 'jet'),
     look: { size: 'm', hull: 'cart', turret: 'silo', gun: 'mortar', paint: '#d8b04a', accent: '#f3ead2', camo: 'none', extras: ['putty'] },
@@ -67,10 +67,10 @@ const act1: EnemyDef[] = [
   },
   {
     // Elle ne fait pas très mal tout de suite : elle ponce ton blindage pour les autres.
-    id: 'ponceuse', name: t('Ponceuse', 'Sander'), act: 1, tier: 'normal', hp: [30, 36], armor: 5,
+    id: 'ponceuse', name: t('Ponceuse', 'Sander'), act: 1, tier: 'normal', hp: [34, 40], armor: 5,
     moves: [
-      move('decapage', t('Décapage', 'Paint Stripping'), 'attackDebuff', tear(1), shot(12, 5)),
-      move('gros-grain', t('Gros grain', 'Coarse Grit'), 'attack', shot(6, 5, 3)),
+      move('decapage', t('Décapage', 'Paint Stripping'), 'attackDebuff', tear(1), shot(11, 6)),
+      move('gros-grain', t('Gros grain', 'Coarse Grit'), 'attack', shot(9, 6, 2)),
       move('depoussierage', t('Dépoussiérage', 'Dust Off'), 'defend', plating(8), status('puissance', 1, 'self')),
     ],
     ai: cycle('decapage', 'gros-grain', 'depoussierage'),
@@ -79,11 +79,11 @@ const act1: EnemyDef[] = [
   },
   {
     // Rythme : intouchable sous sa capsule, nue juste avant son gros tir.
-    id: 'capsule', name: t('Capsule', 'Bottle Cap'), act: 1, tier: 'normal', hp: [28, 34], armor: 2,
+    id: 'capsule', name: t('Capsule', 'Bottle Cap'), act: 1, tier: 'normal', hp: [30, 36], armor: 2,
     moves: [
       move('rentrer', t('Rentrer la tête', 'Duck Under'), 'defend', armor(6, 'turn'), plating(5)),
-      move('regard-en-coin', t('Regard en coin', 'Side Glance'), 'attackDefend', shot(10, 6), armor(3, 'turn')),
-      move('sortie', t('Sortie franche', 'Pop Out'), 'attack', shot(17, 7)),
+      move('regard-en-coin', t('Regard en coin', 'Side Glance'), 'attackDefend', shot(10, 7), armor(3, 'turn')),
+      move('sortie', t('Sortie franche', 'Pop Out'), 'attack', shot(16, 8)),
     ],
     ai: cycle('rentrer', 'regard-en-coin', 'sortie'),
     look: { size: 's', hull: 'bunker', turret: 'dome', gun: 'short', paint: '#2f6db0', accent: '#d7dde2', camo: 'bare' },
@@ -91,11 +91,11 @@ const act1: EnemyDef[] = [
   },
   {
     // Trois tours pour l'éteindre. Sinon il explose, et ses voisins trinquent aussi.
-    id: 'petard', name: t('Pétard', 'Firecracker'), act: 1, tier: 'normal', hp: [15, 19], armor: 2,
+    id: 'petard', name: t('Pétard', 'Firecracker'), act: 1, tier: 'normal', hp: [17, 21], armor: 2,
     moves: [
       move('meche', t('Mèche allumée', 'Lit Fuse'), 'buff', status('puissance', 2, 'self')),
-      move('crepitement', t('Crépitement', 'Crackle'), 'attack', shot(5, 5)),
-      move('boum', t('Boum', 'Boom'), 'attack', shot(20, 8), { op: 'damage', n: 12, to: 'allies' }, { op: 'loseHp', n: 99, to: 'self' }),
+      move('crepitement', t('Crépitement', 'Crackle'), 'attack', shot(6, 6)),
+      move('boum', t('Boum', 'Boom'), 'attack', shot(20, 9), { op: 'damage', n: 12, to: 'allies' }, { op: 'loseHp', n: 99, to: 'self' }),
     ],
     ai: cycle('meche', 'crepitement', 'boum'),
     look: { size: 's', hull: 'cart', turret: 'none', gun: 'rockets', paint: '#d23b2f', accent: '#f0c23b', camo: 'stripes' },
@@ -103,11 +103,11 @@ const act1: EnemyDef[] = [
   },
   {
     // Presque inoffensif seul. À sa gauche ou à sa droite, tout le monde tire mieux.
-    id: 'guetteur', name: t('Guetteur', 'Spotter'), act: 1, tier: 'normal', hp: [20, 25], armor: 2,
+    id: 'guetteur', name: t('Guetteur', 'Spotter'), act: 1, tier: 'normal', hp: [22, 27], armor: 2,
     moves: [
       move('reperage', t('Repérage', 'Spotting'), 'debuff', status('fissure', 2, 'target')),
       move('consignes', t('Consignes de tir', 'Firing Orders'), 'buff', status('puissance', 1, 'allies'), status('visee', 2, 'allies')),
-      move('sifflet', t('Coup de sifflet', 'Whistle Blast'), 'attack', shot(9, 5)),
+      move('sifflet', t('Coup de sifflet', 'Whistle Blast'), 'attack', shot(9, 6)),
     ],
     ai: cycle('reperage', 'consignes', 'sifflet'),
     look: { size: 'm', hull: 'halftrack', turret: 'dish', gun: 'short', paint: '#8a8f4e', accent: '#d8c790', camo: 'blotch', extras: ['antenna', 'lights'] },
@@ -115,10 +115,10 @@ const act1: EnemyDef[] = [
   },
   {
     // Le feu ignore blindage et Renfort : contre lui, la meilleure défense est d'aller vite.
-    id: 'briquet', name: t('Briquet', 'Lighter'), act: 1, tier: 'normal', hp: [34, 40], armor: 4,
+    id: 'briquet', name: t('Briquet', 'Lighter'), act: 1, tier: 'normal', hp: [36, 42], armor: 4,
     moves: [
-      move('flammeche', t('Flammèche', 'Flicker'), 'attackDebuff', shot(8, 6), status('incendie', 2, 'target')),
-      move('tison', t('Tison', 'Ember'), 'attack', shot(14, 6)),
+      move('flammeche', t('Flammèche', 'Flicker'), 'attackDebuff', shot(7, 7), status('incendie', 2, 'target')),
+      move('tison', t('Tison', 'Ember'), 'attack', shot(13, 7)),
       move('coup-de-chaud', t('Coup de chaud', 'Heat Wave'), 'debuff', status('incendie', 3, 'target'), malus('surchauffe')),
     ],
     ai: cycle('flammeche', 'tison', 'coup-de-chaud'),
@@ -127,10 +127,10 @@ const act1: EnemyDef[] = [
   },
   {
     // Unité invoquée, aussi rencontrée en grappe dans les premiers combats.
-    id: 'rebut', name: t('Rebut', 'Miscast'), act: 1, tier: 'minion', hp: [14, 17], armor: 1,
+    id: 'rebut', name: t('Rebut', 'Miscast'), act: 1, tier: 'minion', hp: [16, 19], armor: 1,
     moves: [
-      move('tir-tordu', t('Tir tordu', 'Crooked Shot'), 'attack', shot(8, 5)),
-      move('ebarbure', t('Ébarbure', 'Flash Trim'), 'attackDebuff', shot(6, 4), malus('bavure')),
+      move('tir-tordu', t('Tir tordu', 'Crooked Shot'), 'attack', shot(8, 6)),
+      move('ebarbure', t('Ébarbure', 'Flash Trim'), 'attackDebuff', shot(6, 5), malus('bavure')),
     ],
     ai: { kind: 'random', first: 'tir-tordu', moves: [{ move: 'tir-tordu', w: 3, maxRow: 3 }, { move: 'ebarbure', w: 1, maxRow: 1 }] },
     look: { size: 's', hull: 'light', turret: 'none', gun: 'short', paint: '#9fa5a8', accent: '#c9cdd0', camo: 'primer', extras: ['sprue'] },
@@ -141,9 +141,9 @@ const act1: EnemyDef[] = [
     id: 'compresseur', name: t('Compresseur', 'Compressor'), act: 1, tier: 'elite', hp: [84, 92], armor: 6,
     hooks: [{ on: 'deflect', perTurn: 3, do: [status('puissance', 1, 'self')] }],
     moves: [
-      move('souffle', t("Souffle d'air", 'Air Blast'), 'attack', shot(11, 6, 2)),
-      move('mise-en-pression', t('Mise en pression', 'Pressure Up'), 'attackDefend', shot(13, 6), plating(10), status('puissance', 1, 'self')),
-      move('purge', t('Purge', 'Purge'), 'attackDebuff', shot(24, 7), status('aveugle', 1, 'target')),
+      move('souffle', t("Souffle d'air", 'Air Blast'), 'attack', shot(11, 7, 2)),
+      move('mise-en-pression', t('Mise en pression', 'Pressure Up'), 'attackDefend', shot(12, 7), plating(10), status('puissance', 1, 'self')),
+      move('purge', t('Purge', 'Purge'), 'attackDebuff', shot(22, 8), status('aveugle', 1, 'target')),
     ],
     ai: cycle('souffle', 'mise-en-pression', 'purge'),
     look: { size: 'l', hull: 'boxy', turret: 'silo', gun: 'autocannon', paint: '#c9822b', accent: '#2c3e50', camo: 'none', extras: ['tools', 'chimney'] },
@@ -155,9 +155,9 @@ const act1: EnemyDef[] = [
     hooks: [{ on: 'allyDown', do: [status('puissance', 2, 'self')] }],
     moves: [
       move('au-boulot', t('Au boulot !', 'Back to Work!'), 'buff', status('puissance', 1, 'allies'), plating(6, 'team')),
-      move('crochet', t('Coup de crochet', 'Hook Swing'), 'attack', shot(15, 7)),
+      move('crochet', t('Coup de crochet', 'Hook Swing'), 'attack', shot(14, 8)),
       move('nouvelle-grappe', t('Nouvelle grappe', 'Fresh Sprue'), 'summon', { op: 'summon', enemy: 'rebut', n: 1 }),
-      move('chute-de-charge', t('Chute de charge', 'Dropped Load'), 'attack', shot(10, 7, 2)),
+      move('chute-de-charge', t('Chute de charge', 'Dropped Load'), 'attack', shot(10, 8, 2)),
     ],
     ai: cycle('au-boulot', 'crochet', 'nouvelle-grappe', 'chute-de-charge'),
     look: { size: 'l', hull: 'halftrack', turret: 'crane', gun: 'claw', paint: '#e0a526', accent: '#2f2f2f', camo: 'stripes', extras: ['tools', 'lights'] },
@@ -168,8 +168,8 @@ const act1: EnemyDef[] = [
     id: 'herisson', name: t('Hérisson', 'Hedgehog'), act: 1, tier: 'elite', hp: [80, 88], armor: 5,
     startStatuses: { reactif: 2 },
     moves: [
-      move('charge', t('Charge hérissée', 'Bristling Charge'), 'attack', shot(20, 7)),
-      move('cure-dents', t('Volée de cure-dents', 'Toothpick Volley'), 'attack', shot(7, 6, 3)),
+      move('charge', t('Charge hérissée', 'Bristling Charge'), 'attack', shot(18, 8)),
+      move('cure-dents', t('Volée de cure-dents', 'Toothpick Volley'), 'attack', shot(10, 7, 2)),
       move('en-boule', t('En boule', 'Curl Up'), 'defend', armor(4, 'turn'), plating(8), status('reactif', 1, 'self')),
     ],
     ai: cycle('charge', 'cure-dents', 'en-boule'),
@@ -178,12 +178,12 @@ const act1: EnemyDef[] = [
   },
   {
     // Boss : on lit le gros coup un tour à l'avance. Sous la moitié, le moule se referme et la cadence monte.
-    id: 'presse', name: t('Presse à injecter', 'Injection Press'), act: 1, tier: 'boss', hp: [222, 232], armor: 7,
+    id: 'presse', name: t('Presse à injecter', 'Injection Press'), act: 1, tier: 'boss', hp: [180, 190], armor: 7,
     moves: [
-      move('prechauffe', t('Préchauffe', 'Preheat'), 'attackDefend', shot(10, 6), plating(10), status('visee', 2, 'self')),
-      move('coup-de-presse', t('Coup de presse', 'Press Stroke'), 'attack', shot(28, 8)),
+      move('prechauffe', t('Préchauffe', 'Preheat'), 'attackDefend', shot(9, 7), plating(10), status('visee', 2, 'self')),
+      move('coup-de-presse', t('Coup de presse', 'Press Stroke'), 'attack', shot(22, 9)),
       move('demoulage', t('Démoulage', 'Demolding'), 'summon', { op: 'summon', enemy: 'rebut', n: 1 }),
-      move('ejection', t('Éjection', 'Ejection'), 'attackDebuff', shot(9, 6, 2), malus('bavure')),
+      move('ejection', t('Éjection', 'Ejection'), 'attackDebuff', shot(8, 7, 2), malus('bavure')),
       move('surpression', t('Surpression', 'Overpressure'), 'buff', status('puissance', 2, 'self'), status('visee', 2, 'self'), plating(10)),
     ],
     ai: {
@@ -197,12 +197,12 @@ const act1: EnemyDef[] = [
   },
   {
     // Boss : il arrache ton blindage. Sous la moitié, son pas de vis casse : plus fragile, bien plus violent.
-    id: 'etau', name: t("L'Étau", 'The Vise'), act: 1, tier: 'boss', hp: [220, 228], armor: 7,
+    id: 'etau', name: t("L'Étau", 'The Vise'), act: 1, tier: 'boss', hp: [170, 178], armor: 7,
     moves: [
-      move('serrer', t('Serrer', 'Tighten'), 'attackDebuff', shot(14, 6), tear(1), status('dechenille', 2, 'target')),
-      move('mordre', t('Mordre', 'Bite Down'), 'attack', shot(20, 7)),
-      move('tour-de-vis', t('Tour de vis', 'Turn of the Screw'), 'attackDefend', shot(8, 6), plating(12), status('puissance', 2, 'self')),
-      move('broyer', t('Broyer', 'Crush'), 'attack', shot(9, 7, 3)),
+      move('serrer', t('Serrer', 'Tighten'), 'attackDebuff', shot(11, 7), tear(1), status('dechenille', 2, 'target')),
+      move('mordre', t('Mordre', 'Bite Down'), 'attack', shot(16, 8)),
+      move('tour-de-vis', t('Tour de vis', 'Turn of the Screw'), 'attackDefend', shot(7, 7), plating(12), status('puissance', 2, 'self')),
+      move('broyer', t('Broyer', 'Crush'), 'attack', shot(10, 8, 2)),
     ],
     ai: {
       kind: 'phases', phases: [
@@ -218,11 +218,11 @@ const act1: EnemyDef[] = [
 // ─── Acte II : Le Grenier ─────────────────────────────────────────────────────────────────────────
 const act2: EnemyDef[] = [
   {
-    id: 'mite', name: t('Mite', 'Moth'), act: 2, tier: 'minion', hp: [35, 39], armor: 2,
+    id: 'mite', name: t('Mite', 'Moth'), act: 2, tier: 'minion', hp: [38, 43], armor: 2,
     moves: [
-      move('nuee', t('Nuée', 'Flutter Swarm'), 'attack', shot(6, 7, 3)),
-      move('grignoter', t('Grignoter', 'Nibble'), 'attackDebuff', shot(16, 8), status('dessoude', 1, 'target')),
-      move('poudre', t("Poudre d'ailes", 'Wing Dust'), 'buff', status('fumigene', 2, 'team')),
+      move('nuee', t('Nuée', 'Flutter Swarm'), 'attack', shot(8, 8, 2)),
+      move('grignoter', t('Grignoter', 'Nibble'), 'attackDebuff', shot(15, 9), status('dessoude', 1, 'target')),
+      move('poudre', t("Poudre d'ailes", 'Wing Dust'), 'buff', status('fumigene', 1, 'team')),
     ],
     ai: { kind: 'random', first: 'nuee', moves: [{ move: 'nuee', w: 3, maxRow: 2 }, { move: 'grignoter', w: 3, maxRow: 2 }, { move: 'poudre', w: 2, maxRow: 1 }] },
     look: { size: 's', hull: 'legs', turret: 'none', gun: 'autocannon', paint: '#b7a583', accent: '#6e5a44', camo: 'blotch' },
@@ -230,11 +230,11 @@ const act2: EnemyDef[] = [
   },
   {
     // Deux tours de manivelle, puis la surprise. Le compte à rebours est public.
-    id: 'boite-a-diable', name: t('Boîte à diable', 'Jack-in-the-Box'), act: 2, tier: 'normal', hp: [52, 60], armor: 5,
+    id: 'boite-a-diable', name: t('Boîte à diable', 'Jack-in-the-Box'), act: 2, tier: 'normal', hp: [58, 66], armor: 5,
     moves: [
-      move('manivelle', t('Manivelle', 'Crank'), 'attackDefend', shot(13, 8), plating(10)),
+      move('manivelle', t('Manivelle', 'Crank'), 'attackDefend', shot(12, 9), plating(10)),
       move('ritournelle', t('Ritournelle', 'Jingle'), 'buff', status('puissance', 3, 'self'), status('visee', 2, 'self')),
-      move('surprise', t('Surprise !', 'Surprise!'), 'attackDebuff', shot(26, 9), status('fissure', 2, 'target')),
+      move('surprise', t('Surprise !', 'Surprise!'), 'attackDebuff', shot(24, 10), status('fissure', 2, 'target')),
     ],
     ai: cycle('manivelle', 'ritournelle', 'surprise'),
     look: { size: 'm', hull: 'cart', turret: 'box', gun: 'huge', paint: '#7d3c98', accent: '#f2c230', camo: 'splinter', extras: ['lights'] },
@@ -242,22 +242,22 @@ const act2: EnemyDef[] = [
   },
   {
     // Il prend de l'élan à chaque coup : à arrêter tôt.
-    id: 'locotracteur', name: t('Locotracteur', 'Shunter'), act: 2, tier: 'normal', hp: [72, 82], armor: 7,
+    id: 'locotracteur', name: t('Locotracteur', 'Shunter'), act: 2, tier: 'normal', hp: [76, 86], armor: 7,
     moves: [
-      move('tampon', t('Coup de tampon', 'Buffer Bump'), 'attack', shot(18, 8), status('puissance', 2, 'self')),
-      move('plein-charbon', t('Plein charbon', 'Full Coal'), 'attack', shot(10, 8, 2), status('puissance', 2, 'self')),
-      move('coup-de-vapeur', t('Coup de vapeur', 'Steam Whistle'), 'attackDefend', shot(10, 8), plating(14), status('puissance', 2, 'self')),
+      move('tampon', t('Coup de tampon', 'Buffer Bump'), 'attack', shot(16, 9), status('puissance', 2, 'self')),
+      move('plein-charbon', t('Plein charbon', 'Full Coal'), 'attack', shot(9, 9, 2), status('puissance', 2, 'self')),
+      move('coup-de-vapeur', t('Coup de vapeur', 'Steam Whistle'), 'attackDefend', shot(9, 9), plating(14), status('puissance', 2, 'self')),
     ],
     ai: cycle('tampon', 'plein-charbon', 'coup-de-vapeur'),
     look: { size: 'l', hull: 'train', turret: 'box', gun: 'short', paint: '#2f6b4f', accent: '#c0392b', camo: 'none', extras: ['chimney', 'plow'] },
     art: 'a green toy shunting engine with armored model plates and a short cannon, red buffers forward, cotton-wool smoke puffing from its chimney',
   },
   {
-    id: 'tambour-major', name: t('Tambour-major', 'Drum Major'), act: 2, tier: 'normal', hp: [44, 50], armor: 3,
+    id: 'tambour-major', name: t('Tambour-major', 'Drum Major'), act: 2, tier: 'normal', hp: [50, 56], armor: 3,
     moves: [
-      move('roulement', t('Roulement', 'Drum Roll'), 'attackDebuff', shot(10, 7), status('puissance', 2, 'team'), status('dessoude', 1, 'target')),
-      move('baguettes', t('Baguettes', 'Drumsticks'), 'attack', shot(9, 8, 2)),
-      move('marche-forcee', t('Marche forcée', 'Forced March'), 'attackDefend', shot(12, 8), plating(10, 'team')),
+      move('roulement', t('Roulement', 'Drum Roll'), 'attackDebuff', shot(9, 8), status('puissance', 2, 'team'), status('dessoude', 1, 'target')),
+      move('baguettes', t('Baguettes', 'Drumsticks'), 'attack', shot(9, 9, 2)),
+      move('marche-forcee', t('Marche forcée', 'Forced March'), 'attackDefend', shot(11, 9), plating(10, 'team')),
     ],
     ai: cycle('roulement', 'baguettes', 'marche-forcee'),
     look: { size: 'm', hull: 'cart', turret: 'wide', gun: 'twin', paint: '#c0392b', accent: '#f3e6c4', camo: 'stripes' },
@@ -265,12 +265,12 @@ const act2: EnemyDef[] = [
   },
   {
     // Blindage 8 qui fond deux fois plus vite : un ricochet dessus n'est jamais perdu.
-    id: 'carton-pate', name: t('Carton-pâte', 'Papier-Mâché'), act: 2, tier: 'normal', hp: [38, 44], armor: 8,
+    id: 'carton-pate', name: t('Carton-pâte', 'Papier-Mâché'), act: 2, tier: 'normal', hp: [44, 50], armor: 8,
     mods: { wear: 1 },
     moves: [
       move('paravent', t('Paravent', 'Folding Screen'), 'defend', plating(12, 'team')),
-      move('gifle', t('Gifle de carton', 'Cardboard Slap'), 'attack', shot(24, 8)),
-      move('couche-de-plus', t('Une couche de plus', 'One More Layer'), 'attackDefend', shot(14, 8), armor(2)),
+      move('gifle', t('Gifle de carton', 'Cardboard Slap'), 'attack', shot(21, 9)),
+      move('couche-de-plus', t('Une couche de plus', 'One More Layer'), 'attackDefend', shot(13, 9), armor(2)),
     ],
     ai: cycle('gifle', 'paravent', 'couche-de-plus'),
     look: { size: 'l', hull: 'boxy', turret: 'box', gun: 'short', paint: '#b98d5a', accent: '#e6d5b0', camo: 'bare', extras: ['tarp'] },
@@ -278,11 +278,11 @@ const act2: EnemyDef[] = [
   },
   {
     // Il prend ton blindage et le garde. Plus il vit, plus l'écart se creuse.
-    id: 'aimant', name: t('Aimant', 'Magnet'), act: 2, tier: 'normal', hp: [60, 68], armor: 5,
+    id: 'aimant', name: t('Aimant', 'Magnet'), act: 2, tier: 'normal', hp: [66, 74], armor: 5,
     moves: [
-      move('attraction', t('Attraction', 'Attraction'), 'attackDebuff', shot(16, 8), tear(2), armor(2)),
-      move('inversion', t('Inversion des pôles', 'Polarity Flip'), 'attack', shot(22, 8)),
-      move('limaille', t('Limaille', 'Iron Filings'), 'attackDefend', shot(13, 8), plating(10)),
+      move('attraction', t('Attraction', 'Attraction'), 'attackDebuff', shot(14, 9), tear(2), armor(2)),
+      move('inversion', t('Inversion des pôles', 'Polarity Flip'), 'attack', shot(20, 9)),
+      move('limaille', t('Limaille', 'Iron Filings'), 'attackDefend', shot(12, 9), plating(10)),
     ],
     ai: cycle('attraction', 'inversion', 'limaille'),
     look: { size: 'm', hull: 'halftrack', turret: 'twin', gun: 'claw', paint: '#d13a34', accent: '#d5d9dc', camo: 'none', extras: ['tools'] },
@@ -290,11 +290,11 @@ const act2: EnemyDef[] = [
   },
   {
     // Un miroir : chaque ricochet revient sur le tireur. Mauvais mur, bonne cible.
-    id: 'boule-de-noel', name: t('Boule de Noël', 'Bauble'), act: 2, tier: 'normal', hp: [40, 46], armor: 6,
+    id: 'boule-de-noel', name: t('Boule de Noël', 'Bauble'), act: 2, tier: 'normal', hp: [46, 52], armor: 6,
     hooks: [{ on: 'deflect', do: [{ op: 'damage', n: 4, to: 'target' }] }],
     moves: [
-      move('guirlande', t('Guirlande', 'Tinsel Whip'), 'attack', shot(11, 8, 2)),
-      move('scintiller', t('Scintiller', 'Twinkle'), 'attackDebuff', shot(13, 8), status('aveugle', 1, 'target')),
+      move('guirlande', t('Guirlande', 'Tinsel Whip'), 'attack', shot(10, 9, 2)),
+      move('scintiller', t('Scintiller', 'Twinkle'), 'attackDebuff', shot(12, 9), status('aveugle', 1, 'target')),
       move('givre', t('Faux givre', 'Fake Frost'), 'defend', plating(8), armor(2), status('puissance', 1, 'self')),
     ],
     ai: { kind: 'random', first: 'scintiller', moves: [{ move: 'guirlande', w: 3, maxRow: 2 }, { move: 'scintiller', w: 3, maxRow: 1 }, { move: 'givre', w: 2, maxRow: 1 }] },
@@ -303,11 +303,11 @@ const act2: EnemyDef[] = [
   },
   {
     // Un gros coup tous les trois tours, annoncé par la chauffe.
-    id: 'repasseuse', name: t('Repasseuse', 'Steam Iron'), act: 2, tier: 'normal', hp: [84, 94], armor: 7,
+    id: 'repasseuse', name: t('Repasseuse', 'Steam Iron'), act: 2, tier: 'normal', hp: [88, 98], armor: 7,
     moves: [
-      move('jet-de-vapeur', t('Jet de vapeur', 'Steam Jet'), 'attackDebuff', shot(12, 7), status('incendie', 3, 'foes')),
-      move('chauffe', t('Remise en chauffe', 'Reheat'), 'attackDefend', shot(10, 7), plating(14), status('visee', 1, 'self')),
-      move('coup-de-fer', t('Coup de fer', 'Hot Press'), 'attack', shot(34, 9)),
+      move('jet-de-vapeur', t('Jet de vapeur', 'Steam Jet'), 'attackDebuff', shot(11, 8), status('incendie', 3, 'foes')),
+      move('chauffe', t('Remise en chauffe', 'Reheat'), 'attackDefend', shot(9, 8), plating(14), status('visee', 1, 'self')),
+      move('coup-de-fer', t('Coup de fer', 'Hot Press'), 'attack', shot(30, 10)),
     ],
     ai: cycle('jet-de-vapeur', 'chauffe', 'coup-de-fer'),
     look: { size: 'l', hull: 'sloped', turret: 'none', gun: 'flame', paint: '#8d959b', accent: '#5a3422', camo: 'bare', extras: ['skirts'] },
@@ -315,10 +315,10 @@ const act2: EnemyDef[] = [
   },
   {
     // Elle vise le deck, pas les PV, puis file : la chasser ou l'ignorer ?
-    id: 'souris', name: t('Souris à ressort', 'Wind-Up Mouse'), act: 2, tier: 'normal', hp: [35, 38], armor: 1,
+    id: 'souris', name: t('Souris à ressort', 'Wind-Up Mouse'), act: 2, tier: 'normal', hp: [38, 42], armor: 1,
     moves: [
-      move('grignoter-les-fils', t('Ronger les fils', 'Gnaw the Wires'), 'attackDebuff', shot(14, 8), malus('enrayage')),
-      move('cavalcade', t('Cavalcade', 'Scamper'), 'attack', shot(6, 8, 3), status('fumigene', 2, 'self')),
+      move('grignoter-les-fils', t('Ronger les fils', 'Gnaw the Wires'), 'attackDebuff', shot(13, 9), malus('enrayage')),
+      move('cavalcade', t('Cavalcade', 'Scamper'), 'attack', shot(9, 9, 2), status('fumigene', 1, 'self')),
       move('filer', t('Filer', 'Scurry Off'), 'escape', { op: 'escape' }),
     ],
     ai: cycle('grignoter-les-fils', 'cavalcade', 'grignoter-les-fils', 'cavalcade', 'filer'),
@@ -329,9 +329,9 @@ const act2: EnemyDef[] = [
     // Le disque accélère : un obus, puis deux, puis trois. Il faut casser le rythme avant le 78 tours.
     id: 'gramophone', name: t('Gramophone', 'Gramophone'), act: 2, tier: 'elite', hp: [130, 138], armor: 5,
     moves: [
-      move('trente-trois', t('33 tours', '33 RPM'), 'attack', shot(13, 8)),
-      move('quarante-cinq', t('45 tours', '45 RPM'), 'attack', shot(10, 8, 2)),
-      move('soixante-dix-huit', t('78 tours', '78 RPM'), 'attack', shot(9, 8, 3)),
+      move('trente-trois', t('33 tours', '33 RPM'), 'attack', shot(13, 9)),
+      move('quarante-cinq', t('45 tours', '45 RPM'), 'attack', shot(9, 9, 2)),
+      move('soixante-dix-huit', t('78 tours', '78 RPM'), 'attack', shot(8, 9, 3)),
       move('disque-raye', t('Disque rayé', 'Scratched Record'), 'debuff', malus('enrayage', 1, 'draw', 'foes'), status('puissance', 2, 'self'), plating(12)),
     ],
     ai: cycle('trente-trois', 'quarante-cinq', 'soixante-dix-huit', 'disque-raye'),
@@ -342,10 +342,10 @@ const act2: EnemyDef[] = [
     // Il croque les blindages usés : passer son tour sous 4 de blindage coûte cher.
     id: 'casse-noix', name: t('Casse-noix', 'Nutcracker'), act: 2, tier: 'elite', hp: [150, 162], armor: 7,
     moves: [
-      move('denter', t('Coup de dents', 'Teeth First'), 'attackDebuff', shot(13, 8, 2), tear(1)),
+      move('denter', t('Coup de dents', 'Teeth First'), 'attackDebuff', shot(10, 9, 2), tear(1)),
       move('croquer', t('Croquer', 'Crack Open'), 'attack',
-        { op: 'if', c: { k: 'counter', of: 'targetArmor', lte: 3 }, then: [{ op: 'damage', n: 14, to: 'target' }] }, shot(30, 9)),
-      move('garde-a-vous', t('Garde-à-vous', 'Stand to Attention'), 'attackDefend', shot(18, 8), plating(14), armor(1)),
+        { op: 'if', c: { k: 'counter', of: 'targetArmor', lte: 3 }, then: [{ op: 'damage', n: 14, to: 'target' }] }, shot(25, 10)),
+      move('garde-a-vous', t('Garde-à-vous', 'Stand to Attention'), 'attackDefend', shot(15, 9), plating(14), armor(1)),
     ],
     ai: cycle('denter', 'croquer', 'garde-a-vous', 'croquer'),
     look: { size: 'l', hull: 'long', turret: 'tower', gun: 'claw', paint: '#a93226', accent: '#1f2d3d', camo: 'none', extras: ['spikes'] },
@@ -355,10 +355,10 @@ const act2: EnemyDef[] = [
     // Trois coques l'une dans l'autre : moins de blindage à chaque fois, mais des coups plus nombreux.
     id: 'gigogne', name: t('Gigogne', 'Nesting Doll'), act: 2, tier: 'elite', hp: [152, 164], armor: 9,
     moves: [
-      move('grande-coque', t('Grande coque', 'Big Shell'), 'attack', shot(30, 9)),
-      move('ventre-rond', t('Ventre rond', 'Round Belly'), 'attackDefend', shot(20, 8), plating(16)),
-      move('coque-moyenne', t('Coque moyenne', 'Middle Shell'), 'attack', shot(15, 8, 2)),
-      move('petite-derniere', t('Petite dernière', 'Smallest One'), 'attack', shot(9, 9, 4)),
+      move('grande-coque', t('Grande coque', 'Big Shell'), 'attack', shot(25, 10)),
+      move('ventre-rond', t('Ventre rond', 'Round Belly'), 'attackDefend', shot(16, 9), plating(16)),
+      move('coque-moyenne', t('Coque moyenne', 'Middle Shell'), 'attack', shot(12, 9, 2)),
+      move('petite-derniere', t('Petite dernière', 'Smallest One'), 'attack', shot(9, 10, 3)),
     ],
     ai: {
       kind: 'phases', phases: [
@@ -372,14 +372,14 @@ const act2: EnemyDef[] = [
   },
   {
     // Boss : il tourne en rond. Dans le tunnel on ne perce rien, à la sortie il charge.
-    id: 'grand-circuit', name: t('Le Grand Circuit', 'The Grand Loop'), act: 2, tier: 'boss', hp: [350, 364], armor: 7,
+    id: 'grand-circuit', name: t('Le Grand Circuit', 'The Grand Loop'), act: 2, tier: 'boss', hp: [250, 262], armor: 7,
     moves: [
-      move('aiguillage', t('Aiguillage', 'Switch Track'), 'attackDebuff', shot(12, 8, 2), status('dechenille', 2, 'target')),
-      move('tamponnement', t('Tamponnement', 'Ramming'), 'attack', shot(26, 9)),
+      move('aiguillage', t('Aiguillage', 'Switch Track'), 'attackDebuff', shot(8, 9, 2), status('dechenille', 2, 'target')),
+      move('tamponnement', t('Tamponnement', 'Ramming'), 'attack', shot(17, 10)),
       move('tunnel', t('Tunnel', 'Tunnel'), 'defend', armor(6, 'turn'), plating(16), status('visee', 2, 'self')),
-      move('sortie-de-tunnel', t('Sortie de tunnel', 'Out of the Tunnel'), 'attackDebuff', shot(34, 9), status('incendie', 2, 'foes')),
-      move('deraillement', t('Déraillement', 'Derailment'), 'attack', shot(9, 9, 4)),
-      move('a-toute-vapeur', t('À toute vapeur', 'Full Steam'), 'attack', shot(22, 9), status('puissance', 1, 'self')),
+      move('sortie-de-tunnel', t('Sortie de tunnel', 'Out of the Tunnel'), 'attackDebuff', shot(23, 10), status('incendie', 2, 'foes')),
+      move('deraillement', t('Déraillement', 'Derailment'), 'attack', shot(9, 10, 3)),
+      move('a-toute-vapeur', t('À toute vapeur', 'Full Steam'), 'attack', shot(15, 10), status('puissance', 1, 'self')),
     ],
     ai: {
       kind: 'phases', phases: [
@@ -393,13 +393,13 @@ const act2: EnemyDef[] = [
   },
   {
     // Boss : une horloge. Le cycle est exact, puis le ressort casse et plus rien n'est à l'heure.
-    id: 'coucou', name: t('Le Coucou', 'The Cuckoo'), act: 2, tier: 'boss', hp: [370, 386], armor: 6,
+    id: 'coucou', name: t('Le Coucou', 'The Cuckoo'), act: 2, tier: 'boss', hp: [255, 267], armor: 6,
     moves: [
-      move('tic', t('Tic', 'Tick'), 'attack', shot(26, 8), status('visee', 1, 'self')),
-      move('tac', t('Tac', 'Tock'), 'attackDefend', shot(18, 8), plating(14), status('puissance', 1, 'self')),
-      move('coucou-coucou', t('Coucou ! Coucou !', 'Cuckoo! Cuckoo!'), 'attack', shot(10, 8, 4)),
+      move('tic', t('Tic', 'Tick'), 'attack', shot(17, 9), status('visee', 1, 'self')),
+      move('tac', t('Tac', 'Tock'), 'attackDefend', shot(12, 9), plating(14), status('puissance', 1, 'self')),
+      move('coucou-coucou', t('Coucou ! Coucou !', 'Cuckoo! Cuckoo!'), 'attack', shot(9, 9, 3)),
       move('remontoir', t('Remontoir', 'Rewind'), 'defend', plating(20), armor(2), status('puissance', 2, 'self')),
-      move('treizieme-coup', t('Treizième coup', 'Thirteenth Stroke'), 'attackDebuff', shot(36, 9), malus('rouille', 1, 'draw')),
+      move('treizieme-coup', t('Treizième coup', 'Thirteenth Stroke'), 'attackDebuff', shot(24, 10), malus('rouille', 1, 'draw')),
     ],
     ai: {
       kind: 'phases', phases: [
@@ -423,12 +423,12 @@ const act2: EnemyDef[] = [
 const act3: EnemyDef[] = [
   {
     // L'usure ne prend pas sur lui : il faut du PEN, le Flanc ou de l'arrachage.
-    id: 'chrome', name: t('Miroir chromé', 'Chrome Mirror'), act: 3, tier: 'normal', hp: [62, 70], armor: 7,
+    id: 'chrome', name: t('Miroir chromé', 'Chrome Mirror'), act: 3, tier: 'normal', hp: [72, 80], armor: 7,
     mods: { wear: -1 },
     moves: [
-      move('trait-net', t('Trait net', 'Clean Line'), 'attack', shot(26, 11)),
-      move('double-eclat', t('Double éclat', 'Double Gleam'), 'attack', shot(13, 10, 2)),
-      move('eblouir', t('Éblouir', 'Dazzle'), 'attackDebuff', shot(12, 9), status('aveugle', 1, 'foes')),
+      move('trait-net', t('Trait net', 'Clean Line'), 'attack', shot(26, 12)),
+      move('double-eclat', t('Double éclat', 'Double Gleam'), 'attack', shot(13, 11, 2)),
+      move('eblouir', t('Éblouir', 'Dazzle'), 'attackDebuff', shot(12, 10), status('aveugle', 1, 'foes')),
     ],
     ai: cycle('eblouir', 'trait-net', 'double-eclat'),
     look: { size: 'm', hull: 'sloped', turret: 'wide', gun: 'long', paint: '#dfe6ea', accent: '#6fb7d6', camo: 'bare' },
@@ -436,10 +436,10 @@ const act3: EnemyDef[] = [
   },
   {
     // Tout dans le canon, rien dans la caisse : à percer avant qu'il ait fini d'astiquer.
-    id: 'nez-de-laiton', name: t('Nez de laiton', 'Brass Nose'), act: 3, tier: 'normal', hp: [50, 58], armor: 3,
+    id: 'nez-de-laiton', name: t('Nez de laiton', 'Brass Nose'), act: 3, tier: 'normal', hp: [60, 68], armor: 3,
     moves: [
-      move('astiquer', t('Astiquer', 'Polish Up'), 'attackDefend', shot(10, 10), plating(12), status('visee', 2, 'self')),
-      move('grand-tir', t('Grand tir', 'Grand Shot'), 'attack', shot(32, 13)),
+      move('astiquer', t('Astiquer', 'Polish Up'), 'attackDefend', shot(10, 11), plating(12), status('visee', 2, 'self')),
+      move('grand-tir', t('Grand tir', 'Grand Shot'), 'attack', shot(32, 14)),
     ],
     ai: cycle('astiquer', 'grand-tir'),
     look: { size: 'm', hull: 'cart', turret: 'none', gun: 'huge', paint: '#c99a3b', accent: '#5e4420', camo: 'bare' },
@@ -447,11 +447,11 @@ const act3: EnemyDef[] = [
   },
   {
     // Moins il en reste, plus ils valent cher : l'ordre et le moment des destructions comptent.
-    id: 'serie-limitee', name: t('Série limitée', 'Limited Run'), act: 3, tier: 'normal', hp: [50, 55], armor: 4,
+    id: 'serie-limitee', name: t('Série limitée', 'Limited Run'), act: 3, tier: 'normal', hp: [58, 64], armor: 4,
     hooks: [{ on: 'allyDown', do: [status('puissance', 3, 'self'), plating(8)] }],
     moves: [
-      move('exemplaire', t('Exemplaire numéroté', 'Numbered Copy'), 'attack', shot(18, 9)),
-      move('tir-de-serie', t('Tir de série', 'Production Run'), 'attack', shot(10, 9, 2)),
+      move('exemplaire', t('Exemplaire numéroté', 'Numbered Copy'), 'attack', shot(18, 10)),
+      move('tir-de-serie', t('Tir de série', 'Production Run'), 'attack', shot(10, 10, 2)),
       move('certificat', t('Certificat', 'Certificate'), 'defend', plating(10), status('puissance', 1, 'self')),
     ],
     ai: { kind: 'random', moves: [{ move: 'exemplaire', w: 3, maxRow: 2 }, { move: 'tir-de-serie', w: 3, maxRow: 2 }, { move: 'certificat', w: 2, maxRow: 1 }] },
@@ -460,22 +460,22 @@ const act3: EnemyDef[] = [
   },
   {
     // Il vitre tout son camp et sème des éclats dans les pioches.
-    id: 'vitrier', name: t('Vitrier', 'Glazier'), act: 3, tier: 'normal', hp: [70, 80], armor: 5,
+    id: 'vitrier', name: t('Vitrier', 'Glazier'), act: 3, tier: 'normal', hp: [82, 92], armor: 5,
     moves: [
       move('double-vitrage', t('Double vitrage', 'Double Glazing'), 'defend', plating(14, 'team'), status('soudure', 3, 'self')),
-      move('bris-de-glace', t('Bris de glace', 'Broken Pane'), 'attackDebuff', shot(20, 10), malus('eclat')),
-      move('coupe-verre', t('Coupe-verre', 'Glass Cutter'), 'attack', shot(13, 10, 2)),
+      move('bris-de-glace', t('Bris de glace', 'Broken Pane'), 'attackDebuff', shot(20, 11), malus('eclat')),
+      move('coupe-verre', t('Coupe-verre', 'Glass Cutter'), 'attack', shot(13, 11, 2)),
     ],
     ai: cycle('bris-de-glace', 'double-vitrage', 'coupe-verre'),
     look: { size: 'l', hull: 'boxy', turret: 'crane', gun: 'short', paint: '#5fa8a0', accent: '#eaf4f4', camo: 'none', extras: ['tools', 'tarp'] },
     art: 'a pale green model truck with suction-cup crane arm carrying shimmering panes of glass on its sides, a few sharp shards falling beneath it',
   },
   {
-    id: 'projecteur', name: t('Projecteur', 'Spotlight'), act: 3, tier: 'normal', hp: [55, 62], armor: 3,
+    id: 'projecteur', name: t('Projecteur', 'Spotlight'), act: 3, tier: 'normal', hp: [64, 72], armor: 3,
     moves: [
       move('plein-feux', t('Pleins feux', 'Full Beam'), 'debuff', status('fissure', 2, 'target'), status('aveugle', 1, 'target')),
-      move('faisceau', t('Faisceau brûlant', 'Burning Beam'), 'attackDebuff', shot(14, 10), status('incendie', 2, 'target')),
-      move('mise-en-lumiere', t('Mise en lumière', 'In the Limelight'), 'attack', shot(12, 10), status('visee', 2, 'allies'), status('puissance', 1, 'allies')),
+      move('faisceau', t('Faisceau brûlant', 'Burning Beam'), 'attackDebuff', shot(14, 11), status('incendie', 2, 'target')),
+      move('mise-en-lumiere', t('Mise en lumière', 'In the Limelight'), 'attack', shot(12, 11), status('visee', 2, 'allies'), status('puissance', 1, 'allies')),
     ],
     ai: cycle('plein-feux', 'faisceau', 'mise-en-lumiere'),
     look: { size: 'm', hull: 'halftrack', turret: 'dish', gun: 'none', paint: '#2b2b2f', accent: '#ffe08a', camo: 'none', extras: ['lights', 'antenna'] },
@@ -483,11 +483,11 @@ const act3: EnemyDef[] = [
   },
   {
     // Du marbre : énorme, lent, et chaque coup prévient longtemps à l'avance.
-    id: 'socle', name: t('Socle de marbre', 'Marble Plinth'), act: 3, tier: 'normal', hp: [118, 130], armor: 9,
+    id: 'socle', name: t('Socle de marbre', 'Marble Plinth'), act: 3, tier: 'normal', hp: [132, 144], armor: 9,
     moves: [
-      move('poids-mort', t('Poids mort', 'Dead Weight'), 'attackDefend', shot(16, 10), plating(20)),
-      move('basculer', t('Basculer', 'Topple'), 'attack', shot(34, 11)),
-      move('fendre', t('Fendre la tablette', 'Crack the Shelf'), 'attackDebuff', shot(16, 10), status('dechenille', 2, 'foes')),
+      move('poids-mort', t('Poids mort', 'Dead Weight'), 'attackDefend', shot(16, 11), plating(20)),
+      move('basculer', t('Basculer', 'Topple'), 'attack', shot(34, 12)),
+      move('fendre', t('Fendre la tablette', 'Crack the Shelf'), 'attackDebuff', shot(16, 11), status('dechenille', 2, 'foes')),
     ],
     ai: cycle('fendre', 'basculer', 'poids-mort'),
     look: { size: 'xl', hull: 'bunker', turret: 'wide', gun: 'mortar', paint: '#d8d3c8', accent: '#4c4b52', camo: 'blotch' },
@@ -495,11 +495,11 @@ const act3: EnemyDef[] = [
   },
   {
     // Le ménage : il efface tes altérations et soigne ses voisins.
-    id: 'plumeau', name: t('Plumeau', 'Feather Duster'), act: 3, tier: 'normal', hp: [66, 76], armor: 5,
+    id: 'plumeau', name: t('Plumeau', 'Feather Duster'), act: 3, tier: 'normal', hp: [76, 86], armor: 5,
     moves: [
       move('grand-menage', t('Grand ménage', 'Spring Clean'), 'buff', { op: 'cleanse', to: 'team' }, { op: 'heal', n: 10, to: 'team' }, status('puissance', 1, 'team')),
-      move('moulinet', t('Moulinet', 'Twirl'), 'attack', shot(7, 9, 3)),
-      move('chatouille', t('Chatouille', 'Tickle'), 'attackDebuff', shot(18, 10), status('dessoude', 2, 'target')),
+      move('moulinet', t('Moulinet', 'Twirl'), 'attack', shot(10, 10, 2)),
+      move('chatouille', t('Chatouille', 'Tickle'), 'attackDebuff', shot(18, 11), status('dessoude', 2, 'target')),
     ],
     ai: cycle('moulinet', 'chatouille', 'grand-menage'),
     look: { size: 'm', hull: 'legs', turret: 'cone', gun: 'autocannon', paint: '#e58bab', accent: '#6b4a8c', camo: 'none' },
@@ -507,22 +507,22 @@ const act3: EnemyDef[] = [
   },
   {
     // Il copie ton Renfort et le retourne contre toi : se couvrir juste ce qu'il faut.
-    id: 'contrefacon', name: t('Contrefaçon', 'Counterfeit'), act: 3, tier: 'normal', hp: [74, 84], armor: 6,
+    id: 'contrefacon', name: t('Contrefaçon', 'Counterfeit'), act: 3, tier: 'normal', hp: [86, 96], armor: 6,
     moves: [
       move('copie-conforme', t('Copie conforme', 'Carbon Copy'), 'attackDefend',
-        { op: 'if', c: { k: 'counter', of: 'targetPlating', gte: 10 }, then: [plating(20)], else: [plating(8)] }, shot(15, 10)),
-      move('imitation', t('Pâle imitation', 'Pale Imitation'), 'attack', shot({ base: 18, per: 0.5, of: 'targetPlating', max: 34 }, 10)),
-      move('faux-numero', t('Faux numéro', 'Fake Serial'), 'attackDebuff', shot(18, 10), malus('bavure', 1, 'draw')),
+        { op: 'if', c: { k: 'counter', of: 'targetPlating', gte: 10 }, then: [plating(20)], else: [plating(8)] }, shot(15, 11)),
+      move('imitation', t('Pâle imitation', 'Pale Imitation'), 'attack', shot({ base: 18, per: 0.5, of: 'targetPlating', max: 34 }, 11)),
+      move('faux-numero', t('Faux numéro', 'Fake Serial'), 'attackDebuff', shot(18, 11), malus('bavure', 1, 'draw')),
     ],
     ai: cycle('imitation', 'copie-conforme', 'faux-numero'),
     look: { size: 'm', hull: 'boxy', turret: 'box', gun: 'long', paint: '#8c7a4f', accent: '#c94f7c', camo: 'splinter', extras: ['jerrycans', 'putty'] },
     art: 'a clumsy fake model tank with mismatched colors, visible putty seams and crooked wheels, posing proudly beside the shadow of an elegant original',
   },
   {
-    id: 'tesson', name: t('Tesson', 'Glass Shard'), act: 3, tier: 'minion', hp: [50, 54], armor: 1,
+    id: 'tesson', name: t('Tesson', 'Glass Shard'), act: 3, tier: 'minion', hp: [56, 62], armor: 1,
     moves: [
-      move('estafilade', t('Estafilade', 'Slash'), 'attack', shot(14, 9)),
-      move('echarde', t('Écharde', 'Splinter'), 'attackDebuff', shot(8, 9), malus('eclat')),
+      move('estafilade', t('Estafilade', 'Slash'), 'attack', shot(14, 10)),
+      move('echarde', t('Écharde', 'Splinter'), 'attackDebuff', shot(8, 10), malus('eclat')),
     ],
     ai: { kind: 'random', first: 'estafilade', moves: [{ move: 'estafilade', w: 2, maxRow: 2 }, { move: 'echarde', w: 1, maxRow: 1 }] },
     look: { size: 's', hull: 'light', turret: 'cone', gun: 'drill', paint: '#a9d6e5', accent: '#f1faff', camo: 'bare' },
@@ -533,10 +533,10 @@ const act3: EnemyDef[] = [
     id: 'piece-unique', name: t('Pièce unique', 'One of a Kind'), act: 3, tier: 'elite', hp: [196, 210], armor: 8,
     startStatuses: { vernis: 3 },
     moves: [
-      move('signature', t('Signature', 'Signature'), 'attack', shot(38, 11)),
-      move('detail-soigne', t('Détail soigné', 'Fine Detail'), 'attack', shot(12, 10, 3)),
-      move('patine', t('Patine', 'Weathering'), 'attackDefend', shot(22, 10), status('puissance', 2, 'self'), status('soudure', 4, 'self')),
-      move('restauration', t('Restauration', 'Restoration'), 'attackDefend', shot(18, 10), armor(4), plating(18), status('vernis', 1, 'self')),
+      move('signature', t('Signature', 'Signature'), 'attack', shot(34, 12)),
+      move('detail-soigne', t('Détail soigné', 'Fine Detail'), 'attack', shot(15, 11, 2)),
+      move('patine', t('Patine', 'Weathering'), 'attackDefend', shot(20, 11), status('puissance', 2, 'self'), status('soudure', 4, 'self')),
+      move('restauration', t('Restauration', 'Restoration'), 'attackDefend', shot(16, 11), armor(4), plating(18), status('vernis', 1, 'self')),
     ],
     ai: cycle('patine', 'signature', 'detail-soigne', 'restauration'),
     look: { size: 'l', hull: 'sloped', turret: 'casemate', gun: 'long', paint: '#7b1e2b', accent: '#e6c35c', camo: 'none', extras: ['skirts'] },
@@ -547,9 +547,9 @@ const act3: EnemyDef[] = [
     id: 'juge', name: t('Juge de concours', 'Contest Judge'), act: 3, tier: 'elite', hp: [180, 188], armor: 6,
     moves: [
       move('examen', t('Examen à la loupe', 'Close Inspection'), 'debuff', status('fissure', 2, 'target'), malus('bavure', 2, 'draw')),
-      move('eliminatoire', t('Note éliminatoire', 'Failing Grade'), 'attack', shot({ base: 16, per: 0.25, of: 'targetMissingHp', max: 32 }, 11)),
-      move('penalite', t('Pénalités', 'Point Deductions'), 'attack', shot(10, 10, 2)),
-      move('coup-de-tampon', t('Recalé', 'Rejected'), 'attackDefend', shot(18, 10), plating(15, 'team')),
+      move('eliminatoire', t('Note éliminatoire', 'Failing Grade'), 'attack', shot({ base: 15, per: 0.25, of: 'targetMissingHp', max: 32 }, 12)),
+      move('penalite', t('Pénalités', 'Point Deductions'), 'attack', shot(10, 11, 2)),
+      move('coup-de-tampon', t('Recalé', 'Rejected'), 'attackDefend', shot(17, 11), plating(15, 'team')),
     ],
     ai: cycle('penalite', 'examen', 'eliminatoire', 'coup-de-tampon'),
     look: { size: 'l', hull: 'halftrack', turret: 'tower', gun: 'twin', paint: '#3c3f58', accent: '#d8d2c4', camo: 'none', extras: ['lights', 'tools'] },
@@ -559,9 +559,9 @@ const act3: EnemyDef[] = [
     // Une valse : la pirouette laisse le Flanc à découvert pendant ton tour, l'arabesque ferme tout.
     id: 'ballerine', name: t('Ballerine', 'Ballerina'), act: 3, tier: 'elite', hp: [188, 202], armor: 9,
     moves: [
-      move('pirouette', t('Pirouette', 'Pirouette'), 'attack', shot(12, 10, 3), status('dechenille', 2, 'self')),
-      move('arabesque', t('Arabesque', 'Arabesque'), 'attackDefend', shot(18, 10), armor(3, 'turn'), plating(16), status('puissance', 1, 'self')),
-      move('grand-jete', t('Grand jeté', 'Grand Jeté'), 'attack', shot(40, 11)),
+      move('pirouette', t('Pirouette', 'Pirouette'), 'attack', shot(15, 11, 2), status('dechenille', 2, 'self')),
+      move('arabesque', t('Arabesque', 'Arabesque'), 'attackDefend', shot(16, 11), armor(3, 'turn'), plating(16), status('puissance', 1, 'self')),
+      move('grand-jete', t('Grand jeté', 'Grand Jeté'), 'attack', shot(36, 12)),
     ],
     ai: cycle('arabesque', 'pirouette', 'grand-jete'),
     look: { size: 'l', hull: 'legs', turret: 'dome', gun: 'long', paint: '#f2c9d1', accent: '#8fb8de', camo: 'none' },
@@ -569,13 +569,13 @@ const act3: EnemyDef[] = [
   },
   {
     // Boss : il se sert sur ton tank. Trois phases : l'inventaire, la vitrine ouverte, la colère.
-    id: 'collectionneur', name: t('Le Collectionneur', 'The Collector'), act: 3, tier: 'boss', hp: [496, 512], armor: 7,
+    id: 'collectionneur', name: t('Le Collectionneur', 'The Collector'), act: 3, tier: 'boss', hp: [360, 376], armor: 7,
     moves: [
-      move('inventaire', t('Inventaire', 'Stocktaking'), 'attackDebuff', shot(24, 10), tear(2), armor(2)),
-      move('griffe', t('Grande griffe', 'Great Claw'), 'attack', shot(38, 11)),
-      move('sous-verre', t('Mise sous verre', 'Under Glass'), 'attackDefend', shot(20, 10), plating(26), malus('rouille')),
-      move('trier', t('Trier les doubles', 'Sort Duplicates'), 'attack', shot(12, 10, 3)),
-      move('tout-garder', t('Tout garder', 'Keep Everything'), 'attackDebuff', shot(24, 11), status('fissure', 2, 'foes'), status('puissance', 1, 'self')),
+      move('inventaire', t('Inventaire', 'Stocktaking'), 'attackDebuff', shot(17, 11), tear(2), armor(2)),
+      move('griffe', t('Grande griffe', 'Great Claw'), 'attack', shot(27, 12)),
+      move('sous-verre', t('Mise sous verre', 'Under Glass'), 'attackDefend', shot(14, 11), plating(26), malus('rouille')),
+      move('trier', t('Trier les doubles', 'Sort Duplicates'), 'attack', shot(13, 11, 2)),
+      move('tout-garder', t('Tout garder', 'Keep Everything'), 'attackDebuff', shot(17, 12), status('fissure', 2, 'foes'), status('puissance', 1, 'self')),
     ],
     ai: {
       kind: 'phases', phases: [
@@ -589,15 +589,15 @@ const act3: EnemyDef[] = [
   },
   {
     // Boss final : trois couches de finition. L'apprêt use, la couleur embrouille, le vernis verrouille.
-    id: 'chef-d-oeuvre', name: t("Le Chef-d'œuvre", 'The Masterpiece'), act: 3, tier: 'boss', hp: [520, 540], armor: 8,
+    id: 'chef-d-oeuvre', name: t("Le Chef-d'œuvre", 'The Masterpiece'), act: 3, tier: 'boss', hp: [385, 400], armor: 8,
     moves: [
-      move('jet-d-appret', t("Jet d'apprêt", 'Primer Spray'), 'attack', shot(9, 9, 4)),
-      move('sechage', t('Séchage', 'Drying Time'), 'attackDefend', shot(18, 10), plating(20), status('puissance', 2, 'self')),
-      move('coup-de-pinceau', t('Coup de maître', 'Master Stroke'), 'attack', shot(36, 11)),
-      move('lavis', t('Lavis brûlant', 'Burning Wash'), 'attackDebuff', shot(24, 10), status('incendie', 4, 'foes')),
-      move('camaieu', t('Camaïeu', 'Tonal Blend'), 'attackDebuff', shot(14, 10, 2), status('aveugle', 1, 'foes'), status('dessoude', 1, 'foes')),
-      move('couche-brillante', t('Couche brillante', 'Gloss Coat'), 'attackDefend', shot(26, 11), plating(18), status('vernis', 1, 'self'), status('puissance', 1, 'self')),
-      move('exposition', t('Exposition', 'Exhibition'), 'attack', shot(44, 12)),
+      move('jet-d-appret', t("Jet d'apprêt", 'Primer Spray'), 'attack', shot(9, 10, 3)),
+      move('sechage', t('Séchage', 'Drying Time'), 'attackDefend', shot(13, 11), plating(20), status('puissance', 2, 'self')),
+      move('coup-de-pinceau', t('Coup de maître', 'Master Stroke'), 'attack', shot(26, 12)),
+      move('lavis', t('Lavis brûlant', 'Burning Wash'), 'attackDebuff', shot(17, 11), status('incendie', 4, 'foes')),
+      move('camaieu', t('Camaïeu', 'Tonal Blend'), 'attackDebuff', shot(10, 11, 2), status('aveugle', 1, 'foes'), status('dessoude', 1, 'foes')),
+      move('couche-brillante', t('Couche brillante', 'Gloss Coat'), 'attackDefend', shot(18, 12), plating(18), status('vernis', 1, 'self'), status('puissance', 1, 'self')),
+      move('exposition', t('Exposition', 'Exhibition'), 'attack', shot(31, 13)),
     ],
     ai: {
       kind: 'phases', phases: [

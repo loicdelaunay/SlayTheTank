@@ -323,6 +323,41 @@ describe('événements', () => {
     const lost = me(runEvent(fx(0)));
     expect(lost).toMatchObject({ scrap: 99, hp: lost.maxHp - 5, event: { outcome: L('perdu') } });
   });
+  it('un ravitaillement gagné les mains pleines attend dans le butin de la salle, puis se perd en le disant', () => {
+    const full = tweak(start(), (c) => { c.players[0]!.potions = ['potion-cafe-froid', 'potion-pansement', null]; });
+    const s = runEvent([{ op: 'scrap', n: -40 }, { op: 'potion' }, { op: 'potion', id: 'potion-colle-rapide' }], full);
+    expect(me(s).potions.every(Boolean)).toBe(true); // le premier a trouvé sa place
+    expect(me(s).rewards).toEqual([{ kind: 'potion', ids: ['potion-colle-rapide'] }]);
+    expect(code(() => act(s, { t: 'takeReward', index: 0 }))).toBe('bad-request');
+    expect(legalActions(s, 'j1')).not.toContainEqual({ t: 'takeReward', index: 0 });
+    // Une place libérée : il se prend comme un butin ordinaire.
+    const taken = act(act(s, { t: 'tossPotion', slot: 0 }), { t: 'takeReward', index: 0 });
+    expect(me(taken).potions[0]).toBe('potion-colle-rapide');
+    expect(applyAction(taken, 'j1', { t: 'continue' }).events).toEqual([]);
+    // Parti sans faire de place : il est perdu, et un événement le dit.
+    const left = applyAction(s, 'j1', { t: 'continue' });
+    expect(left.events).toEqual([{ e: 'potionLost', player: 'j1', id: 'potion-colle-rapide' }]);
+    expect(me(left.state).rewards).toBeUndefined();
+    // Perdre l'artefact qui offrait un emplacement plein ne détruit pas non plus son contenu en silence.
+    const caseId = 'relic-valise-en-mousse';
+    const packed = tweak(start(), (c) => { c.players[0]!.relics.push({ id: caseId }); c.players[0]!.potions = Array(4).fill('potion-cafe-froid') as string[]; });
+    const robbed = runEvent([{ op: 'loseRelic' }], packed);
+    expect(me(robbed).potions).toHaveLength(3);
+    expect(me(robbed).rewards).toEqual([{ kind: 'potion', ids: ['potion-cafe-froid'] }]);
+  });
+  it('un artefact qui contient un ravitaillement le laisse aussi dans la salle si la place manque', () => {
+    undo = registerForTest({ relics: [relic('t-trousse', { onPickup: [{ op: 'potion', id: 'potion-cafe-froid' }] })] });
+    const loot = tweak(act(enter(start(), 'elite'), { t: 'ready', on: true }), (c) => {
+      c.players[0]!.potions = Array(3).fill('potion-pansement') as string[];
+      c.players[0]!.rewards = [{ kind: 'relic', ids: ['t-trousse'] }];
+    });
+    expect(me(act(loot, { t: 'takeReward', index: 0 })).rewards).toEqual([{ kind: 'relic', ids: ['t-trousse'], taken: true }, { kind: 'potion', ids: ['potion-cafe-froid'] }]);
+    const shop = tweak(enter(start(), 'shop'), (c) => {
+      c.players[0]!.potions = Array(3).fill('potion-pansement') as string[];
+      c.players[0]!.shop = [{ kind: 'relic', id: 't-trousse', price: 1 }];
+    });
+    expect(me(act(shop, { t: 'buy', index: 0 })).rewards).toEqual([{ kind: 'potion', ids: ['potion-cafe-froid'] }]);
+  });
   it('donne et retire artefacts et ravitaillements', () => {
     const s = runEvent([{ op: 'relic' }, { op: 'relic', rarity: 'rare' }, { op: 'potion' }]);
     expect(me(s).relics).toHaveLength(3);
@@ -375,6 +410,21 @@ describe('absents et abandons', () => {
       const voted = forceReady(s, 'j2').state;
       expect(me(voted, 'j2').vote).toBeDefined();
     }
+  });
+  it('choisit pour un absent la première option sans contrepartie, ou aucune', () => {
+    const pass = (options: RunEffect[][]): PlayerRun => {
+      undo();
+      undo = registerForTest({ events: [{ ...event([]), options: options.map((effects) => ({ label: L('x'), effects, result: L('y') })) }] });
+      const s = tweak(enter(start(2), 'event'), (c) => { for (const p of c.players) p.event = { id: 'test-event' }; });
+      return me(forceReady(s, 'j2').state, 'j2');
+    };
+    const rust: RunEffect = { op: 'gainCard', id: 'malus-rouille' };
+    expect(pass([[{ op: 'scrap', n: 99 }, rust], [{ op: 'hurt', n: 1 }], [{ op: 'heal', n: 5 }], [{ op: 'scrap', n: 5 }]])).toMatchObject({ event: { chosen: 2 }, done: true, scrap: 99 });
+    // Un tirage qui peut mal tourner, un choix dans le deck fait au hasard : pas en son absence.
+    const none = pass([[{ op: 'chance', pct: 99, then: [{ op: 'scrap', n: 50 }], else: [rust] }], [{ op: 'deck', action: 'remove', n: 1 }], [{ op: 'loseRelic' }, { op: 'relic' }], [{ op: 'maxHp', n: -1 }]]);
+    expect(none.event).toEqual({ id: 'test-event' });
+    expect(none.done).toBe(true);
+    expect(none.deck).toHaveLength(10);
   });
   it('ramasse le butin sans choix d\'un absent', () => {
     const s = enter(start(2), 'treasure');

@@ -1,6 +1,6 @@
 /** Commandes locales : inventaire, consignes, choix, références, contrôle de l'accès. */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { promptOf, select, trackHash, type Asset } from './catalog.ts';
 import type { Ctx } from './context.ts';
@@ -9,7 +9,8 @@ import { writeAtomic } from './files.ts';
 import { HttpError } from './http.ts';
 import { inspect } from './images.ts';
 import { hashFor, localTakes } from './jobs.ts';
-import { imageEstimate, MUSIC_USD, usd } from './ledger.ts';
+import { imagePrice, MUSIC_USD, usd } from './ledger.ts';
+import { loopFits, mp3Seconds } from './mp3.ts';
 import { parsePick } from './picks.ts';
 import { FAMILIES, SPECS, type Family } from './style.ts';
 
@@ -23,7 +24,7 @@ export function listAssets(ctx: Ctx, only: string | undefined): void {
   let total = 0;
   for (const f of FAMILIES) {
     const own = ctx.assets.filter((a) => a.family === f), left = own.filter((a) => !takes(a));
-    const cost = left.reduce((s, a) => s + imageEstimate('batch', promptOf(a, 1).length, ctx.picks.refsOf(f).length), 0);
+    const cost = left.reduce((s, a) => s + imagePrice('batch', promptOf(a, 1).length, ctx.picks.refsOf(f).length).likely, 0);
     total += cost;
     out(`${SPECS[f].label.padEnd(20)}${String(own.length).padStart(5)}${String(own.length - left.length).padStart(17)}${String(own.filter((a) => ctx.picks.picks.has(a.key)).length).padStart(10)}  ${usd(cost)}`);
   }
@@ -61,13 +62,21 @@ export async function pick(ctx: Ctx, args: string[], o: { from?: string; auto?: 
     ctx.picks.save();
     return ctx.out(`${n} choix faits d’office (dernière prise sans défaut repéré). Vérifiez-les sur la planche.`);
   }
-  const words = [...args, ...(o.from ? readFileSync(o.from, 'utf8').split(/\s+/) : [])].filter(Boolean);
+  const from = o.from && ctx.file(o.from);
+  if (o.from && !from) throw new UserError(`Fichier introuvable : ${o.from}.`);
+  const words = [...args, ...(from ? readFileSync(from, 'utf8').split(/\s+/) : [])].filter(Boolean);
   if (!words.length) throw new UserError('Indiquez au moins un choix, par exemple : pick enemy/moustique=b001-2 (ou --auto, ou --from choix.txt).');
   // Tout est vérifié avant d'enregistrer quoi que ce soit.
   const parsed = words.map(parsePick);
   for (const { key, pick: p } of parsed) {
     if (!known.has(key)) throw new UserError(`Élément inconnu : ${key}.`);
-    if (p && !localTakes(ctx, key).some((t) => t.take === p.take)) throw new UserError(`${key} n’a pas de prise ${p.take} ici. Prises présentes : ${localTakes(ctx, key).map((t) => t.take).join(', ') || 'aucune'}.`);
+    if (!p) continue;
+    const takes = localTakes(ctx, key), take = takes.find((t) => t.take === p.take);
+    if (!take) throw new UserError(`${key} n’a pas de prise ${p.take} ici. Prises présentes : ${takes.map((t) => t.take).join(', ') || 'aucune'}.`);
+    if (!p.loop) continue;
+    if (take.ext !== 'mp3') throw new UserError(`${key} n’est pas un morceau : :loop ne s’y applique pas.`);
+    const seconds = mp3Seconds(readFileSync(take.path));
+    if (!loopFits(p.loop, seconds)) throw new UserError(`${key} : la boucle ${p.loop.join('-')} sort du morceau, qui dure ${seconds.toFixed(1)} s.`);
   }
   for (const { key, pick: p } of parsed) if (p) ctx.picks.picks.set(key, p); else ctx.picks.picks.delete(key);
   ctx.picks.save();
@@ -82,12 +91,12 @@ export async function setReference(ctx: Ctx, args: string[]): Promise<void> {
   if (sources.length > 3) throw new UserError('Trois références au maximum : au-delà, le modèle les mélange.');
   const refs = [];
   for (const src of sources) {
-    const path = existsSync(src) && statSync(src).isFile() ? src : localTakes(ctx, src).find((t) => t.take === ctx.picks.picks.get(src)?.take)?.path;
+    const file = ctx.file(src), path = file ?? localTakes(ctx, src).find((t) => t.take === ctx.picks.picks.get(src)?.take)?.path;
     const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }[extname(path ?? '').toLowerCase()];
     if (!path || !mime) throw new UserError(`${src} n’est ni un sujet déjà choisi avec « pick », ni un fichier png, jpg ou webp.`);
     const data = new Uint8Array(readFileSync(path)), object = `angle-mort/refs/${createHash('sha256').update(data).digest('hex').slice(0, 16)}${extname(path).toLowerCase()}`;
     await ctx.google().upload(object, data, mime);
-    refs.push({ object, mime, from: existsSync(src) ? 'fichier' : src });
+    refs.push({ object, mime, from: file ? 'fichier' : src });
   }
   ctx.picks.refs.set(family ?? '', refs);
   ctx.picks.save();

@@ -11,5 +11,5 @@ docker tag angle-mort:previous angle-mort:latest
 docker tag angle-mort:swap angle-mort:previous
 docker rmi angle-mort:swap >/dev/null
 compose up -d --no-build
-wait_healthy || { compose logs --tail 40 app; die "cette version ne démarre pas (journal ci-dessus)."; }
+wait_healthy || { compose logs --tail 40 app; die "cette version ne démarre pas (journal ci-dessus). Relancez ce script pour reprendre celle que vous venez de quitter."; }
 say "Version précédente en ligne."

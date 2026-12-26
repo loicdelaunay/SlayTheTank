@@ -1,17 +1,21 @@
 /** Placement des tanks sur le terrain, calculé d'après la place disponible. Pur, testé. */
 /** `room` : largeur réservée à la plaque et aux altérations, sans déborder sur le voisin. */
 export interface Slot { x: number; y: number; w: number; h: number; z: number; room: number; compact: boolean }
-export interface StageLayout { portrait: boolean; compact: boolean; me: Slot; allies: Slot[]; enemies: Slot[] }
+/** `foesLeft` : bord gauche du camp adverse, tanks et plaques compris. */
+export interface StageLayout { portrait: boolean; compact: boolean; me: Slot; allies: Slot[]; enemies: Slot[]; foesLeft: number }
 
 const RATIO = 214 / 340;
 /** Centre de la caisse dans le dessin d'un ennemi (canon à gauche) ; 1 − x pour un joueur. */
 export const HULL_X = 0.61;
 export const PLATE = { full: 104, compact: 82, foot: 30, footCompact: 24 } as const;
 
+/** Largeur sous laquelle combat.css passe au format « téléphone debout ». */
+export const PHONE_W = 560;
 /** `photo` : images détourées, où le tank occupe toute la largeur du cadre. */
 export function layoutStage(W: number, H: number, me: number, allies: number, enemies: readonly number[], photo = false): StageLayout {
   const hullX = photo ? 0.5 : HULL_X, spill = photo ? 1.12 : 1.42;
-  const portrait = W < H * 0.95 && W < 760;
+  // Un téléphone étroit reste en deux étages même quand la main sur deux rangs mange de la hauteur.
+  const portrait = W < PHONE_W || (W < H * 0.95 && W < 760);
   const compact = portrait || H < 330 || W < 900;
   const head = compact ? PLATE.compact : PLATE.full, foot = compact ? PLATE.footCompact : PLATE.foot;
   const n = Math.max(1, enemies.length);
@@ -34,12 +38,15 @@ export function layoutStage(W: number, H: number, me: number, allies: number, en
     });
   };
 
+  const edge = (foes: Slot[]): number => foes.reduce((x, s) => Math.min(x, s.x, s.x + s.w * hullX - Math.min(126, s.room - 6) / 2), W);
+
   if (portrait) {
     const split = Math.round(H * 0.55), roomMe = H - split - PLATE.compact - foot;
     const w = Math.min(W * (allies ? 0.5 : 0.62), (Math.max(50, roomMe) / RATIO) * 1.02) * Math.min(1.05, 0.7 + me * 0.32), h = w * RATIO;
     const meSlot: Slot = { x: allies ? 6 : W * 0.05, y: H - foot - 8 - h, w, h, z: 3, room: allies ? w : W * 0.6, compact: true };
     const cw = W - w - 16, ch = Math.min(64, (H - split - 12) / 3);
-    return { portrait, compact, me: meSlot, enemies: row(4, W - 4, 0, split, 12), allies: Array.from({ length: allies }, (_, i): Slot => ({ x: W - cw - 6, y: split + 8 + i * (ch + 4), w: cw, h: ch, z: 3, room: cw, compact: true })) };
+    const foes = row(4, W - 4, 0, split, 12);
+    return { portrait, compact, me: meSlot, enemies: foes, foesLeft: edge(foes), allies: Array.from({ length: allies }, (_, i): Slot => ({ x: W - cw - 6, y: split + 8 + i * (ch + 4), w: cw, h: ch, z: 3, room: cw, compact: true })) };
   }
 
   const allyW = allies ? Math.min(224, Math.max(132, W * 0.16)) : 0;
@@ -48,10 +55,11 @@ export function layoutStage(W: number, H: number, me: number, allies: number, en
   const w = Math.min((start - allyW) * 0.86, (room / RATIO) * 0.98, 540) * Math.min(1.05, 0.72 + me * 0.29), h = w * RATIO;
   const free = start - allyW - w;
   const ch = Math.min(compact ? 72 : 104, (H - 16) / Math.max(3, allies));
+  const foes = row(start, W - 10, 0, H, H * 0.07);
   return {
     portrait, compact,
     me: { x: allyW + Math.min(free * 0.45, W * 0.05) + 6, y: H - foot - h, w, h, z: 3, room: Math.max(w, 150), compact },
     allies: Array.from({ length: allies }, (_, i): Slot => ({ x: 8, y: H - (allies - i) * (ch + 6), w: allyW, h: ch, z: 4, room: allyW, compact: compact || allyW < 200 })),
-    enemies: row(start, W - 10, 0, H, H * 0.07),
+    enemies: foes, foesLeft: edge(foes),
   };
 }

@@ -64,7 +64,15 @@ sudo docker run --rm hello-world
 
 ## 3. Ouvrir le pare-feu
 
-Seuls trois ports doivent être ouverts : 22 (SSH), 80 et 443. Avec `ufw` :
+Le jeu a besoin de trois ports : 22 (SSH), 80 et 443. **Une fois activé, `ufw` ferme tous les autres.** Si ce serveur fait déjà autre chose (e-mails, serveur de
+jeu, console d'administration...), regardez d'abord ce qui écoute :
+
+```bash
+sudo ss -tulnp        # colonne « Local Address:Port »
+```
+
+Les lignes en `127.0.0.1` ou `[::1]` ne sont pas concernées. Pour chaque autre service à garder joignable, autorisez son port avant d'activer le pare-feu, par exemple
+`sudo ufw allow 25/tcp`. Puis :
 
 ```bash
 sudo apt install -y ufw
@@ -136,9 +144,9 @@ sudo deploy/update.sh
 ```
 
 La nouvelle version est construite pendant que l'ancienne tourne, la base est sauvegardée, puis le jeu redémarre. La coupure dure une dizaine de secondes : les joueurs voient une page
-d'attente ou « reconnexion », et **les parties en cours reprennent où elles en étaient**. Si la nouvelle version ne démarre pas, l'ancienne revient toute seule.
+d'attente ou « reconnexion », et **les parties en cours reprennent où elles en étaient**. Si la nouvelle version ne démarre pas, l'ancienne revient toute seule. Relancer `install.sh` offre la même protection.
 
-Si une mise à jour modifie le dossier `deploy/nginx`, relancez ensuite `sudo deploy/install.sh` : il ne repose pas les questions.
+Si la mise à jour change aussi les réglages de nginx ou des sauvegardes, le script le dit à la fin : lancez alors `sudo deploy/install.sh`, qui ne repose pas les questions.
 
 Mettez aussi le système à jour de temps en temps : `sudo apt update && sudo apt upgrade`. Pour les correctifs de sécurité automatiques : `sudo apt install unattended-upgrades`.
 
@@ -164,7 +172,8 @@ sudo deploy/restore.sh /var/backups/angle-mort/<fichier>.dump   # en remettre un
 systemctl list-timers angle-mort-backup.timer            # prochaine sauvegarde
 ```
 
-`restore.sh` charge d'abord la sauvegarde à part : si elle est abîmée, rien ne change. Il sauvegarde aussi la base actuelle avant de la remplacer.
+`restore.sh` charge d'abord la sauvegarde à part : si elle est abîmée, rien ne change. Il sauvegarde aussi la base actuelle avant de la remplacer. Si l'échange échoue, le jeu
+redémarre sur la base d'avant.
 
 **Ces sauvegardes sont sur le VPS : s'il disparaît, elles aussi.** Copiez-en une chez vous de temps en temps, avec `deploy/.env`. Elles contiennent les adresses e-mail de vos joueurs :
 rangez-les en lieu sûr. Depuis votre ordinateur :
@@ -182,6 +191,9 @@ scp vous@adresse-du-vps:angle-mort.dump .
 sudo nano /opt/angle-mort/deploy/.env          # Ctrl+O pour enregistrer, Ctrl+X pour quitter
 sudo docker compose -f /opt/angle-mort/deploy/compose.yml up -d
 ```
+
+**Pour `PUBLIC_URL` (changement de domaine) ou `APP_PORT`**, remplacez la deuxième commande par `sudo /opt/angle-mort/deploy/install.sh` : nginx et le certificat HTTPS
+dépendent aussi de ces deux réglages, et le site ne répondrait plus. Un nouveau domaine doit d'abord pointer vers le VPS (étape 1).
 
 Entourez d'apostrophes simples toute valeur contenant un espace, un `$` ou un `#`. Chaque réglage est expliqué dans `apps/server/.env.example`. Ne changez pas `POSTGRES_PASSWORD` ici :
 la base garde le mot de passe de son premier démarrage.
@@ -201,8 +213,10 @@ sudo tail -n 30 /var/log/nginx/angle-mort.error.log
 |---|---|
 | « Let's Encrypt n'a pas pu vérifier » | Le domaine ne pointe pas encore vers le VPS (étape 1), le port 80 est fermé (étape 3), ou un enregistrement AAAA mène ailleurs. Après 5 échecs, attendez une heure |
 | « nginx refuse la configuration » | Lisez la ligne `[emerg]`. `unknown directive "http2"` : nginx est trop ancien, il faut la version 1.25.1 ou plus (Debian 13 fournit la 1.26) |
+| nginx : `mkdir() ... failed` | Un dossier de travail de nginx manque : `sudo mkdir -p /var/lib/nginx`, puis relancez `install.sh` |
 | Un autre site s'affiche à la place du jeu | Le même nom est déjà déclaré ailleurs : `grep -rn server_name /etc/nginx/sites-enabled` |
 | `port is already allocated` ou `address already in use` | Le port 3000 est pris. Mettez `APP_PORT=3100` dans `deploy/.env`, puis relancez `install.sh` |
+| « Docker a déjà supprimé l'image de la version en service » | Le jeu a été reconstruit à la main (`docker compose build`). Répondre oui installe la nouvelle version, mais sans retour automatique si elle ne démarre pas. Utilisez toujours `update.sh` ou `install.sh`, qui gardent l'ancienne |
 | Page « La colle sèche » qui dure | Le jeu ne tourne pas. Regardez son journal ; `Configuration incomplète` indique le réglage manquant |
 | Le jeu s'ouvre mais la partie reste sur « connexion » | `PUBLIC_URL` doit être exactement l'adresse du navigateur (avec `https://`, sans barre finale). Un relais comme Cloudflare doit autoriser les WebSockets |
 | `test-mail.sh` : `Invalid login` | Identifiant ou mot de passe SMTP. Certains fournisseurs exigent un mot de passe d'application |
@@ -223,4 +237,4 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ## Données personnelles
 
 Le jeu garde l'e-mail, le nom, le mot de passe sous forme chiffrée à sens unique et l'historique des parties. Le journal nginx du jeu contient des adresses IP ; Debian le supprime au bout de 14 jours.
-Les jetons des liens reçus par e-mail n'y sont pas écrits. Un joueur peut exporter ou supprimer son compte depuis le jeu ; il reste ensuite dans les sauvegardes jusqu'à leur effacement (environ 10 semaines).
+Les jetons des liens reçus par e-mail n'y sont pas écrits : pour les pages qui les reçoivent (`/verify`, `/reset`, `/login`, `/register`), nginx ne tient pas de journal d'erreurs. Un joueur peut exporter ou supprimer son compte depuis le jeu ; il reste ensuite dans les sauvegardes jusqu'à leur effacement (environ 10 semaines).

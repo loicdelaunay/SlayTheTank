@@ -23,8 +23,8 @@ export async function fakeImage(aspect: string, transparent: boolean, tint = 120
 /** Deux secondes de trames MP3 vides à 128 kb/s, 44,1 kHz. */
 export const fakeMp3 = (): Buffer => Buffer.concat(Array.from({ length: 77 }, () => { const f = Buffer.alloc(417); f.set([0xff, 0xfb, 0x90, 0x00]); return f; }));
 
-interface Job { id: string; displayName: string; input: string; out: string; state: string }
-type Fault = { when: RegExp; status: number | 'drop'; after?: boolean; times: number };
+interface Job { id: string; displayName: string; input: string; out: string; state: string; ok: number }
+type Fault = { when: RegExp; status: number | 'drop' | 'cut'; after?: boolean; times: number };
 
 export class FakeGoogle {
   readonly objects = new Map<string, Buffer>();
@@ -37,6 +37,8 @@ export class FakeGoogle {
   permissions = ['storage.objects.create', 'storage.objects.get', 'storage.objects.list'];
   /** Coupe le téléchargement d'un .jsonl après ce nombre d'octets, une fois par valeur. */
   cutAt: number[] = [];
+  /** Prévenu à chaque appel, avant la réponse. */
+  onCall: ((call: string) => void) | undefined;
   #faults: Fault[] = [];
   readonly #server = createServer((req, res) => { this.#handle(req, res).catch((e: unknown) => { res.statusCode = 599; res.end(String(e)); }); });
   endpoints: Endpoints = { token: '', storage: '', vertex: '' };
@@ -48,12 +50,15 @@ export class FakeGoogle {
     return this;
   }
   stop(): Promise<void> { this.#server.closeAllConnections(); return new Promise((r) => this.#server.close(() => r())); }
-  /** Prochain appel qui correspond : statut d'erreur, ou coupure. `after` = la demande est exécutée puis la réponse perdue. */
-  fail(when: RegExp, status: number | 'drop', o: { after?: boolean; times?: number } = {}): void { this.#faults.push({ when, status, after: o.after, times: o.times ?? 1 }); }
+  /** Prochain appel qui correspond : statut d'erreur, ou coupure. `after` = la demande est exécutée puis la réponse perdue. `cut` = exécutée, réponse 200 coupée au milieu du corps. */
+  fail(when: RegExp, status: Fault['status'], o: { after?: boolean; times?: number } = {}): void { this.#faults.push({ when, status, after: o.after || status === 'cut', times: o.times ?? 1 }); }
   count(re: RegExp): number { return this.calls.filter((c) => re.test(c)).length; }
 
-  /** Termine un lot : résultats mélangés, répartis sur deux fichiers, avec un doublon. */
-  async finish(id: string, o: { blocked?: (text: string) => boolean; drop?: (text: string) => boolean; state?: string } = {}): Promise<void> {
+  /**
+   * Termine un lot : résultats mélangés, répartis sur deux fichiers, avec un doublon. `rewrite` change le texte de la demande
+   * que Google recopie, `garble` abîme la ligne, `announced` est le nombre d'images que Google dit avoir faites.
+   */
+  async finish(id: string, o: { blocked?: (text: string) => boolean; drop?: (text: string) => boolean; rewrite?: (text: string) => string; garble?: (text: string) => boolean; announced?: number; state?: string } = {}): Promise<void> {
     const job = this.jobs.find((j) => j.id === id);
     if (!job) throw new Error(`lot inconnu ${id}`);
     const lines = (this.objects.get(job.input)?.toString('utf8') ?? '').trim().split('\n'), rows: string[] = [];
@@ -65,13 +70,16 @@ export class FakeGoogle {
       const response = o.blocked?.(text)
         ? { candidates: [{ finishReason: 'IMAGE_SAFETY' }], usageMetadata: { promptTokenCount: 400, thoughtsTokenCount: 100 } }
         : { candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: [{ thought: true, inlineData: { mimeType: 'image/png', data: 'AAAA' } }, { inlineData: { mimeType: transparent ? 'image/png' : 'image/jpeg', data: (await fakeImage(str(cfg, 'aspectRatio') ?? '', transparent, 60 + (i % 180))).toString('base64') } }] } }], usageMetadata };
-      rows.push(JSON.stringify({ status: '', processed_time: '2026-12-26T00:00:00Z', request, response }));
+      const echo: unknown = o.rewrite ? { contents: [{ role: 'user', parts: [{ text: o.rewrite(text) }] }] } : request;
+      const row = JSON.stringify({ status: '', processed_time: '2026-12-26T00:00:00Z', request: echo, response });
+      rows.push(o.garble?.(text) ? row.slice(0, row.length >> 1) : row);
     }
     rows.reverse();
     const half = Math.ceil(rows.length / 2);
     this.objects.set(`${job.out}prediction-x/predictions_00001.jsonl`, Buffer.from(`${rows.slice(0, half).join('\n')}\n`));
     this.objects.set(`${job.out}prediction-x/predictions_00002.jsonl`, Buffer.from([...rows.slice(half), rows[0]].join('\n'))); // doublon, sans saut de ligne final
     job.state = o.state ?? 'JOB_STATE_SUCCEEDED';
+    job.ok = o.announced ?? rows.length;
   }
 
   async #handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -79,13 +87,14 @@ export class FakeGoogle {
     for await (const c of req) chunks.push(c as Buffer);
     const raw = Buffer.concat(chunks), url = new URL(req.url ?? '/', 'http://x'), path = decodeURIComponent(url.pathname), call = `${req.method} ${path}`;
     this.calls.push(call);
+    this.onCall?.(call);
     const fault = this.#faults.find((f) => f.when.test(call) && f.times > 0);
     if (fault) fault.times--;
     if (fault && !fault.after) {
-      if (fault.status === 'drop') { req.socket.destroy(); return; }
+      if (typeof fault.status !== 'number') { req.socket.destroy(); return; }
       return json(res, fault.status, { error: { code: fault.status, status: 'TEST_ERROR', message: `panne ${fault.status}, Bearer ${this.goodToken}` } });
     }
-    const send = (status: number, body: unknown): void => { if (fault) req.socket.destroy(); else json(res, status, body); };
+    const send = (status: number, body: unknown): void => { if (fault?.status === 'cut') cutBody(res, body); else if (fault) req.socket.destroy(); else json(res, status, body); };
 
     if (path === '/token') {
       const jwt = new URLSearchParams(raw.toString()).get('assertion') ?? '', [h = '', c = '', s = ''] = jwt.split('.');
@@ -111,10 +120,10 @@ export class FakeGoogle {
     if (!path.startsWith(vertex)) return send(404, { error: { code: 404, status: 'NOT_FOUND', message: path } });
     const rest = path.slice(vertex.length), body: unknown = raw.length ? JSON.parse(raw.toString()) : null;
     if (body) this.bodies.push({ path: rest, body });
-    const view = (j: Job): object => ({ name: `projects/123/locations/global/batchPredictionJobs/${j.id}`, displayName: j.displayName, state: j.state, completionStats: { successfulCount: '1' } });
+    const view = (j: Job): object => ({ name: `projects/123/locations/global/batchPredictionJobs/${j.id}`, displayName: j.displayName, state: j.state, completionStats: { successfulCount: String(j.ok) } });
     if (rest === 'batchPredictionJobs' && req.method === 'POST') {
       const strip = (u: string | undefined): string => (u ?? '').replace(`gs://${BUCKET}/`, '');
-      const job: Job = { id: String(9000 + this.jobs.length), displayName: str(body, 'displayName') ?? '', input: strip(str(body, 'inputConfig', 'gcsSource', 'uris', 0)), out: strip(str(body, 'outputConfig', 'gcsDestination', 'outputUriPrefix')), state: 'JOB_STATE_PENDING' };
+      const job: Job = { id: String(9000 + this.jobs.length), displayName: str(body, 'displayName') ?? '', input: strip(str(body, 'inputConfig', 'gcsSource', 'uris', 0)), out: strip(str(body, 'outputConfig', 'gcsDestination', 'outputUriPrefix')), state: 'JOB_STATE_PENDING', ok: 0 };
       if (!this.objects.has(job.input)) return send(400, { error: { code: 400, status: 'INVALID_ARGUMENT', message: 'entrée absente' } });
       this.jobs.push(job);
       return send(200, view(job));
@@ -144,6 +153,11 @@ export class FakeGoogle {
     if (cut === undefined) { res.end(data.subarray(from)); return; }
     res.write(data.subarray(from, from + cut), () => setTimeout(() => res.destroy(), 20));
   }
+}
+function cutBody(res: ServerResponse, body: unknown): void {
+  const data = Buffer.from(JSON.stringify(body));
+  res.writeHead(200, { 'content-type': 'application/json', 'content-length': data.length });
+  res.write(data.subarray(0, data.length >> 1), () => setTimeout(() => res.destroy(), 20));
 }
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;

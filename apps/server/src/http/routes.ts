@@ -85,8 +85,12 @@ export function registerRoutes(api: FastifyInstance, d: RouteDeps): void {
   // ─── Comptes ────────────────────────────────────────────────────────────────────────────────────
   api.post('/auth/register', perIp(10, '1 hour'), async (req, reply) => enter(req, reply, await accounts.register(read(bodies.register, req.body))));
 
-  api.post('/auth/login', perIp(40, '15 minutes'), async (req, reply) =>
-    enter(req, reply, await accounts.login({ ...read(bodies.login, req.body), ip: ipKey(req.ip) })));
+  api.post('/auth/login', perIp(40, '15 minutes'), async (req, reply) => {
+    const o = read(bodies.login, req.body);
+    // Une adresse mal formée n'a pas de compte : on répond pareil, sans la soumettre à la base (qui refuse un caractère nul).
+    if (!email.safeParse(o.email).success) throw new AppError('bad-credentials');
+    return enter(req, reply, await accounts.login({ ...o, ip: ipKey(req.ip) }));
+  });
 
   api.post('/auth/logout', async (req, reply) => {
     const s = await session(req, reply);
@@ -98,16 +102,7 @@ export function registerRoutes(api: FastifyInstance, d: RouteDeps): void {
   api.post('/auth/verify', perIp(40, '15 minutes'), async (req, reply) => {
     const { token } = read(bodies.token, req.body);
     const current = await session(req, reply);
-    let user: User;
-    try {
-      user = await accounts.verify(token);
-    } catch (err) {
-      // Lien ouvert deux fois : le compte est déjà confirmé, ce n'est pas une erreur pour lui.
-      if (err instanceof AppError && err.code === 'bad-token' && current?.user.email_verified_at) return { me: await accounts.me(current.user) };
-      throw err;
-    }
-    if (current?.user.id === user.id) return { me: await accounts.me(user) };
-    return enter(req, reply, { user, token: await d.sessions.create(user.id) });
+    return { me: await accounts.me(await accounts.verify(token, current?.user ?? null)) };
   });
 
   api.post('/auth/resend', perIp(20, '1 hour'), async (req, reply) => {

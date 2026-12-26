@@ -13,8 +13,8 @@ const STATUS_IDS: readonly StatusId[] = [
   'puissance', 'calibrage', 'visee', 'reactif', 'fumigene', 'reparation', 'vernis', 'soudure', 'blocage',
   'fissure', 'enraye', 'dessoude', 'incendie', 'dechenille', 'aveugle',
 ];
-/** Altérations à durée utiles pendant le tour ennemi : posées par le joueur, elles perdent 1 avant celui-ci. */
-const COVERS_ENEMY_TURN: readonly StatusId[] = ['fumigene', 'blocage', 'fissure', 'dessoude'];
+/** Altérations négatives à durée : posées par le joueur sur lui-même, elles perdent 1 avant le tour ennemi. */
+const COVERS_ENEMY_TURN: readonly StatusId[] = ['fissure', 'dessoude'];
 /** Déclencheurs qui fournissent une cible (types.ts). */
 const TARGETED: readonly Trigger[] = ['cardPlayed', 'pierce', 'ricochet', 'pierced', 'deflect', 'kill', 'tear', 'crossfire'];
 const COUNTS_X: readonly Trigger[] = ['tear', 'hpLost'];

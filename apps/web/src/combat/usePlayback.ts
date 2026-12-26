@@ -142,6 +142,12 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
         case 'potionUsed': sfx('energy'); return fx.wait(140);
         case 'stance': sfx('drive'); return fx.wait(120);
         case 'summon': next(); sfx('summon'); return fx.wait(320);
+        case 'overdrive': {
+          sfx('drive');
+          const first = b.after.combat?.enemies.find((e) => e.alive), p = first && at(first.id, 'mid');
+          if (p) fx.callout('ricochet', p, t('fx.overdrive'), '', 1000);
+          return fx.wait(480);
+        }
         case 'phase': { sfx('drive'); const p = at(ev.unit, 'mid'); if (p) fx.callout('ricochet', p, t('fx.phase'), '', 1000); fx.shake(body(ev.unit), 1.6); return fx.wait(480); }
         case 'escape': sfx('drive'); next(); return fx.wait(300);
         case 'death': { const p = at(ev.unit, 'mid'); if (p) { sfx('death'); fx.death(p); if (ev.unit === you) fx.shake(fxRoot.current?.parentElement, 1.5); } await fx.wait(260); next(); return fx.wait(200); }

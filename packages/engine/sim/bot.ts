@@ -1,19 +1,18 @@
 /**
- * Bot glouton du simulateur. Il note chaque coup par son espérance (previewShot pour les obus), couvre les dégâts
+ * Bot glouton du simulateur. Il note chaque coup par son espérance (traceShot pour les obus), couvre les dégâts
  * annoncés, puis joue le meilleur rapport valeur / énergie. Il ne lit ni la graine ni l'ordre de la pioche.
  * Une « valeur » de 1 correspond à 1 dégât infligé ou à 1 PV sauvé.
  */
 import type {
   Action, CardInst, CombatPlayer, Cond, Counter, Effect, EventDef, Hook, MapNode, Mods, NodeKind, PendingChoice, PlayerRun, RelicRarity,
-  ApplyResult, RunEffect, RunState, ShotPreview, StatusId, TankId, Unit, Val,
+  RunEffect, RunState, ShotPreview, StatusId, Unit, Val,
 } from '../src/types.ts';
 import { combatOf, costOf, livingEnemies, readVal, seatOf, statusOf, test, unitById } from '../src/combat-read.ts';
 import type { Reader } from '../src/combat-read.ts';
 import { legalCombatActions } from '../src/combat.ts';
 import { reachable } from '../src/map.ts';
-import { previewIntent, previewShot } from '../src/preview.ts';
+import { previewIntent, traceShot } from '../src/preview.ts';
 import { cardBody, cardDef, EVENTS, potionDef, relicDef } from '../src/registry.ts';
-import { applyAction, createRun } from '../src/run.ts';
 import { eventOptions, restHeal, restOptions } from '../src/rooms.ts';
 import { buyRefusal } from '../src/shop.ts';
 
@@ -42,7 +41,7 @@ interface Env {
 // ─── Barèmes ──────────────────────────────────────────────────────────────────────────────────────
 /** Valeur d'un point : sur soi pour les bonus, sur un ennemi pour les altérations négatives. */
 const STATUS: Record<StatusId, number> = {
-  puissance: 6, calibrage: 5, visee: 1.6, reactif: 3, fumigene: 3, reparation: 2.5, vernis: 3.5, soudure: 6, blocage: 2.5,
+  puissance: 6, calibrage: 5, visee: 1.6, reactif: 3, fumigene: 6, reparation: 2.5, vernis: 3.5, soudure: 6, blocage: 5,
   fissure: 4, enraye: 3.5, dessoude: 1, incendie: 2, dechenille: 3.5, aveugle: 3,
 };
 const BUFFS = new Set<StatusId>(['puissance', 'calibrage', 'visee', 'reactif', 'fumigene', 'reparation', 'vernis', 'soudure', 'blocage']);
@@ -199,8 +198,13 @@ function readFight(full: RunState, p: PlayerRun): Fight {
     const intent = previewIntent(s, e.id);
     const shots = intent.targets.includes(p.id) ? intent.shots : undefined;
     const chance = (shots?.chance[p.id] ?? 0) / 100;
-    threat.set(e.id, shots ? shots.dmg * shots.hits * chance : 0);
-    for (let k = 0; shots && chance > 0 && k < shots.hits; k++) odds = addShell(odds, shots.dmg, chance);
+    const direct = intent.direct?.[p.id] ?? 0;
+    threat.set(e.id, (shots ? shots.dmg * shots.hits * chance : 0) + direct);
+    if (direct > 0) odds = addShell(odds, direct, 1);
+    for (let k = 0; shots && k < shots.hits; k++) {
+      const q = k === 0 && shots.first?.player === p.id ? shots.first.chance / 100 : chance; // la Visée ne sert qu'au premier
+      if (q > 0) odds = addShell(odds, shots.dmg, q);
+    }
   }
   /** PV perdus en moyenne avec ce Renfort ; être détruit coûte bien plus que les PV restants. */
   const lossWith = (plating: number): number =>
@@ -225,7 +229,7 @@ function hitValue(f: Fight, unit: Unit, dmg: number): number {
   return real + (dmg >= unit.hp ? 5 + (f.threat.get(unit.id) ?? 0) * f.env.hpPrice : 0) + (real / Math.max(1, unit.hp)) * 2;
 }
 
-function previewValue(f: Fight, preview: ShotPreview, fx: Shot, env: Env, scale: number): number {
+function previewValue(f: Fight, preview: Pick<ShotPreview, 'segments'>, fx: Shot, env: Env, scale: number): number {
   let sum = 0;
   let onPierce = 0;
   let onRicochet = 0;
@@ -261,7 +265,7 @@ function envFor(f: Fight, what: string | { potion: number }, card: CardInst | un
       // Sans cible choisie : tous les ennemis d'un coup (foes), ou la moyenne sur chacun (randomFoe).
       const targets = fx.to === 'randomFoe' ? livingEnemies(c).map((e) => e.id) : [target];
       const each = targets.map((id) => {
-        const preview = previewShot(f.s, f.p.id, what, id);
+        const preview = traceShot(f.s, f.p.id, what, id);
         return preview ? previewValue(f, preview, fx, env, scale) : AVERAGE.shot(fx);
       });
       return (total(each) / Math.max(1, each.length)) * env.num(fx.hits ?? 1);
@@ -314,7 +318,7 @@ function combatAction(s: RunState, p: PlayerRun): Action {
 /** Actions où l'on se défait d'une carte : la moins bonne d'abord. */
 const GIVE_UP = new Set(['exhaust', 'discard', 'remove', 'transform']);
 
-function answer(pending: PendingChoice, legal: readonly Action[] = []): Action {
+export function answer(pending: PendingChoice, legal: readonly Action[] = []): Action {
   const giveUp = GIVE_UP.has(pending.action) && pending.kind !== 'pile';
   const score = (o: CardInst): number =>
     pending.action === 'upgrade' ? paintGain(o) : pending.action === 'free' ? Number(cardBody(o).cost) || 0 : giveUp ? -cardWorth(o) : cardWorth(o);
@@ -447,73 +451,4 @@ export function botAction(s: RunState, playerId: string): Action | null {
     case 'event': return eventAction(p);
     default: return null;
   }
-}
-
-// ─── Partie complète ──────────────────────────────────────────────────────────────────────────────
-export interface GameOptions {
-  seed: string;
-  tanks: TankId[];
-  difficulty: number;
-  /** Appelé après chaque action (tests). */
-  onStep?: (r: ApplyResult, by: string, action: Action) => void;
-}
-export interface GameRecord {
-  seed: string;
-  won: boolean;
-  act: number;
-  floor: number;
-  totalFloors: number;
-  actions: number;
-  killedBy?: string;
-  fights: { encounter: string; kind: string; turns: number; /** PV perdus en moyenne par joueur, en % du maximum. */ lostPct: number }[];
-  offered: string[]; // cartes et artefacts proposés en butin
-  taken: string[];
-  decks: string[][]; // ids finaux, sans doublon, par joueur
-  relics: string[][];
-}
-const MAX_ACTIONS = 40_000;
-
-export function playGame(o: GameOptions): GameRecord {
-  let { state } = createRun({ seed: o.seed, difficulty: o.difficulty, players: o.tanks.map((tank, i) => ({ id: `bot${i + 1}`, name: `Bot ${i + 1}`, tank })) });
-  const rec: GameRecord = { seed: o.seed, won: false, act: 1, floor: 0, totalFloors: 0, actions: 0, fights: [], offered: [], taken: [], decks: [], relics: [] };
-  let hpBefore: number[] = [];
-  let turns = 0;
-  while (state.phase !== 'victory' && state.phase !== 'defeat') {
-    let moved = false;
-    for (const { id } of state.players) {
-      const action = botAction(state, id);
-      if (!action) continue;
-      moved = true;
-      const before = state;
-      if (action.t === 'takeReward') {
-        const r = before.players.find((p) => p.id === id)!.rewards![action.index]!;
-        if (r.kind === 'card' || r.kind === 'bossRelic') rec.taken.push(r.ids![action.pick ?? 0]!);
-      }
-      const result = applyAction(state, id, action);
-      state = result.state;
-      o.onStep?.(result, id, action);
-      if (++rec.actions > MAX_ACTIONS) throw new Error(`partie sans fin : ${o.seed}, acte ${state.act}, salle ${state.floor}, ${state.phase}`);
-
-      if (state.combat) turns = state.combat.turn;
-      if (before.phase === 'map' && state.nodeId !== before.nodeId) { hpBefore = before.players.map((p) => p.hp); turns = 1; }
-      const fight = (before.combat ?? state.combat)?.encounter;
-      if (fight && (before.phase === 'combat' || before.phase === 'map') && state.phase !== 'combat') {
-        const kind = before.combat?.kind ?? 'combat';
-        const lost = state.players.map((p, i) => ((hpBefore[i] ?? p.hp) - (state.phase === 'defeat' ? 0 : p.hp)) / p.maxHp);
-        rec.fights.push({ encounter: fight, kind, turns, lostPct: (100 * total(lost)) / lost.length });
-        for (const p of state.players) {
-          for (const r of p.rewards ?? []) if (r.kind === 'card' || r.kind === 'bossRelic') rec.offered.push(...(r.ids ?? []));
-        }
-      }
-    }
-    if (!moved && state.phase !== 'victory' && state.phase !== 'defeat') throw new Error(`partie bloquée : ${o.seed}, acte ${state.act}, salle ${state.floor}, ${state.phase}`);
-  }
-  return {
-    ...rec,
-    won: state.phase === 'victory',
-    act: state.act, floor: state.floor, totalFloors: state.totalFloors,
-    ...(state.phase === 'defeat' ? { killedBy: state.seenEncounters.at(-1) ?? 'inconnu' } : {}),
-    decks: state.players.map((p) => [...new Set(p.deck.map((c) => c.id))]),
-    relics: state.players.map((p) => p.relics.map((r) => r.id)),
-  };
 }

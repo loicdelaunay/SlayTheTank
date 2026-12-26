@@ -59,6 +59,20 @@ export function gainPotion(p: PlayerRun, id: string): boolean {
   p.potions[slot] = id;
   return true;
 }
+/** Salles qui montrent un butin : ce qui n'a pas trouvé de place y attend le joueur. */
+const LOOT_ROOMS: readonly RunState['phase'][] = ['reward', 'treasure', 'event', 'shop', 'rest'];
+/** Ravitaillement gagné hors butin. Sans emplacement libre, il rejoint le butin de la salle ; ailleurs, il est perdu et on le dit. */
+function givePotion(c: Ctx, id: string): void {
+  const { s, p, ev } = c;
+  if (gainPotion(p, id)) return;
+  if (LOOT_ROOMS.includes(s.phase)) (p.rewards ??= []).push({ kind: 'potion', ids: [id] });
+  else ev.push({ e: 'potionLost', player: p.id, id });
+}
+/** En quittant la salle : un ravitaillement resté là faute de place est perdu. */
+export function leavePotions({ p, ev }: Ctx): void {
+  if (p.potions.includes(null)) return; // il restait de la place : le joueur n'en voulait pas
+  for (const r of p.rewards ?? []) if (r.kind === 'potion' && !r.taken && r.ids?.[0]) ev.push({ e: 'potionLost', player: p.id, id: r.ids[0] });
+}
 export function gainRelic(c: Ctx, id: string): void {
   const def = relicDef(id);
   const shopPct = runMod(c.p, 'shopPct');
@@ -140,7 +154,7 @@ export function runEffects(c: Ctx, effects: readonly RunEffect[]): void {
       case 'loseRelic': loseRelic(c); break;
       case 'potion': {
         const id = fx.id ?? rollPotion(s, p, 'event');
-        if (id) gainPotion(p, id); // sans emplacement libre, il est perdu
+        if (id) givePotion(c, id);
         break;
       }
       case 'gainCard': gainCard(c, newCard(s, fx.id, fx.upgraded)); break;
@@ -168,14 +182,16 @@ export function runEffects(c: Ctx, effects: readonly RunEffect[]): void {
 }
 
 const losable = (p: PlayerRun): number[] => p.relics.flatMap((r, i) => (relicDef(r.id).rarity === 'starter' ? [] : [i]));
-function loseRelic({ s, p }: Ctx): void {
+function loseRelic(c: Ctx): void {
+  const { s, p } = c;
   const i = pick(s, stream(s, p, 'misc'), losable(p));
   if (i === undefined) return;
   const [gone] = p.relics.splice(i, 1);
   // Un emplacement gagné avec l'artefact repart avec lui, vide de préférence.
   for (let k = relicDef(gone!.id).mods?.potionSlots ?? 0; k > 0; k--) {
     const empty = p.potions.lastIndexOf(null);
-    p.potions.splice(empty >= 0 ? empty : p.potions.length - 1, 1);
+    const [evicted] = p.potions.splice(empty >= 0 ? empty : p.potions.length - 1, 1);
+    if (evicted) givePotion(c, evicted);
   }
 }
 
@@ -299,6 +315,29 @@ export function chooseEvent(c: Ctx, option: number): void {
   p.event.chosen = option;
   p.event.outcome = def.result; // remplacé par le texte du tirage s'il y en a un
   runEffects(c, def.effects);
+}
+
+/** Vrai si ces effets ne coûtent rien et ne laissent aucune trace fâcheuse, quoi que dise le sort. */
+function harmless(effects: readonly RunEffect[]): boolean {
+  return effects.every((fx) => {
+    switch (fx.op) {
+      case 'scrap': case 'maxHp': return fx.n >= 0;
+      case 'hurt': case 'loseRelic': return false;
+      case 'gainCard': return cardDef(fx.id).pool !== 'malus';
+      case 'deck': return fx.action === 'upgrade'; // retirer, copier ou transformer au hasard peut abîmer un paquet
+      case 'chance': return harmless(fx.then) && harmless(fx.else ?? []);
+      case 'relic': return fx.id === undefined || harmless(relicDef(fx.id).onPickup ?? []);
+      case 'heal': case 'potion': case 'cardReward': return true;
+    }
+  });
+}
+/** Événement d'un joueur absent : la première option ouverte sans contrepartie, sinon rien du tout. */
+export function skipEvent(c: Ctx): void {
+  const { event } = c.p;
+  const safe = event && eventOptions(c.p).find((i) => harmless(eventDef(event.id).options[i]!.effects));
+  if (safe === undefined) return;
+  chooseEvent(c, safe);
+  settlePending(c);
 }
 
 // ─── Ravitaillements hors combat ──────────────────────────────────────────────────────────────────

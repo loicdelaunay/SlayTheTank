@@ -6,7 +6,9 @@
  *  - Vitesse : cartes à 0, pioche, longues séries dans le même tour.
  * Rappel de la règle du tank : 3 rebonds, 100 % des dégâts gardés, +2 dégâts par rebond, retour sur le Flanc sans voisin.
  */
-import type { CardDef } from '../types.ts';
+import type { CardDef, Cond } from '../types.ts';
+
+const MARBLE_COMES_BACK: Cond = { k: 'all', cs: [{ k: 'lastShot', is: 'ricochet' }, { k: 'counter', of: 'shotsThisTurn', lte: 5 }] };
 
 const cards: CardDef[] = [
   // ─── Départ ─────────────────────────────────────────────────────────────────────────────────────
@@ -279,16 +281,17 @@ const cards: CardDef[] = [
     id: 'billard-serie-en-cours', pool: 'billard', rarity: 'uncommon', type: 'system',
     name: { fr: 'Série en cours', en: 'On a Streak' },
     cost: 1, target: 'none',
-    effects: [{ op: 'power', hook: { on: 'cardPlayed', every: 4, do: [{ op: 'draw', n: 1 }, { op: 'plating', n: 3, to: 'self' }] } }],
-    up: { effects: [{ op: 'power', hook: { on: 'cardPlayed', every: 3, do: [{ op: 'draw', n: 1 }, { op: 'plating', n: 3, to: 'self' }] } }] },
+    // Limitée par tour : avec des cartes gratuites qui se repiochent dans un petit paquet, elle tournerait sans fin.
+    effects: [{ op: 'power', hook: { on: 'cardPlayed', every: 4, perTurn: 3, do: [{ op: 'draw', n: 1 }, { op: 'plating', n: 3, to: 'self' }] } }],
+    up: { effects: [{ op: 'power', hook: { on: 'cardPlayed', every: 3, perTurn: 3, do: [{ op: 'draw', n: 1 }, { op: 'plating', n: 3, to: 'self' }] } }] },
     art: 'A long chain of falling dominoes winding between paint pots, a small green tank model racing just ahead of the last falling piece',
   },
   {
     id: 'billard-vitesse-de-pointe', pool: 'billard', rarity: 'uncommon', type: 'maneuver',
     name: { fr: 'Vitesse de pointe', en: 'Top Speed' },
     cost: 1, target: 'none',
-    effects: [{ op: 'plating', n: 7, to: 'self' }, { op: 'status', id: 'fumigene', n: 2, to: 'self' }],
-    up: { effects: [{ op: 'plating', n: 10, to: 'self' }, { op: 'status', id: 'fumigene', n: 2, to: 'self' }] },
+    effects: [{ op: 'plating', n: 7, to: 'self' }, { op: 'status', id: 'fumigene', n: 1, to: 'self' }],
+    up: { effects: [{ op: 'plating', n: 10, to: 'self' }, { op: 'status', id: 'fumigene', n: 1, to: 'self' }] },
     art: 'A light tank model blurred by speed, crossing a cardboard bridge, trailing a long veil of cotton dust that hides everything behind it',
   },
 
@@ -356,14 +359,15 @@ const cards: CardDef[] = [
     name: { fr: 'Bille fétiche', en: 'Lucky Marble' },
     flavor: { fr: 'Elle revient toujours. Personne ne sait d’où.', en: 'It always comes back. Nobody knows from where.' },
     cost: 0, target: 'enemy', exhaust: true,
+    // Elle ne revient que cinq fois par tour : contre un Blindage qui ne s'use pas, elle finirait le combat à elle seule.
     effects: [
       { op: 'shot', dmg: 3, pen: 3 },
-      { op: 'if', c: { k: 'lastShot', is: 'ricochet' }, then: [{ op: 'addCard', card: 'billard-bille-fetiche', where: 'hand' }] },
+      { op: 'if', c: MARBLE_COMES_BACK, then: [{ op: 'addCard', card: 'billard-bille-fetiche', where: 'hand' }] },
     ],
     up: {
       effects: [
         { op: 'shot', dmg: 5, pen: 3 },
-        { op: 'if', c: { k: 'lastShot', is: 'ricochet' }, then: [{ op: 'addCard', card: 'billard-bille-fetiche', where: 'hand', upgraded: true }] },
+        { op: 'if', c: MARBLE_COMES_BACK, then: [{ op: 'addCard', card: 'billard-bille-fetiche', where: 'hand', upgraded: true }] },
       ],
     },
     art: 'One old chipped glass marble with a swirling amber heart, resting alone in a velvet-lined matchbox, glowing softly under the lamp',

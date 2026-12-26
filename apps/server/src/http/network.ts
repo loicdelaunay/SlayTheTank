@@ -44,6 +44,9 @@ export function ipKey(address: string): string {
   return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '').toLowerCase()).join(':');
 }
 
+/** Réseau d'une clé rendue par `ipKey` : /24 en IPv4, /48 en IPv6, soit ses trois premiers groupes. */
+export const networkKey = (key: string): string => key.split(/[.:]/).slice(0, 3).join('.');
+
 /** Origine autorisée à ouvrir le WebSocket et à modifier : la nôtre, ou localhost en développement. */
 export function originAllowed(origin: string | undefined, cfg: Pick<Config, 'origins' | 'allowLocalOrigins'>): boolean {
   if (!origin) return false;

@@ -34,9 +34,9 @@ const commons: CardDef[] = [
   {
     id: 'neutral-fumee-de-coton', name: { fr: 'Fumée de coton', en: 'Cotton Smoke' },
     pool: 'neutral', rarity: 'common', type: 'maneuver', cost: 1, target: 'none',
-    effects: [{ op: 'plating', n: 4, to: 'self' }, { op: 'status', id: 'fumigene', n: 2, to: 'self' }],
-    up: { effects: [{ op: 'plating', n: 8, to: 'self' }, { op: 'status', id: 'fumigene', n: 2, to: 'self' }] },
-    flavor: { fr: 'De près, c\'est du coton. De près, personne ne vise.', en: 'Up close it is cotton. Nobody aims up close.' },
+    effects: [{ op: 'plating', n: 4, to: 'self' }, { op: 'status', id: 'fumigene', n: 1, to: 'self' }],
+    up: { effects: [{ op: 'plating', n: 8, to: 'self' }, { op: 'status', id: 'fumigene', n: 1, to: 'self' }] },
+    flavor: { fr: 'De près, c’est du coton. De près, personne ne vise.', en: 'Up close it is cotton. Nobody aims up close.' },
     art: 'Fluffy grey cotton wool pulled into a thick smoke cloud swallowing the front half of a tiny tan plastic tank on a green cutting mat',
   },
   {
@@ -60,12 +60,13 @@ const commons: CardDef[] = [
     pool: 'neutral', rarity: 'common', type: 'maneuver', cost: 1, target: 'none',
     effects: [{ op: 'draw', n: 3 }, { op: 'handPick', action: 'discard', n: 1 }],
     up: { effects: [{ op: 'draw', n: 4 }, { op: 'handPick', action: 'discard', n: 1 }] },
-    flavor: { fr: 'Étape 7 : voir étape 12. Étape 12 : voir étape 7.', en: 'Step 7: see step 12. Step 12: see step 7.' },
+    flavor: { fr: 'Étape 7 : voir étape 12. Étape 12 : voir étape 7.', en: 'Step 7: see step 12. Step 12: see step 7.' },
     art: 'An unfolded instruction leaflet showing only an exploded diagram of tank parts and arrows, held open on a workbench by two paint pots',
   },
   {
-    id: 'neutral-goutte-d-huile', name: { fr: 'Goutte d\'huile', en: 'Drop of Oil' },
-    pool: 'neutral', rarity: 'common', type: 'maneuver', cost: 0, target: 'none',
+    // Épuise : gratuites et remplacées par leur propre pioche, deux exemplaires se repiocheraient l'un l'autre sans fin.
+    id: 'neutral-goutte-d-huile', name: { fr: 'Goutte d’huile', en: 'Drop of Oil' },
+    pool: 'neutral', rarity: 'common', type: 'maneuver', cost: 0, target: 'none', exhaust: true,
     effects: [{ op: 'status', id: 'visee', n: 2, to: 'self' }, { op: 'draw', n: 1 }],
     up: { effects: [{ op: 'status', id: 'visee', n: 4, to: 'self' }, { op: 'draw', n: 1 }] },
     flavor: { fr: 'La tourelle ne grince plus. Le voisin, si.', en: 'The turret stopped squeaking. The neighbour did not.' },
@@ -108,7 +109,7 @@ const commons: CardDef[] = [
         { op: 'if', c: { k: 'targetTouchedByAlly' }, then: [{ op: 'draw', n: 1 }] },
       ],
     },
-    flavor: { fr: 'Visez le rose. Non, l\'autre rose.', en: 'Aim for the pink. No, the other pink.' },
+    flavor: { fr: 'Visez le rose. Non, l’autre rose.', en: 'Aim for the pink. No, the other pink.' },
     art: 'A shell bursting into a bright pink paint splash on the flank of a grey miniature tank, wet drops running down its road wheels',
   },
 ];
@@ -116,7 +117,7 @@ const commons: CardDef[] = [
 // ─── Peu communes (10, dont 2 coop) ───────────────────────────────────────────────────────────────
 const uncommons: CardDef[] = [
   {
-    id: 'neutral-voile-aerographe', name: { fr: 'Voile d\'aérographe', en: 'Airbrush Haze' },
+    id: 'neutral-voile-aerographe', name: { fr: 'Voile d’aérographe', en: 'Airbrush Haze' },
     pool: 'neutral', rarity: 'uncommon', type: 'maneuver', cost: 1, target: 'none', exhaust: true,
     effects: [{ op: 'status', id: 'aveugle', n: 2, to: 'foes' }],
     up: { effects: [{ op: 'status', id: 'aveugle', n: 2, to: 'foes' }, { op: 'draw', n: 2 }] },
@@ -144,7 +145,7 @@ const uncommons: CardDef[] = [
     pool: 'neutral', rarity: 'uncommon', type: 'maneuver', cost: 0, target: 'none', exhaust: true,
     effects: [{ op: 'pilePick', from: 'discard', n: 1 }],
     up: { effects: [{ op: 'pilePick', from: 'discard', n: 2 }] },
-    flavor: { fr: '« Ça peut servir. » Pour une fois, oui.', en: '"Might come in handy." For once, it did.' },
+    flavor: { fr: '« Ça peut servir. » Pour une fois, oui.', en: '“Might come in handy.” For once, it did.' },
     art: 'An old metal biscuit tin overflowing with leftover plastic tank wheels, hatches and tiny shovels, a hand of tweezers digging inside',
   },
   {
@@ -156,7 +157,7 @@ const uncommons: CardDef[] = [
     art: 'An upturned yellow paint pot launching a stream of thick paint blobs shaped like cannon shells toward a sloped armor plate',
   },
   {
-    id: 'neutral-carnet-d-angles', name: { fr: 'Carnet d\'angles', en: 'Angle Notebook' },
+    id: 'neutral-carnet-d-angles', name: { fr: 'Carnet d’angles', en: 'Angle Notebook' },
     pool: 'neutral', rarity: 'uncommon', type: 'system', cost: 1, target: 'none',
     effects: [{ op: 'power', hook: { on: 'deflect', do: [{ op: 'status', id: 'visee', n: 2, to: 'self' }] } }],
     up: { effects: [{ op: 'power', hook: { on: 'deflect', do: [{ op: 'status', id: 'visee', n: 3, to: 'self' }] } }] },
@@ -192,7 +193,7 @@ const uncommons: CardDef[] = [
         { op: 'if', c: { k: 'targetTouchedByAlly' }, then: [{ op: 'shot', dmg: 10, pen: 6 }] },
       ],
     },
-    flavor: { fr: 'La tenaille, c\'est toi et l\'autre.', en: 'You are one jaw. Find the other.' },
+    flavor: { fr: 'La tenaille, c’est toi et l’autre.', en: 'You are one jaw. Find the other.' },
     art: 'A pair of steel pliers with a small toy tank riding on each jaw, both closing in on a lone rust-red plastic tank',
   },
   {
@@ -220,7 +221,7 @@ const rares: CardDef[] = [
     pool: 'neutral', rarity: 'rare', type: 'system', cost: 2, target: 'none',
     effects: [{ op: 'armor', n: 2, to: 'self', dur: 'combat' }, { op: 'mod', mods: { wear: -1 } }],
     up: { effects: [{ op: 'armor', n: 3, to: 'self', dur: 'combat' }, { op: 'mod', mods: { wear: -1 } }] },
-    flavor: { fr: 'Ce qu\'on ne voit pas tient le reste.', en: 'The part nobody sees holds the rest.' },
+    flavor: { fr: 'Ce qu’on ne voit pas tient le reste.', en: 'The part nobody sees holds the rest.' },
     art: 'A complete model tank evenly coated in smooth matte grey primer, standing on a cork stand with a primer spray can behind it',
   },
   {
@@ -236,7 +237,7 @@ const rares: CardDef[] = [
     pool: 'neutral', rarity: 'rare', type: 'maneuver', cost: 1, target: 'none', exhaust: true,
     effects: [{ op: 'handPick', action: 'copy', n: 1 }],
     up: { cost: 0 },
-    flavor: { fr: 'L\'original jure qu\'il est l\'original.', en: 'The original swears it is the original.' },
+    flavor: { fr: 'L’original jure qu’il est l’original.', en: 'The original swears it is the original.' },
     art: 'A blue silicone mould peeled open to reveal a perfect cream resin copy of a tank turret beside the grey original',
   },
   {
@@ -244,7 +245,7 @@ const rares: CardDef[] = [
     pool: 'neutral', rarity: 'rare', type: 'system', cost: 2, target: 'none', coopOnly: true,
     effects: [{ op: 'power', hook: { on: 'turnStart', do: [{ op: 'draw', n: 1, to: 'team' }] } }],
     up: { cost: 1 },
-    flavor: { fr: 'Le bazar de chacun fait la réserve de tous.', en: 'One tank\'s clutter, everyone\'s stockpile.' },
+    flavor: { fr: 'Le bazar de chacun fait la réserve de tous.', en: 'One tank’s clutter, everyone’s stockpile.' },
     art: 'A long wooden workbench under a warm lamp with four half-built tanks of different colors parked side by side among shared tools',
   },
   {
@@ -276,7 +277,7 @@ const malus: CardDef[] = [
   {
     id: 'malus-eclat', name: { fr: 'Éclat de peinture', en: 'Paint Chip' },
     pool: 'malus', rarity: 'special', type: 'malus', cost: 0, target: 'none', effects: [{ op: 'loseHp', n: 1, to: 'self' }], exhaust: true,
-    flavor: { fr: 'Petit, pointu, sous l\'ongle.', en: 'Small, sharp, under the fingernail.' },
+    flavor: { fr: 'Petit, pointu, sous l’ongle.', en: 'Small, sharp, under the fingernail.' },
     art: 'A sharp jagged flake of blue paint popping off a scuffed plastic surface, bare grey material exposed underneath',
   },
   {
@@ -297,7 +298,7 @@ const malus: CardDef[] = [
     id: 'malus-soudure-froide', name: { fr: 'Soudure froide', en: 'Cold Solder' },
     pool: 'malus', rarity: 'special', type: 'malus', cost: 'unplayable', target: 'none', effects: [],
     inHand: [{ on: 'turnEnd', do: [{ op: 'status', id: 'dessoude', n: 2, to: 'self' }] }],
-    flavor: { fr: 'Ça tient. Tant qu\'on ne regarde pas.', en: 'It holds. As long as nobody looks.' },
+    flavor: { fr: 'Ça tient. Tant qu’on ne regarde pas.', en: 'It holds. As long as nobody looks.' },
     art: 'A dull lumpy solder blob cracking apart between two small brass brackets, leaving a visible gap and loose grey crumbs',
   },
   {
@@ -317,7 +318,7 @@ const malus: CardDef[] = [
     id: 'malus-notice-dechiree', name: { fr: 'Notice déchirée', en: 'Torn Manual' },
     pool: 'malus', rarity: 'special', type: 'malus', cost: 'unplayable', target: 'none', effects: [],
     inHand: [{ on: 'cardPlayed', if: { k: 'cardCost', lte: 0 }, do: [{ op: 'loseHp', n: 1, to: 'self' }] }],
-    flavor: { fr: 'Il manque la page « attention ».', en: 'The "warning" page is gone.' },
+    flavor: { fr: 'Il manque la page « attention ».', en: 'The “warning” page is gone.' },
     art: 'A paper instruction sheet ripped in half across an exploded tank drawing, the two pieces curling apart on a stained workbench',
   },
   {

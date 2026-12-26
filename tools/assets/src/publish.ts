@@ -7,7 +7,7 @@ import { writeAtomic, writeJson } from './files.ts';
 import { inspect, render } from './images.ts';
 import { localTakes } from './jobs.ts';
 import { at, isRecord } from './json.ts';
-import { mp3Seconds } from './mp3.ts';
+import { loopFits, mp3Seconds } from './mp3.ts';
 import { FAMILIES, SPECS } from './style.ts';
 
 export interface ManifestImage { src: string; w: number; h: number }
@@ -54,8 +54,9 @@ export async function publish(ctx: Ctx): Promise<Manifest> {
     if (isTrack) {
       const data = readFileSync(take.path), seconds = mp3Seconds(data);
       if (!seconds) { problems.push(`${key} : fichier audio illisible`); continue; }
-      if (pick.loop && pick.loop[1] > seconds) problems.push(`${key} : la boucle finit après la fin du morceau (${Math.round(seconds)} s)`);
-      next.music[id] = { src: put(`${key}.${digest(data)}.mp3`, data), ...(pick.loop && { loopStart: pick.loop[0], loopEnd: Math.min(pick.loop[1], seconds) }) };
+      const loop = pick.loop && loopFits(pick.loop, seconds) ? pick.loop : undefined;
+      if (pick.loop && !loop) problems.push(`${key} : la boucle ${pick.loop.join('-')} sort du morceau (${seconds.toFixed(1)} s), publié sans elle : il recommencera du début`);
+      next.music[id] = { src: put(`${key}.${digest(data)}.mp3`, data), ...(loop && { loopStart: loop[0], loopEnd: Math.min(loop[1], seconds) }) };
       bytes += data.length;
     } else if (asset) {
       const spec = SPECS[asset.family], check = await inspect(take.path, spec);

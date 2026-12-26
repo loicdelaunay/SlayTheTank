@@ -68,8 +68,8 @@ Pour chaque obus tiré par A sur B :
 6. **Rebond** : vers le voisin annoncé de B = premier ennemi en vie à droite, sinon premier en vie à gauche. Dégâts × `bounceDmgPct` (50 % par
    défaut, arrondi en dessous) + `bounceDmg`, PEN + `bouncePen`, sur le Flanc, nouveau jet. Un obus peut revenir sur une cible déjà touchée.
    Sans voisin, l'obus est perdu (exception : Billard).
-7. **Usure et arrachage** : un point arraché à un ennemi par un joueur (ricochet, `tear`, `armor` négatif) déclenche `tear`.
-   Le blindage ne descend pas sous 0.
+7. **Usure et arrachage** : un point arraché à un ennemi par un joueur (ricochet, `tear`, `armor` négatif) déclenche `tear`. L'usure compte
+   donc comme un arrachage, et les textes le disent. Le blindage ne descend pas sous 0.
 8. Un obus d'un joueur ne vise ni ne blesse jamais un joueur. Un obus ennemi qui ricoche sur un joueur est perdu (exception : Rempart).
 9. Obus multiples (`hits`) : résolus l'un après l'autre. Si la cible meurt, les obus restants visent le voisin annoncé.
 
@@ -77,17 +77,23 @@ Exemple de référence (à garder en test) : obus PEN 7, 9 dégâts, sur la Fort
 S'il ricoche, Forteresse passe à 8 et l'obus frappe le Flanc 1 du Moustique à 100 % pour 4 dégâts. Le même obus suivant a 40 % sur la Forteresse.
 
 ### 3.2 Tour
-- **Début du tour des joueurs** : Renfort remis à 0 (sauf `blocage` et `platingKept`), blindage temporaire expiré, `incendie` (perte X, puis −1),
+- **Début du tour des joueurs** : `fumigene` −1, Renfort remis à 0 (sauf `platingKept`, ou `blocage`, qui perd alors 1), blindage temporaire expiré, `incendie` (perte X, puis −1),
   énergie = 3 + mods, pioche 5 + mods (la main garde les cartes Conservées, maximum 10), déclencheurs `turnStart`.
 - **Actions** : les joueurs jouent en même temps ; le serveur applique les actions une par une dans l'ordre d'arrivée.
 - **Prêt** : quand tous les joueurs en vie sont prêts et sans choix en attente, fin du tour : `turnEnd`, `soudure`, `reparation`, pannes en main, Volatile,
   défausse de la main, puis −1 aux altérations à durée des joueurs. Un joueur prêt peut annuler tant que le tour n'est pas fini.
-- **Tour des ennemis**, de gauche à droite : début (Renfort à 0, `incendie`), exécution de l'intention, fin (−1 aux altérations à durée).
-  Puis chacun annonce son intention suivante et ses cibles.
-- Durées décroissantes à la fin du tour de leur porteur : `fumigene`, `fissure`, `enraye`, `dessoude`, `dechenille`, `aveugle`, `blocage`.
-  Une altération posée par un ennemi pendant son tour n'est pas décomptée avant la fin du prochain tour du joueur.
+- **Tour des ennemis** : `fumigene` −1 pour tout leur camp, puis, de gauche à droite : début (Renfort à 0 sauf `blocage`, `incendie`), exécution
+  de l'intention, fin (−1 aux altérations à durée). Puis chacun annonce son intention suivante et ses cibles.
+- **Durées**. À la fin du tour de leur porteur : `fissure`, `enraye`, `dessoude`, `dechenille`, `aveugle`. Une altération posée par un ennemi
+  pendant son tour n'est pas décomptée avant la fin du prochain tour du joueur.
+  Au DÉBUT du tour de leur camp, après avoir servi : `fumigene` et `blocage`. 1 Fumigène protège donc un tour adverse complet, 1 Arc-boutement
+  garde le Renfort une fois ; le nombre affiché est celui des tours encore couverts.
+- `incendie` : ce qu'il détruit revient à la dernière unité qui l'a posé (statistiques, « quand tu détruis un ennemi »).
+- **Surrégime** : à partir du tour 30, au début de chaque tour des joueurs, tous les ennemis gagnent 2 `puissance` et 2 `calibrage`
+  (événement `overdrive`, mot-clé dans l'aide). Aucun combat ne peut durer indéfiniment.
 - `vernis` X : annule les X prochaines altérations négatives reçues.
-- Limite de sécurité : 100 cartes jouées par joueur et par tour ; 50 déclenchements imbriqués.
+- Limite de sécurité : 100 cartes jouées par joueur et par tour ; 50 déclenchements imbriqués. Une carte gratuite ne doit pas pouvoir y mener seule :
+  elle s'épuise si elle se remplace, ou son effet répétable est limité par tour.
 
 ### 3.3 Coop
 - PV ennemis × [1 ; 1,9 ; 2,75 ; 3,5] selon le nombre de joueurs (arrondi). Blindage inchangé.
@@ -95,6 +101,9 @@ S'il ricoche, Forteresse passe à 8 et l'obus frappe le Flanc 1 du Moustique à 
   Dégâts ennemis × [1 ; 1,25 ; 1,15 ; 1,1]. Une altération « target » touche les mêmes joueurs ; `foes` les touche tous.
   Constantes regroupées dans `balance.ts`, réglées par simulation.
 - Si une cible annoncée est hors combat, l'ennemi vise un autre joueur en vie.
+- Si un joueur quitte le combat, les PV (actuels et max) des ennemis en vie sont multipliés par le rapport des deux coefficients, arrondis, minimum 1.
+- Tour d'un absent passé après vote, hors combat : butin sans choix ramassé ; dans un événement, la première option ouverte sans contrepartie
+  (ni PV, ni ferraille, ni Panne, ni choix dans le paquet, ni tirage qui peut en coûter), sinon aucune.
 
 ### 3.4 Les quatre tanks
 | Tank | PV | Blindage | Règle propre |
@@ -116,7 +125,8 @@ Ces règles sont codées dans le moteur (`tanks.ts` + `combat.ts`) ; `TankDef.mo
 - **Marchand** : 5 cartes du tank, 2 neutres, 3 artefacts (dont 1 de rareté boutique), 3 ravitaillements, retrait de carte 75 (+25 à chaque fois). Prix : cartes 50/75/150, artefacts 150/250/300 (boutique 150),
   ravitaillements 50/75/100, ±5 %, une carte en promo à −50 %.
 - **Repos** : `repair` soigne 30 % des PV max ; `paint` peint une carte ; `scavenge` rapporte 40 ferraille. Une seule action.
-- 3 emplacements de ravitaillement. Ferraille de départ : 99. Chaque joueur a sa ferraille, ses choix et ses artefacts, tirés pour lui.
+- 3 emplacements de ravitaillement. Un ravitaillement gagné hors butin sans emplacement libre attend dans la salle (`rewards`) : il se prend une fois
+  de la place faite ; laissé là, il est perdu (événement `potionLost`). Ferraille de départ : 99. Chaque joueur a sa ferraille, ses choix et ses artefacts, tirés pour lui.
 - La carte revient quand tous les joueurs ont cliqué « Continuer ». Le nœud suivant est voté ; le vote se dépouille quand tous ont voté.
 - **Difficulté** (cumulative) : 1 élites plus nombreuses (×1,6) ; 2 ennemis normaux +10 % dégâts ; 3 élites +10 % dégâts ; 4 boss +10 % dégâts ; 5 soin entre actes 50 % ; 6 départ à 90 % des PV ;
   7 ennemis normaux et élites +8 % PV ; 8 boss +8 % PV, +1 blindage ; 9 une Panne « Rouille » dans le deck de départ ; 10 tous les ennemis +1 PEN.
@@ -137,7 +147,7 @@ Règles d'écriture : FR d'abord, EN soigné (pas de traduction littérale) ; to
 ou effet recopié d'un jeu existant. Une carte de départ : 9 dégâts PEN 5 coût 1, ou 5 Renfort coût 1. Ordres de grandeur d'une carte à 1 énergie : commune 10–12 dégâts PEN 5–6, ou 7–8 Renfort ; peu commune +20 % ou un effet ; rare change
 la façon de jouer. Les raretés n'achètent pas que des chiffres : chaque tank a 3 ou 4 axes de deck identifiables qui se croisent.
 Ennemis : dégâts et PEN tels qu'un tank à blindage 6 subit en moyenne 8–10 par tour en début d'acte I, 14–18 en fin d'acte I, 20–28 à l'acte II, 28–40 à l'acte III, avant Renfort. PEN 3–8 acte I, 5–11 acte II, 7–14 acte III. PV normaux
-14–50 / 35–95 / 50–130 ; élites 80–110 / 130–170 / 180–230 ; boss 220–260 / 350–400 / 480–560. Blindage 1–9.
+14–50 / 35–95 / 50–130 (exception voulue : la Forteresse de la maquette de référence, 54–60) ; élites 80–110 / 130–170 / 180–230 ; boss 220–260 / 350–400 / 480–560. Blindage 1–9.
 
 ## 6. Architecture
 ```
@@ -153,13 +163,15 @@ Le client n'a jamais la graine, l'ordre de la pioche ni les tirages à venir. Le
 ```ts
 createRun(o: { seed: string; difficulty: number; players: { id: string; name: string; tank: TankId }[] }): ApplyResult
 applyAction(state: RunState, playerId: string, action: Action): ApplyResult   // ne modifie pas `state` ; lève EngineError(code)
-forceReady(state, playerId): ApplyResult        // après vote : résout au hasard un choix en attente, puis « prêt » ; hors combat : passe la salle
+forceReady(state, playerId): ApplyResult        // après vote : résout au hasard un choix en attente, puis « prêt » ; hors combat : passe la salle sans rien coûter
 removePlayer(state, playerId): ApplyResult       // abandon : son tank quitte la partie
-viewFor(state, playerId): RunView               // pioche triée, mains des alliés masquées (cartes remplacées par id 'hidden'), pending des autres retiré
+viewFor(state, playerId): RunView               // sa pioche triée ; mains ET pioches des alliés réduites à leur taille (id 'hidden', uid 'h0', 'h1'…), pending des autres retiré
 legalActions(state, playerId): Action[]         // pour les bots et les tests
-previewShot(view: RunView | RunState, playerId, cardUid | {potion: slot}, targetId): ShotPreview | null
-previewIntent(view, enemyUnitId): IntentPreview
+previewShot(view: RunView | RunState, playerId, cardUid | {potion: slot}, targetId): ShotPreview | null   // trajet du 1er obus, nombre d'obus, dégâts moyens
+previewIntent(view, enemyUnitId): IntentPreview // tirs, dégâts directs, Renfort ; effets CERTAINS des ennemis placés à gauche compris (leurs tirs, non)
 cardNumbers(view | null, playerId, card: CardInst): valeurs courantes (dégâts, PEN, Renfort) pour colorer le texte
+traitNumbers(view, enemyUnitId): mêmes valeurs pour les réactions d'un ennemi (describeEnemyTraits)
+// La Visée ne sert qu'au premier obus : PEN et chance annoncées sont celles de toute la salve, et `first` / `next` disent ce qui change.
 describeCard(card: {id, up}, lang, ctx?): string   // balises : **mot-clé**, {pen:7}, {dmg:9}, {plating:5}, {armor:4}, {energy:1}, {part:2}
 describeRelic, describePotion, describeEventOption, describeStatus, describeMove, describeMods, KEYWORDS
 content : CARDS, RELICS, POTIONS, ENEMIES, ENCOUNTERS, EVENTS, TANKS, STATUSES (dictionnaires par id)

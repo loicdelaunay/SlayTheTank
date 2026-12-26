@@ -95,6 +95,8 @@ export interface Config {
   /** Multiplie toutes les limites de débit. Relevé dans les tests seulement. */
   rateScale: number;
   awayVoteAfterMs: number;
+  /** Un joueur connecté que la partie attend depuis ce délai, sans un geste, est tenu pour absent. */
+  idleAfterMs: number;
   waitingTtlMs: number;
   playingTtlMs: number;
   /** Regroupement des enregistrements de partie. */
@@ -175,6 +177,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     scryptLogN: 15,
     rateScale: 1,
     awayVoteAfterMs: e.AWAY_VOTE_AFTER_MS,
+    idleAfterMs: LIMITS.idleAfterMs,
     waitingTtlMs: e.WAITING_TTL_MINUTES * MINUTE,
     playingTtlMs: e.PLAYING_TTL_DAYS * DAY,
     saveDelayMs: 250,

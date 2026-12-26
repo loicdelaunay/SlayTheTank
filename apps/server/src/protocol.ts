@@ -29,7 +29,8 @@ export interface Me {
  POST /api/auth/register   { email, password, name, lang, acceptTerms: true }  → { me }          (envoie l'e-mail de confirmation)
  POST /api/auth/login      { email, password }                                 → { me }
  POST /api/auth/logout                                                          → { ok: true }
- POST /api/auth/verify     { token }                                            → { me }
+ POST /api/auth/verify     { token }                                            → { me }          (401 `unauthorized` si ce navigateur
+                            n'est pas connecté au compte du lien : se connecter puis renvoyer le même jeton, qui reste valable)
  POST /api/auth/resend                                                          → { ok: true }
  POST /api/auth/forgot     { email }                                            → { ok: true }    (réponse identique si inconnu)
  POST /api/auth/reset      { token, password }                                  → { me }          (ferme les autres sessions)
@@ -73,8 +74,9 @@ export interface LobbyPlayer {
   name: string;
   tank: TankId;
   ready: boolean;
+  /** Faux s'il est coupé, ou si la partie l'attend depuis `idleAfterMs` sans un geste de sa part. */
   connected: boolean;
-  /** Absent depuis (ms), 0 si connecté. */
+  /** Absent depuis (ms), 0 s'il est là. */
   awayMs: number;
   host: boolean;
 }
@@ -86,7 +88,7 @@ export interface LobbyState {
   status: 'waiting' | 'playing' | 'ended';
   players: LobbyPlayer[];
 }
-/** Vote en cours pour finir le tour d'un absent (ou l'exclure si `kick`). */
+/** Vote ouvert contre un absent que la partie attend : à `needed` voix, son tour est fini d'office (hors combat, la salle est passée). */
 export interface AwayVote { target: string; yes: string[]; needed: number }
 
 /** Signaux prédéfinis, traduits par le client. */
@@ -123,4 +125,13 @@ export type ServerMsg =
   | { m: 'replaced' } // compte ouvert dans un autre onglet
   | { m: 'pong' };
 
-export const LIMITS = { nameMin: 3, nameMax: 20, passwordMin: 10, awayVoteAfterMs: 60_000, maxPlayers: 4 } as const;
+/** Codes de fermeture du WebSocket. Rouvrir aussitôt ne sert qu'après une coupure (tout autre code) ou `restart`. */
+export const WS_CLOSE = {
+  replaced: 4001, // compte ouvert dans un autre onglet : ne pas rouvrir
+  unauthorized: 4401, // session tombée ou adresse non confirmée : ne pas rouvrir, relire /api/me
+  tooMany: 4429, // trop de connexions ouvertes par ce compte : attendre
+  policy: 1008, // débit dépassé ou message interdit : attendre
+  restart: 1012, // le serveur redémarre
+} as const;
+
+export const LIMITS = { nameMin: 3, nameMax: 20, passwordMin: 10, awayVoteAfterMs: 60_000, idleAfterMs: 180_000, maxPlayers: 4 } as const;

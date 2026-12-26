@@ -6,8 +6,8 @@ export interface StatusDef {
   name: L10n;
   /** `debuff` : altération négative, annulée par Vernis et retirée par `cleanse`. */
   kind: 'buff' | 'debuff';
-  /** Vrai si X est une durée : -1 à la fin du tour du porteur. */
-  decays: boolean;
+  /** Si X est une durée, le moment où elle perd 1 : au début du tour de son camp, après avoir servi, ou à la fin du tour du porteur. */
+  decays?: 'start' | 'end';
   /** Règle générale, avec X pour la valeur. */
   rule: L10n;
   /** Règle avec la valeur en cours. Formulation neutre : vaut pour un joueur comme pour un ennemi. */
@@ -15,20 +15,24 @@ export interface StatusDef {
 }
 
 const N = '\u00A0';
-const left = (n: number): string => (n === 1 ? 'Dernier tour.' : `Encore ${n} tours.`);
-const leftEn = (n: number): string => (n === 1 ? 'Last turn.' : `${n} turns left.`);
+const left = (n: number): string => (n === 1 ? 'S’arrête à la fin de son tour.' : `Encore ${n} tours.`);
+const leftEn = (n: number): string => (n === 1 ? 'Ends when its turn ends.' : `${n} turns left.`);
 
-/** Altération à durée : la même règle, suivie du nombre de tours restants. */
+/** Altération à durée, décomptée à la fin du tour du porteur : la même règle, suivie du nombre de tours restants. */
 function timed(id: StatusId, kind: StatusDef['kind'], name: L10n, rule: L10n): StatusDef {
   return {
-    id, kind, name, decays: true,
+    id, kind, name, decays: 'end',
     rule: { fr: `${rule.fr} Dure X tours.`, en: `${rule.en} Lasts X turns.` },
     text: { fr: (n) => `${rule.fr} ${left(n)}`, en: (n) => `${rule.en} ${leftEn(n)}` },
   };
 }
 /** Altération à valeur : la règle s'écrit avec un nombre, ou X dans la définition générale. */
 function valued(id: StatusId, kind: StatusDef['kind'], name: L10n, fr: (x: number | 'X') => string, en: (x: number | 'X') => string): StatusDef {
-  return { id, kind, name, decays: false, rule: { fr: fr('X'), en: en('X') }, text: { fr, en } };
+  return { id, kind, name, rule: { fr: fr('X'), en: en('X') }, text: { fr, en } };
+}
+/** Protection : X compte les fois où elle servira. */
+function shield(id: StatusId, name: L10n, fr: (x: number | 'X') => string, en: (x: number | 'X') => string): StatusDef {
+  return { ...valued(id, 'buff', name, fr, en), decays: 'start' };
 }
 
 export const STATUSES: Record<StatusId, StatusDef> = {
@@ -40,9 +44,9 @@ export const STATUSES: Record<StatusId, StatusDef> = {
     (x) => `+${x} PEN sur le prochain obus tiré, puis tout est consommé.`, (x) => `+${x} PEN on the next shell fired, then all of it is spent.`),
   reactif: valued('reactif', 'buff', { fr: 'Blindage réactif', en: 'Reactive Armor' },
     (x) => `Quand un obus perce ce tank, le tireur perd ${x} PV.`, (x) => `When a shell pierces this tank, the shooter loses ${x} HP.`),
-  fumigene: timed('fumigene', 'buff', { fr: 'Fumigène', en: 'Smoke' }, {
-    fr: `Les obus tirés sur ce tank ont −20${N}% de chance de percer.`, en: 'Shells fired at this tank have −20% chance to pierce.',
-  }),
+  fumigene: shield('fumigene', { fr: 'Fumigène', en: 'Smoke' },
+    (x) => `Les obus tirés sur ce tank ont −20${N}% de chance de percer, pendant ${x === 1 ? 'le prochain tour adverse' : `les ${x} prochains tours adverses`}.`,
+    (x) => `Shells fired at this tank have −20% chance to pierce, for the next ${x === 1 ? 'opposing turn' : `${x} opposing turns`}.`),
   reparation: valued('reparation', 'buff', { fr: 'Réparation', en: 'Repair Crew' },
     (x) => `Rend ${x} PV à la fin du tour, puis diminue de 1.`, (x) => `Restores ${x} HP at the end of the turn, then drops by 1.`),
   vernis: valued('vernis', 'buff', { fr: 'Vernis', en: 'Varnish' },
@@ -50,9 +54,9 @@ export const STATUSES: Record<StatusId, StatusDef> = {
     (x) => (x === 1 ? 'Negates the next negative status.' : `Negates the next ${x} negative statuses.`)),
   soudure: valued('soudure', 'buff', { fr: 'Soudure', en: 'Welding' },
     (x) => `Donne ${x} Renfort à la fin du tour.`, (x) => `Grants ${x} Plating at the end of the turn.`),
-  blocage: timed('blocage', 'buff', { fr: 'Arc-boutement', en: 'Bracing' }, {
-    fr: 'Le Renfort ne disparaît pas au début du tour.', en: 'Plating is not lost at the start of the turn.',
-  }),
+  blocage: shield('blocage', { fr: 'Arc-boutement', en: 'Bracing' },
+    (x) => `Le Renfort ne disparaît pas au début ${x === 1 ? 'du prochain tour' : `des ${x} prochains tours`}.`,
+    (x) => `Plating is not lost at the start of the next ${x === 1 ? 'turn' : `${x} turns`}.`),
   fissure: timed('fissure', 'debuff', { fr: 'Fissuré', en: 'Cracked' }, {
     fr: `Les obus qui percent ce tank font +50${N}% de dégâts.`, en: 'Shells that pierce this tank deal +50% damage.',
   }),

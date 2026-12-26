@@ -10,9 +10,10 @@ export { legalActions } from './legal.ts';
 export { reachable } from './map.ts';
 export { eventOptions, restHeal, restOptions } from './rooms.ts';
 export { MAX_DIFFICULTY } from './difficulty.ts';
+export { OVERDRIVE } from './balance.ts';
 
 // Prévisions, sans tirage
-export { cardNumbers, previewIntent, previewShot } from './preview.ts';
+export { cardNumbers, previewIntent, previewShot, traitNumbers } from './preview.ts';
 export type { CardNumbers } from './preview.ts';
 
 // Contenu, par id

@@ -28,7 +28,7 @@ const potions: PotionDef[] = [
   },
   {
     id: 'potion-fumigene-de-poche', name: { fr: 'Fumigène de poche', en: 'Pocket Smoke' }, rarity: 'common', target: 'none',
-    effects: [{ op: 'status', id: 'fumigene', n: 3, to: 'self' }],
+    effects: [{ op: 'status', id: 'fumigene', n: 2, to: 'self' }],
     art: 'A thimble-sized smoke canister rolling on a cutting mat and belching thick white smoke around a small hidden tank silhouette',
   },
   {
@@ -93,7 +93,7 @@ const potions: PotionDef[] = [
   // ─── Rares (4) ──────────────────────────────────────────────────────────────────────────────────
   {
     id: 'potion-durcisseur', name: { fr: 'Durcisseur', en: 'Hardener' }, rarity: 'rare', target: 'none',
-    effects: [{ op: 'plating', n: 15, to: 'self' }, { op: 'status', id: 'blocage', n: 3, to: 'self' }],
+    effects: [{ op: 'plating', n: 15, to: 'self' }, { op: 'status', id: 'blocage', n: 2, to: 'self' }],
     art: 'A tiny red dropper bottle releasing one drop onto liquid resin, which crystallizes into a hard glassy shell around a tank',
   },
   {
@@ -102,7 +102,7 @@ const potions: PotionDef[] = [
     art: 'Two small bottles pouring clear and amber liquids into one mixing cup, a pair of identical resin turrets setting beside it',
   },
   {
-    id: 'potion-medaille-d-expo', name: { fr: 'Médaille d\'exposition', en: 'Show Medal' }, rarity: 'rare', target: 'none',
+    id: 'potion-medaille-d-expo', name: { fr: 'Médaille d’exposition', en: 'Show Medal' }, rarity: 'rare', target: 'none',
     effects: [{ op: 'status', id: 'puissance', n: 3, to: 'self' }, { op: 'status', id: 'calibrage', n: 2, to: 'self' }],
     art: 'A round golden medal embossed with a simple tank silhouette, hanging from a striped ribbon around a small gun barrel',
   },

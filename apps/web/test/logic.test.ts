@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyAction, createRun, describeCard, CARDS, ENEMIES, EVENTS, POTIONS, previewShot, RELICS, TANKS, viewFor, type GameEvent, type RunState, type RunView, type ShotPreview } from '@angle-mort/engine';
 import { DICT } from '../src/i18n/dict.ts';
 import { errorText, format, isKey, translate } from '../src/i18n/index.ts';
-import { LEGAL } from '../src/i18n/legal.ts';
+import { LEGAL, legalParts, missingFields } from '../src/i18n/legal.ts';
 import { tokenize } from '../src/ui/RichText.tsx';
 import { layoutStage } from '../src/combat/layout.ts';
 import { applyBeat, applyImpact, dispOf, toBeats } from '../src/combat/playback.ts';
@@ -36,6 +36,14 @@ describe('textes', () => {
   });
   it('marque les champs légaux à compléter', () => {
     for (const doc of Object.values(LEGAL)) for (const s of doc) for (const p of s.p) expect((p.fr.match(/\[\[/g) ?? []).length).toBe((p.en.match(/\[\[/g) ?? []).length);
+  });
+  it('surligne un champ légal vide, et reprend sa valeur partout une fois rempli', () => {
+    const asked = new Set(Object.values(LEGAL).flat().flatMap((s) => s.p).flatMap((p) => [...`${p.fr} ${p.en}`.matchAll(/\[\[(\w+)\]\]/g)].map((m) => m[1]!)));
+    expect(asked.size).toBeGreaterThan(8);
+    for (const id of asked) expect(legalParts(`[[${id}]]`, 'fr')[0]!.text, id).not.toContain('[['); // champ connu
+    for (const id of missingFields()) { expect([...asked]).toContain(id); expect(legalParts(`[[${id}]]`, 'fr')).toMatchObject([{ blank: true, text: expect.stringMatching(/^À COMPLÉTER : ./) }]); }
+    const filled = { email: { ask: { fr: 'x', en: 'x' }, value: { fr: 'contact@exemple.fr', en: 'contact@exemple.fr' } } };
+    expect(legalParts('Écris à [[email]].', 'fr', filled)).toEqual([{ text: 'Écris à ', blank: false }, { text: 'contact@exemple.fr', blank: false }, { text: '.', blank: false }]);
   });
   it('découpe les balises de règles', () => {
     expect(tokenize('Inflige {dmg:9} dégâts, **PEN** {pen:7}.')).toEqual([
@@ -113,11 +121,13 @@ describe('animation du combat', () => {
     expect(shot.e === 'shot' && applyImpact({ 'e:1': u }, shot.segments[0]!)['e:1']?.armor).toBe(8);
   });
   it('relie chaque segment prévu à son point de départ', () => {
+    // Deux branches de même probabilité : seul le moteur sait d'où part chacune.
     const base = { facing: 'flank', pen: 7, armor: 1, dmg: 5 } as const;
-    const chain: ShotPreview = { segments: [{ ...base, to: 'e:1', chance: 30, reach: 100, why: 'aimed' }, { ...base, to: 'e:2', chance: 60, reach: 70, why: 'bounce' }, { ...base, to: 'e:1', chance: 80, reach: 28, why: 'bounce' }] };
-    expect(linkSegments(chain, 'p:a').map((n) => n.from)).toEqual(['p:a', 'e:1', 'e:2']);
-    const pierce: ShotPreview = { segments: [{ ...base, to: 'e:1', chance: 80, reach: 100, why: 'aimed' }, { ...base, to: 'e:2', chance: 100, reach: 80, why: 'through' }, { ...base, to: 'e:2', chance: 100, reach: 20, why: 'bounce' }] };
-    expect(linkSegments(pierce, 'p:a').map((n) => n.from)).toEqual(['p:a', 'e:1', 'e:1']);
+    const chain: Pick<ShotPreview, 'segments'> = { segments: [
+      { ...base, from: 'p:a', to: 'e:1', chance: 50, reach: 100, why: 'aimed' }, { ...base, from: 'e:1', to: 'e:2', chance: 100, reach: 50, why: 'through' },
+      { ...base, from: 'e:1', to: 'e:2', chance: 100, reach: 50, why: 'bounce' }, { ...base, from: 'e:2', to: 'e:2', chance: 80, reach: 28, why: 'bounce' },
+    ] };
+    expect(linkSegments(chain).map((n) => [n.from, n.loop])).toEqual([['p:a', false], ['e:1', false], ['e:1', false], ['e:2', true]]);
   });
   it('prévoit un tir depuis une vue de joueur', () => {
     const { view } = start(), me = view.combat!.players[0]!, shot = me.hand.find((c) => CARDS[c.id]!.type === 'shot' && CARDS[c.id]!.target === 'enemy');

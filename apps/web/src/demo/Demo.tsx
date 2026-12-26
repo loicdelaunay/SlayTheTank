@@ -1,6 +1,7 @@
 /**
  * Mode démo, en développement seulement : le vrai moteur tourne dans le navigateur, sans serveur.
- * ?demo=combat|elite|boss|map|shop|rest|event|treasure|reward|victory|defeat|lobby|gallery & tank= & players=1..4 & act=1..3 & seed= & enc=
+ * ?demo=combat|elite|boss|map|shop|rest|event|treasure|reward|victory|defeat|lobby|gallery|cards & tank= & players=1..4 & act=1..3 & seed= & enc=
+ * & potions=id,id & cards=id,id (posées en main) & tuto (bulles du premier combat)
  */
 import { useEffect, useState } from 'react';
 import { applyAction, createRun, legalActions, TANKS, viewFor, type Action, type GameEvent, type Phase, type RunState, type TankId } from '@angle-mort/engine';
@@ -10,7 +11,7 @@ import { LobbyRoom } from '../screens/Coop.tsx';
 import { attach, receive, setTransport, useGame } from '../store/game.ts';
 import { useSession } from '../store/session.ts';
 import { toast } from '../store/toast.ts';
-import { Gallery } from './Gallery.tsx';
+import { CardSheet, Gallery } from './Gallery.tsx';
 
 const q = new URLSearchParams(location.search);
 const NAMES = ['Loupiote', 'Vis-sans-fin', 'Colle-Tout', 'Apprêt'];
@@ -42,11 +43,14 @@ function setup(kind: string): RunState {
     }
     if (!moved) break;
   }
+  const potions = q.get('potions')?.split(',');
+  if (potions) s.players[0]!.potions = [0, 1, 2].map((i) => potions[i] ?? null);
   // foes=4 : terrain chargé, comme après des renforts ; full : altérations et Renfort sur tout le monde.
   const c = s.combat;
   if (c) {
     for (let i = 0; c.enemies.length < Number(q.get('foes') ?? 0); i++) c.enemies.push({ ...structuredClone(c.enemies[i % c.enemies.length]!), id: `e:9${i}` });
     if (q.has('full')) for (const u of [...c.enemies, ...c.players.map((p) => p.unit)]) { u.plating = 12; u.statuses = { puissance: 2, fissure: 1, incendie: 3, visee: 4, dechenille: 1 }; }
+    (q.get('cards')?.split(',') ?? []).forEach((id, i) => { const h = c.players[0]!.hand[i]; if (h) Object.assign(h, { id, up: q.has('painted') }); });
     for (const p of c.players) for (let i = p.hand.length; i < Number(q.get('hand') ?? 0); i++) { const d = p.draw.pop(); if (d) p.hand.push(d); }
   }
   return s;
@@ -62,9 +66,9 @@ export function Demo() {
   const [boot, setBoot] = useState(false);
   const lobby = useGame((s) => s.lobby);
   useEffect(() => {
-    if (kind === 'gallery') { setBoot(true); return; }
+    if (kind === 'gallery' || kind === 'cards') { setBoot(true); return; }
     let state = setup(kind), rev = 1;
-    useSession.setState({ status: 'ready', me: { id: YOU, email: 'demo@exemple.fr', emailVerified: true, name: NAMES[0]!, lang: 'fr', unlocked: { casemate: 4, billard: 1, rempart: 0, demonteur: 2 }, lobby: null } });
+    useSession.setState({ status: 'ready', me: { id: YOU, email: 'demo@exemple.fr', emailVerified: true, name: NAMES[0]!, lang: 'fr', unlocked: q.has('tuto') ? { casemate: 0, billard: 0, rempart: 0, demonteur: 0 } : { casemate: 4, billard: 1, rempart: 0, demonteur: 2 }, lobby: null } });
     const push = (events: GameEvent[], by: string, full = false): void => receive({ m: 'state', rev: full ? rev : ++rev, view: viewFor(state, YOU), events, by, ...(full && { full }) });
     const step = (id: string, a: Action): boolean => {
       try { const r = applyAction(state, id, a); state = r.state; push(r.events, id); return true; } catch (e) { if (id === YOU) receive({ m: 'reject', seq: 0, code: (e as { code?: string }).code ?? 'server-error' }); return false; }
@@ -101,5 +105,6 @@ export function Demo() {
   }, [kind]);
   if (!boot) return null;
   if (kind === 'gallery') return <Gallery />;
+  if (kind === 'cards') return <Chrome><CardSheet cw={Number(q.get('cw') ?? 150)} /></Chrome>;
   return <Chrome>{kind === 'lobby' && lobby ? <LobbyRoom lobby={lobby} /> : <RunScreen />}</Chrome>;
 }

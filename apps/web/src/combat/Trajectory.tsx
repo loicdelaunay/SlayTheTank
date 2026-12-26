@@ -2,38 +2,25 @@ import { useMemo } from 'react';
 import type { ShotPreview } from '@angle-mort/engine';
 import { Icon } from '../art/icons.tsx';
 import { useI18n } from '../i18n/index.ts';
+import { pickSegments, placeChips, shellsEach, type Rect } from './chips.ts';
 import type { Point } from './fx.ts';
 
 export interface PreviewNode { seg: ShotPreview['segments'][number]; from: string; loop: boolean }
 
-/**
- * Le moteur renvoie un arbre aplati (branche percée puis branche ricochet). On retrouve d'où part chaque
- * segment : une traversée suit toujours son parent ; un rebond, le dernier impact dont la probabilité correspond.
- */
-export function linkSegments(preview: ShotPreview, shooter: string): PreviewNode[] {
-  const out: PreviewNode[] = [];
-  for (const seg of preview.segments) {
-    let from = shooter;
-    if (seg.why === 'through') from = out.at(-1)?.seg.to ?? shooter;
-    else if (seg.why !== 'aimed') {
-      for (let i = out.length - 1; i >= 0; i--) {
-        const s = out[i]!.seg;
-        if (Math.abs((s.reach * (100 - s.chance)) / 100 - seg.reach) <= 1.5) { from = s.to; break; }
-      }
-      if (from === shooter) from = out.at(-1)?.seg.to ?? shooter;
-    }
-    out.push({ seg, from, loop: from === seg.to });
-  }
-  return out;
-}
+/** Segments prévus, avec leur point de départ. `loop` : l'obus revient sur la cible dont il part. */
+export const linkSegments = (preview: Pick<ShotPreview, 'segments'>): PreviewNode[] =>
+  preview.segments.map((seg) => ({ seg, from: seg.from, loop: seg.from === seg.to }));
 
-const MAX_CHIPS = 5;
 /** Trajectoire prévue : un trait par segment, une étiquette numérotée par impact. */
-export function Trajectory({ preview, shooter, pointOf, width, height, compact }: { preview: ShotPreview; shooter: string; pointOf: (id: string, at: 'muzzle' | 'hit' | 'mid') => Point | null; width: number; height: number; compact: boolean }) {
+export function Trajectory({ preview, shooter, pointOf, plates, width, height, compact }: {
+  preview: ShotPreview; shooter: string; pointOf: (id: string, at: 'muzzle' | 'hit' | 'mid') => Point | null; width: number; height: number; compact: boolean;
+  /** Zones du terrain que les étiquettes ne doivent pas cacher. */
+  plates: () => Rect[];
+}) {
   const { t } = useI18n();
   const nodes = useMemo(() => {
     const seen = new Map<string, number>();
-    return linkSegments(preview, shooter).slice(0, MAX_CHIPS).map((n) => {
+    return linkSegments({ segments: pickSegments(preview.segments) }).map((n) => {
       const visits = seen.get(n.seg.to) ?? 0;
       seen.set(n.seg.to, visits + 1);
       const direct = n.seg.why === 'aimed';
@@ -46,16 +33,8 @@ export function Trajectory({ preview, shooter, pointOf, width, height, compact }
     }).filter((n) => n !== null);
   }, [preview, shooter, pointOf]);
 
-  // Étiquettes : au plus près de l'impact, décalées pour ne pas se recouvrir.
-  const cw = compact ? 92 : 140, ch = compact ? 42 : 58;
-  const placed: { x: number; y: number }[] = [];
-  const chips = nodes.map((n) => {
-    const x = Math.min(width - cw - 4, Math.max(4, n.b.x - cw / 2));
-    let y = Math.min(height - ch - 4, Math.max(4, n.b.y + (n.seg.why === 'aimed' ? 20 : 14)));
-    for (let guard = 0; guard < 8 && placed.some((o) => Math.abs(o.x - x) < cw + 4 && Math.abs(o.y - y) < ch + 4); guard++) y = y + ch * 1.05 > height - ch ? Math.max(4, y - ch * 2.2) : y + ch * 1.05;
-    placed.push({ x, y });
-    return { x, y };
-  });
+  const cw = compact ? 104 : 140, ch = compact ? 42 : 58, each = shellsEach(preview);
+  const chips = useMemo(() => placeChips(nodes.map((n) => n.b), { w: cw, h: ch }, { w: width, h: height }, plates()), [nodes, cw, ch, width, height, plates]);
   return (
     <div className="traj" aria-hidden="true">
       <svg width={width} height={height}>
@@ -68,15 +47,20 @@ export function Trajectory({ preview, shooter, pointOf, width, height, compact }
         {nodes.map((n, i) => <circle key={i} cx={n.b.x} cy={n.b.y} r="5" fill="#1c1b1a" stroke="#f6f5f0" strokeWidth="2" />)}
       </svg>
       {nodes.map((n, i) => (
-        <div key={i} className={`chip sheet ${n.seg.chance >= 70 ? 'chip-good' : n.seg.chance <= 30 ? 'chip-bad' : ''} ${compact ? 'chip-compact' : ''}`} style={{ left: chips[i]!.x, top: chips[i]!.y, width: cw }}>
+        <div key={i} data-why={n.seg.why} className={`chip sheet ${n.seg.chance >= 70 ? 'chip-good' : n.seg.chance <= 30 ? 'chip-bad' : ''} ${compact ? 'chip-compact' : ''}`} style={{ left: chips[i]!.x, top: chips[i]!.y, width: cw }}>
           {nodes.length > 1 && <span className="chip-n">{i + 1}</span>}
           <b className="chip-pct">{n.seg.chance}{compact ? '%' : '\u00a0%'}</b>
-          <span className="chip-dmg"><Icon name="dmg" size="1.1em" />{n.seg.dmg}</span>
+          <span className="chip-dmg"><Icon name="dmg" size="1.1em" />{each > 1 && n.seg.why === 'aimed' ? `${n.seg.dmg}×${each}` : n.seg.dmg}</span>
           <span className="chip-arm"><Icon name={n.seg.facing === 'flank' ? 'flank' : 'armor'} size="1em" />{n.seg.armor}{!compact && ` ${t(n.seg.facing === 'flank' ? 'combat.flank' : 'combat.front')}`}</span>
+          {n.seg.reach < 100 && compact && <span className="chip-odds"><Icon name={n.seg.why === 'through' ? 'through' : 'bounce'} size="1em" />{n.seg.reach}%</span>}
           {n.seg.reach < 100 && !compact && <span className="chip-why"><Icon name={n.seg.why === 'through' ? 'through' : 'bounce'} size="1em" />{t(n.seg.why === 'through' ? 'traj.ifPierce' : 'traj.ifBounce', { n: n.seg.reach })}</span>}
           {n.seg.crossfire && <span className="chip-cross"><Icon name="crossfire" size="1.1em" />{compact ? '' : t('traj.crossfire')}</span>}
         </div>
       ))}
+      <p className={`traj-sum sheet ${compact ? 'traj-sum-compact' : ''}`}>
+        {preview.shells > 1 && <>{t('traj.shells', { n: preview.shells })} {!compact && each > 1 && `${t('traj.first')} `}{preview.next && `${t('traj.next', { pen: preview.next.pen, n: preview.next.chance })} `}</>}
+        <b>{t(compact ? 'traj.about' : 'traj.expected', { n: Math.round(preview.expected) })}</b>
+      </p>
     </div>
   );
 }

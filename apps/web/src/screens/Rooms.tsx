@@ -13,12 +13,14 @@ import { act, useGame } from '../store/game.ts';
 import { useSettings } from '../store/settings.ts';
 import { HelpBody } from './Help.tsx';
 import { Card, CardGlossary } from '../ui/Card.tsx';
+import { CardZoom } from '../ui/CardGrid.tsx';
 import { AwayBanner, Bubbles, SignalPad } from '../ui/coop.tsx';
 import { ItemInfo, PotionPic, RelicPic } from '../ui/Item.tsx';
 import { Btn, Modal } from '../ui/kit.tsx';
 import { PendingPanel } from '../ui/PendingPanel.tsx';
 import { RichText } from '../ui/RichText.tsx';
 import { RunBar } from '../ui/RunBar.tsx';
+import { PHONE, useMedia } from '../ui/useMedia.ts';
 import { MapLegend, RunMap } from './RunMap.tsx';
 
 const me = (v: RunView) => v.players.find((p) => p.id === v.you)!;
@@ -33,17 +35,17 @@ function Shell({ view, kind, children, next, note, className }: { view: RunView;
     <div className={`room room-${kind} ${className ?? ''}`}>
       <Scene act={view.act} kind={kind} />
       <RunBar view={view} />
-      <main className="room-main">{children}</main>
+      {coop && <AwayBanner />}
+      <main className="room-main">{children}{kind !== 'reward' && kind !== 'treasure' && <Waiting p={p} busy={waiting} />}</main>
       {kind !== 'map' && (
         <footer className="room-foot">
-          {coop && <SignalPad target={null} />}
+          {coop && <SignalPad />}
           {p.done ? <p className="room-wait sheet" role="status">{t('room.waiting', { names: late.map((x) => x.name).join(', ') })}</p> : <>
             {note && <p className="room-note">{note}</p>}
             {next ?? <Btn kind="arrow" busy={waiting} disabled={!!p.pending} onClick={() => act({ t: 'continue' })}>{t('room.continue')}</Btn>}
           </>}
         </footer>
       )}
-      {coop && <AwayBanner />}
       {coop && <Bubbles seats={seats} />}
       {p.pending && <PendingPanel key={p.pending.id} pending={p.pending} />}
     </div>
@@ -63,13 +65,13 @@ function FirstTime() {
 
 export function MapRoom({ view }: { view: RunView }) {
   const { t } = useI18n();
-  const p = me(view), coop = view.players.length > 1, voted = view.players.filter((x) => x.vote).length;
+  const p = me(view), coop = view.players.length > 1, voted = view.players.filter((x) => x.vote).length, phone = useMedia(PHONE);
   return (
     <Shell view={view} kind="map">
       <div className="map-room sheet">
-        <header className="map-head"><h1>{t('map.title', { act: roman(view.act) })}</h1><p>{coop ? (p.vote ? t('map.voted', { n: voted, max: view.players.length }) : t('map.vote')) : t('map.choose')}</p>
-          {coop && <ul className="map-crew">{view.players.map((x, i) => <li key={x.id}><SeatMark i={i} />{x.name}<span><Icon name="heart" size="1.1em" />{x.hp}/{x.maxHp}</span></li>)}</ul>}
-          {coop && <SignalPad target={null} />}</header>
+        <header className="map-head"><h1>{t('map.title', { act: roman(view.act) })}</h1><p>{coop ? (p.vote ? t('map.voted', { n: voted, max: view.players.length }) : t(phone ? 'map.voteShort' : 'map.vote')) : t('map.choose')}</p>
+          {coop && <ul className="map-crew">{view.players.map((x, i) => <li key={x.id}><SeatMark i={i} />{x.name}<span><Icon name="heart" size="1.1em" />{x.hp}<i>/{x.maxHp}</i></span></li>)}</ul>}
+          {coop && <SignalPad />}</header>
         {view.totalFloors === 0 && <FirstTime />}
         <RunMap view={view} />
         <MapLegend />
@@ -92,16 +94,27 @@ function Loot({ r, index, full, busy }: { r: Reward; index: number; full: boolea
   );
 }
 
+/** Ravitaillements gagnés les mains pleines : ils restent dans la salle jusqu'à ce qu'on leur fasse une place. */
+function Waiting({ p, busy }: { p: RunView['players'][number]; busy: boolean }) {
+  const { t } = useI18n();
+  if (p.done || !p.rewards?.some((r) => !r.taken)) return null;
+  return <section className="crate sheet waiting"><h2>{t('reward.waiting')}</h2><ul>{p.rewards.map((r, i) => <Loot key={i} r={r} index={i} full={!p.potions.includes(null)} busy={busy} />)}</ul></section>;
+}
+
 function CardChoice({ r, index, busy }: { r: Reward; index: number; busy: boolean }) {
   const { t, l } = useI18n();
-  const [sel, setSel] = useState<number | null>(null);
+  const [sel, setSel] = useState<number | null>(null), phone = useMedia(PHONE);
   if (r.taken) return null;
+  const chosen = sel === null ? undefined : r.ids?.[sel];
+  const take = chosen === undefined || sel === null ? null : <Btn kind="red" busy={busy} icon="cards" onClick={() => { sfx('draw'); act({ t: 'takeReward', index, pick: sel }); }}>{t('reward.takeCard', { name: l(CARDS[chosen]?.name) })}</Btn>;
   return (
-    <section className="reward-cards" aria-label={t('reward.pickCard')}>
+    <><section className="reward-cards" aria-label={t('reward.pickCard')}>
       <h2>{t('reward.pickCard')}</h2>
       <ul>{(r.ids ?? []).map((id, i) => <li key={id}><button type="button" className={`card-btn ${sel === i ? 'picked' : ''}`} aria-pressed={sel === i} onClick={() => { sfx('card'); setSel(sel === i ? null : i); }}><Card card={asCard(id, r.upgraded?.[i])} /></button></li>)}</ul>
-      <div className="reward-confirm">{sel === null ? <p>{t('reward.cardHint')}</p> : <><CardGlossary card={asCard(r.ids?.[sel] ?? '', r.upgraded?.[sel])} /><Btn kind="red" busy={busy} icon="cards" onClick={() => { sfx('draw'); act({ t: 'takeReward', index, pick: sel }); }}>{t('reward.takeCard', { name: l(CARDS[r.ids?.[sel] ?? '']?.name) })}</Btn></>}</div>
+      <div className="reward-confirm">{chosen === undefined || phone ? <p>{t(phone ? 'reward.cardHintPhone' : 'reward.cardHint')}</p> : <><CardGlossary card={asCard(chosen, r.upgraded?.[sel ?? 0])} />{take}</>}</div>
     </section>
+    {/* Téléphone : trop petit pour lire sur place, on choisit la carte en grand. */}
+    {phone && chosen !== undefined && <CardZoom card={asCard(chosen, r.upgraded?.[sel ?? 0])} onClose={() => setSel(null)} action={take} />}</>
   );
 }
 function BossRelics({ r, index, busy }: { r: Reward; index: number; busy: boolean }) {
@@ -150,6 +163,7 @@ export function ShopRoom({ view }: { view: RunView }) {
       <button type="button" disabled={item.sold} className="card-btn" onClick={() => { sfx('click'); setOpen(i); }} aria-label={item.sold ? t('shop.sold') : t('shop.wareAria', { name: name(item), n: item.price })}>
         {item.kind === 'card' && item.id ? <Card card={asCard(item.id, item.upgraded)} /> : item.kind === 'relic' && item.id ? <RelicPic id={item.id} /> : item.kind === 'potion' && item.id ? <PotionPic id={item.id} /> : <BigPart id="knife" />}
       </button>
+      {item.kind !== 'card' && <span className="ware-name">{name(item)}</span>}
       {item.sold ? <span className="price gone">{t('shop.sold')}</span> : <Price item={item} scrap={p.scrap} />}
     </li>
   );

@@ -10,7 +10,11 @@ export interface Hover { card: string | null; target: string | null }
 export interface LogLine { key: number; turn: number; ev: GameEvent }
 
 /** Canal vers une partie : le serveur, ou le moteur local du mode démo. */
-export interface Transport { attach(code: string): void; send(m: ClientMsg): boolean; close(): void }
+export interface Transport {
+  attach(code: string): void; send(m: ClientMsg): boolean; close(): void;
+  /** Demande un signe de vie au serveur ; sans réponse, la connexion est rouverte. */
+  check?(): void;
+}
 
 interface GameStore {
   code: string | null;
@@ -31,6 +35,10 @@ interface GameStore {
   result: { run: HistoryRun; unlocked?: number } | null;
   /** Actions envoyées et pas encore confirmées. */
   waiting: number[];
+  /** Une action attend sa confirmation depuis trop longtemps. */
+  slow: boolean;
+  /** La connexion est tombée pendant une action : on ne sait pas si elle est passée. */
+  dropped: boolean;
   replaced: boolean;
   /** Dernier refus : l'interface le traduit et l'affiche. */
   refusal: { key: number; code: string } | null;
@@ -39,7 +47,7 @@ interface GameStore {
 
 const EMPTY: GameStore = {
   code: null, socket: 'idle', lobby: null, view: null, rev: 0, stage: null, queue: [], votes: [], hovers: {}, bubbles: [], log: [], unitDefs: {},
-  result: null, waiting: [], replaced: false, refusal: null, lobbyError: null,
+  result: null, waiting: [], slow: false, dropped: false, replaced: false, refusal: null, lobbyError: null,
 };
 export const useGame = create<GameStore>(() => EMPTY);
 const { setState: set, getState: get } = useGame;
@@ -47,6 +55,22 @@ const { setState: set, getState: get } = useGame;
 let nextKey = 1;
 let nextSeq = Date.now() % 1e9; // croissant d'une page à l'autre pour le même compte
 const MAX_LOG = 400;
+
+/** Délai sans confirmation au-delà duquel on prévient le joueur et on vérifie la connexion. */
+export const SLOW_MS = 4000;
+let slowTimer: ReturnType<typeof setTimeout> | undefined;
+function setWaiting(waiting: number[]): void {
+  clearTimeout(slowTimer);
+  set({ waiting, ...(waiting.length === 0 && { slow: false }) });
+  if (waiting.length > 0) slowTimer = setTimeout(() => { if (get().waiting.length > 0) { set({ slow: true }); transport.check?.(); } }, SLOW_MS);
+}
+const refuse = (code: string): void => set({ refusal: { key: nextKey++, code } });
+/** Connexion coupée : les actions en attente n'auront plus de réponse. */
+export function onSocket(socket: SocketStatus): void {
+  const lost = socket !== 'open' && get().waiting.length > 0;
+  set({ socket, ...(lost && { dropped: true }) });
+  if (lost) setWaiting([]);
+}
 
 const hasCombat = (v: RunView | null): boolean => !!v?.combat;
 
@@ -78,10 +102,11 @@ export function receive(m: ServerMsg): void {
         unitDefs: defs,
         ...(m.view.phase !== s.view?.phase && { hovers: {} }),
       });
+      if (m.full && s.dropped) { set({ dropped: false }); refuse('lost-action'); }
       break;
     }
-    case 'ack': set({ waiting: s.waiting.filter((n) => n !== m.seq) }); break;
-    case 'reject': set({ waiting: s.waiting.filter((n) => n !== m.seq), refusal: { key: nextKey++, code: m.code } }); break;
+    case 'ack': setWaiting(s.waiting.filter((n) => n !== m.seq)); break;
+    case 'reject': setWaiting(s.waiting.filter((n) => n !== m.seq)); refuse(m.code); break;
     case 'awayVote': set({ votes: m.votes }); break;
     case 'signal': {
       const key = nextKey++;
@@ -101,8 +126,8 @@ export function receive(m: ServerMsg): void {
 let transport: Transport = lazySocket();
 function lazySocket(): Transport {
   let real: GameSocket | null = null;
-  const sock = (): GameSocket => (real ??= new GameSocket(receive, (socket) => set({ socket, ...(socket !== 'open' && { waiting: [] }) })));
-  return { attach: (c) => sock().attach(c), send: (m) => sock().send(m), close: () => real?.close() };
+  const sock = (): GameSocket => (real ??= new GameSocket(receive, onSocket));
+  return { attach: (c) => sock().attach(c), send: (m) => sock().send(m), close: () => real?.close(), check: () => real?.check() };
 }
 export const setTransport = (t: Transport): void => { transport = t; };
 
@@ -112,14 +137,15 @@ export function attach(code: string): void {
   transport.attach(code);
 }
 export function detach(): void {
+  clearTimeout(slowTimer);
   transport.close();
   set({ ...EMPTY });
 }
 export const send = (m: ClientMsg): boolean => transport.send(m);
 export function act(action: Action): boolean {
   const seq = ++nextSeq;
-  if (!transport.send({ m: 'act', seq, action })) return false;
-  set((s) => ({ waiting: [...s.waiting, seq] }));
+  if (!transport.send({ m: 'act', seq, action })) { refuse('network'); return false; }
+  setWaiting([...get().waiting, seq]);
   return true;
 }
 /** Un lot est animé (ou passé) : on libère la vue de combat quand il n'en reste plus. */

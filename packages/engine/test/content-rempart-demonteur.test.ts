@@ -237,11 +237,11 @@ describe('références et cohérence des effets', () => {
     });
   });
 
-  it('donne au moins 2 aux bonus à durée que le joueur se pose (ils perdent 1 dès la fin du tour)', () => {
+  it('donne au moins 1 aux bonus à durée que le joueur se pose (décomptés après avoir servi, voir content-global.test.ts)', () => {
     each((label, _body, effects) => {
       for (const { effect } of effects) {
         if (effect.op === 'status' && (effect.id === 'fumigene' || effect.id === 'blocage')) {
-          expect(typeof effect.n === 'number' ? effect.n : (effect.n.base ?? 0), label).toBeGreaterThanOrEqual(2);
+          expect(typeof effect.n === 'number' ? effect.n : (effect.n.base ?? 0), label).toBeGreaterThanOrEqual(1);
         }
       }
     });

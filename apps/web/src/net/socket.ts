@@ -1,6 +1,10 @@
-import type { ClientMsg, ServerMsg } from '@angle-mort/server/protocol';
+import { WS_CLOSE, type ClientMsg, type ServerMsg } from '@angle-mort/server/protocol';
 
-export type SocketStatus = 'idle' | 'connecting' | 'open' | 'lost';
+/** `denied` : la session est tombée, rouvrir ne servirait à rien. */
+export type SocketStatus = 'idle' | 'connecting' | 'open' | 'lost' | 'denied';
+
+/** Battement régulier, et délais laissés au serveur pour y répondre. */
+export const PING = { everyMs: 15_000, beatMs: 8000, checkMs: 3000, longWaitMs: 15_000 } as const;
 
 /**
  * WebSocket de partie : reconnexion automatique avec délai croissant, battement régulier,
@@ -12,14 +16,15 @@ export class GameSocket {
   private tries = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private beat: ReturnType<typeof setInterval> | undefined;
-  private lastSeen = 0;
+  /** Vérification en cours : sans aucune réponse à `at`, la connexion est tenue pour morte. */
+  private probe: { at: number; timer: ReturnType<typeof setTimeout> } | null = null;
   private readonly onMessage: (m: ServerMsg) => void;
   private readonly onStatus: (s: SocketStatus) => void;
 
   constructor(onMessage: (m: ServerMsg) => void, onStatus: (s: SocketStatus) => void) {
     this.onMessage = onMessage;
     this.onStatus = onStatus;
-    // Au retour d'un téléphone en veille, on n'attend pas le prochain battement.
+    // Au retour d'un téléphone en veille ou d'un changement de réseau, on n'attend pas le prochain battement.
     addEventListener('online', () => this.retryNow());
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.retryNow(); });
   }
@@ -40,49 +45,72 @@ export class GameSocket {
     this.ws.send(JSON.stringify(m));
     return true;
   }
+  /**
+   * Une connexion coupée sans prévenir (Wi-Fi vers 4G, veille) reste « ouverte » et avale tout. On demande donc
+   * une réponse : si rien n'arrive dans le délai, on rouvre.
+   */
+  check(within: number = PING.checkMs): void {
+    if (this.ws?.readyState !== WebSocket.OPEN) return;
+    const at = performance.now() + within;
+    if (this.probe) {
+      if (this.probe.at <= at) return;
+      clearTimeout(this.probe.timer);
+    } else this.send({ m: 'ping' });
+    this.probe = { at, timer: setTimeout(() => this.reopen(), within) };
+  }
   retryNow(): void {
     if (!this.code) return;
-    if (this.ws?.readyState === WebSocket.OPEN) { this.send({ m: 'ping' }); return; }
-    if (this.ws?.readyState === WebSocket.CONNECTING) return;
-    this.tries = 0;
-    this.stop();
-    this.open();
+    if (this.ws?.readyState === WebSocket.OPEN) this.check();
+    else if (this.ws?.readyState !== WebSocket.CONNECTING) this.reopen();
   }
 
+  private reopen(): void {
+    if (!this.code) return;
+    this.stop();
+    this.tries = 0;
+    this.open();
+  }
   private open(): void {
     clearTimeout(this.timer);
     this.onStatus(this.tries ? 'lost' : 'connecting');
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
     this.ws = ws;
     ws.onopen = () => {
+      if (this.ws !== ws) return;
       this.tries = 0;
-      this.lastSeen = performance.now();
       this.onStatus('open');
       if (this.code) this.send({ m: 'attach', code: this.code });
-      this.beat = setInterval(() => {
-        if (performance.now() - this.lastSeen > 45_000) ws.close();
-        else this.send({ m: 'ping' });
-      }, 15_000);
+      this.beat = setInterval(() => this.check(PING.beatMs), PING.everyMs);
     };
     ws.onmessage = (ev) => {
-      this.lastSeen = performance.now();
+      if (this.ws !== ws) return; // dernier souffle d'une connexion déjà remplacée
+      this.settle();
       let m: ServerMsg;
       try { m = JSON.parse(String(ev.data)) as ServerMsg; } catch { return; }
       this.onMessage(m);
     };
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
       if (this.ws !== ws) return;
       clearInterval(this.beat);
+      this.settle();
       this.ws = null;
       if (!this.code) return;
+      if (ev.code === WS_CLOSE.unauthorized) { this.code = null; this.onStatus('denied'); return; }
       this.onStatus('lost');
-      const wait = Math.min(8000, 400 * 2 ** this.tries++) * (0.8 + Math.random() * 0.4);
+      const busy = ev.code === WS_CLOSE.tooMany || ev.code === WS_CLOSE.policy;
+      const wait = (busy ? PING.longWaitMs : Math.min(8000, 400 * 2 ** this.tries)) * (0.8 + Math.random() * 0.4);
+      this.tries++;
       this.timer = setTimeout(() => this.open(), wait);
     };
+  }
+  private settle(): void {
+    if (this.probe) clearTimeout(this.probe.timer);
+    this.probe = null;
   }
   private stop(): void {
     clearTimeout(this.timer);
     clearInterval(this.beat);
+    this.settle();
     const ws = this.ws;
     this.ws = null;
     ws?.close();

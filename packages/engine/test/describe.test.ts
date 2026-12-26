@@ -275,6 +275,59 @@ describe('phrases de référence', () => {
   });
 });
 
+describe('phrases sans équivoque', () => {
+  const ally = { target: 'ally' } as const;
+  const me: Effect = { op: 'plating', n: 3, to: 'self' };
+  it('dit « toi » après avoir parlé d’un seul autre : « gagne » vaudrait pour les deux', () => {
+    const give: Effect = { op: 'plating', n: 9, to: 'target' };
+    expect(fr([give, me], 'maneuver', ally)).toBe('Un allié gagne 9 Renfort. Toi, tu gagnes 3 Renfort.');
+    expect(en([give, me], 'maneuver', ally)).toBe('An ally gains 9 Plating. Gain 3 Plating.');
+    expect(fr([give, me, DRAW], 'maneuver', ally)).toBe('Un allié gagne 9 Renfort. Toi, tu gagnes 3 Renfort. Pioche 1 carte.');
+    expect(fr([{ op: 'plating', n: 7, to: 'team' }, DRAW], 'maneuver', { target: 'none' })).toBe('Toute l’équipe gagne 7 Renfort. Toi, tu pioches 1 carte.');
+    expect(fr([me, give], 'maneuver', ally)).toBe('Gagne 3 Renfort. Un allié gagne 9 Renfort.');
+    expect(fr([{ op: 'plating', n: 7, to: 'allies' }, me], 'maneuver', { target: 'none' })).toBe('Tes alliés gagnent 7 Renfort. Gagne 3 Renfort.');
+  });
+  it('« à chaque ennemi détruit » : un seul obus peut en traverser plusieurs', () => {
+    expect(fr([shot({ onKill: [{ op: 'energy', n: 2 }] })])).toBe('Inflige 9 dégâts, PEN 7. À chaque ennemi détruit : gagne 2 Énergie.');
+    expect(en([shot({ onKill: [{ op: 'energy', n: 2 }] })])).toBe('Deal 9 damage, PEN 7. For each enemy destroyed: gain 2 Energy.');
+  });
+  it('« arrache tout le Blindage » plutôt que « 1 par point »', () => {
+    const all = (to: 'target' | 'foes'): Effect => ({ op: 'tear', n: { per: 1, of: 'targetArmor' }, to });
+    expect(fr([all('target')], 'maneuver')).toBe('Arrache tout le Blindage de la cible.');
+    expect(en([all('target')], 'maneuver')).toBe('Strip all of the target’s Armor.');
+    expect(fr([all('foes')], 'maneuver')).toBe('Arrache tout le Blindage de tous les ennemis.');
+  });
+  it('répète la conjonction : « si … et que … »', () => {
+    const c: Cond = { k: 'all', cs: [{ k: 'lastShot', is: 'ricochet' }, { k: 'counter', of: 'shotsThisTurn', lte: 5 }, { k: 'counter', of: 'enemies', gte: 2 }] };
+    expect(fr([shot(), { op: 'if', c, then: [DRAW] }])).toBe('Inflige 9 dégâts, PEN 7. Si l’obus a ricoché et que tu as joué au plus 5 Tirs ce tour et qu’il y a au moins 2 ennemis : pioche 1 carte.');
+  });
+  it('explique « Transforme » et ce que compte « Arracher »', () => {
+    for (const lang of LANGS) {
+      expect(keywordsIn(describeRunEffects([{ op: 'deck', action: 'transform', n: 1 }], lang), lang)).toEqual(['transformer']);
+      expect(KEYWORDS.arracher!.text[lang]).toMatch(/ricoche|ricochet/);
+      for (const id of ['pieces', 'recuperation']) expect(KEYWORDS[id]!.text[lang], id).toMatch(/ricochets/);
+      expect(TANKS.demonteur.signature[lang]).toMatch(/ricochets/);
+    }
+  });
+  it('un artefact exigé s’entend en plus de celui de départ', () => {
+    expect(describeRunCond({ k: 'hasRelics', gte: 1 }, 'fr')).toBe('Il faut au moins 1 artefact en plus de celui de départ.');
+    expect(describeRunCond({ k: 'hasRelics', gte: 1 }, 'en')).toBe('Requires at least 1 relic besides your starter.');
+  });
+  it('dit pour combien de tours adverses une protection vaut encore', () => {
+    expect(describeStatus('fumigene', 1, 'fr')).toBe(`Les obus tirés sur ce tank ont −20${NBSP}% de chance de percer, pendant le prochain tour adverse.`);
+    expect(describeStatus('fumigene', 2, 'en')).toBe('Shells fired at this tank have −20% chance to pierce, for the next 2 opposing turns.');
+    expect(describeStatus('blocage', 1, 'fr')).toBe('Le Renfort ne disparaît pas au début du prochain tour.');
+    // Une altération négative, elle, s'arrête à la fin du tour de celui qui la porte.
+    expect(describeStatus('fissure', 1, 'fr')).toMatch(/S’arrête à la fin de son tour\.$/);
+  });
+  it('« 2 fois » ou un total, jamais la même phrase deux fois de suite', () => {
+    const say = (effects: RunEffect[]): string => plainText(describeEventOption({ effects }, 'fr')).replaceAll(NBSP, ' ');
+    expect(say([{ op: 'scrap', n: -40 }, { op: 'potion' }, { op: 'potion' }])).toBe('Perds 40 ferraille. Obtiens 2 ravitaillements.');
+    expect(say([{ op: 'cardReward' }, { op: 'cardReward' }])).toBe('2 fois, choisis une carte parmi 3.');
+    expect(say([{ op: 'gainCard', id: 'malus-rouille' }, { op: 'gainCard', id: 'malus-rouille' }])).toBe('Ajoute 2 « Rouille » à ton paquet.');
+  });
+});
+
 describe('balayage du contrat', () => {
   it('sait dire chaque effet d’une carte, seul puis imbriqué', () => {
     proofread((function* () {

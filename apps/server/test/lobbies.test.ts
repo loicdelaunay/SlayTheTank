@@ -61,6 +61,31 @@ describe('salons', () => {
     expect((await b.next('lobby', (l) => l.lobby.players.length === 1)).lobby.players[0]).toMatchObject({ id: b.me.id, host: true });
   });
 
+  it('ne quitte pas son salon pour un autre où il ne peut pas entrer', async () => {
+    const [host, owner, third] = [await Client.player(server), await Client.player(server), await Client.player(server)];
+    const other = await owner.createLobby({ maxPlayers: 2 });
+    await owner.attach(other);
+    await host.post(`/lobbies/${other}/join`);
+    owner.send({ m: 'lobby', op: 'kick', player: host.me.id });
+    await owner.next('lobby', (l) => l.lobby.players.length === 1);
+    const mine = await host.createLobby({ visibility: 'public' });
+    await host.attach(mine);
+
+    const refused = async (code: string, error: string) => {
+      expect((await host.post(`/lobbies/${code}/join`)).body).toEqual({ error });
+      expect((await host.get<{ me: Me }>('/me')).body.me.lobby).toBe(mine);
+    };
+    await refused(other, 'forbidden');
+    const pair = await third.createLobby({ maxPlayers: 2 });
+    await (await Client.player(server)).post(`/lobbies/${pair}/join`);
+    await refused(pair, 'lobby-full');
+    await refused(await (await Client.player(server)).createLobby({ maxPlayers: 1 }), 'lobby-started'); // solo : déjà lancé
+
+    // Le lien déjà envoyé aux amis marche toujours.
+    const friend = await Client.player(server);
+    expect((await friend.post(`/lobbies/${mine}/join`)).body).toEqual({ code: mine });
+  });
+
   it('n’inscrit un joueur qu’à un seul salon, même avec des requêtes simultanées', async () => {
     const c = await Client.player(server);
     const body = { visibility: 'private', difficulty: 0, maxPlayers: 4, tank: 'casemate' };
@@ -210,6 +235,34 @@ describe('WebSocket', () => {
     other.send({ m: 'ping' });
     await other.next('pong');
   });
+
+  it('un onglet déconnecté qui insiste ne prive pas les autres joueurs de la même adresse', async () => {
+    const strict = await startServer({ rateScale: 1 }, undefined, server.db);
+    try {
+      const player = await Client.player(strict);
+      const dead = await Client.player(strict);
+      const cookie = dead.cookie;
+      await dead.post('/auth/logout');
+      const open = (c: string) => new Promise<number>((ok) => {
+        const ws = new WebSocket(`${strict.url.replace('http', 'ws')}/ws`, { headers: { cookie: c, origin: 'http://localhost:5173' } });
+        ws.on('unexpected-response', (_req, res) => ok(res.statusCode ?? 0)).on('close', (code) => ok(code)).on('error', () => undefined);
+      });
+      const codes: number[] = [];
+      for (let i = 0; i < 65; i++) codes.push(await open(cookie));
+      expect(codes).toEqual([...Array<number>(60).fill(4401), ...Array<number>(5).fill(429)]);
+      await player.attach(await player.createLobby());
+      // Un compte connecté répond de ses propres ouvertures (la première est faite).
+      for (let i = 0; i < 59; i++) {
+        const tab = new Client(strict);
+        tab.cookie = player.cookie;
+        await tab.connect();
+        await tab.disconnect();
+      }
+      expect(await open(player.cookie)).toBe(429);
+    } finally {
+      await strict.stop();
+    }
+  }, 30_000);
 
   it('coupe un client qui inonde le serveur', async () => {
     const strict = await startServer({ rateScale: 1 }, undefined, server.db);

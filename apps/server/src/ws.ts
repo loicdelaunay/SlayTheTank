@@ -10,15 +10,19 @@ import type { Rooms } from './game/rooms.ts';
 import type { Limiter } from './http/limits.ts';
 import { clientIp, ipKey, originAllowed } from './http/network.ts';
 import type { Logger } from './log.ts';
-import type { ServerMsg } from './protocol.ts';
-
-/** Codes de fermeture (4001 = remplacé, voir room.ts). */
-export const CLOSE = { unauthorized: 4401, tooMany: 4429, restart: 1012, policy: 1008 } as const;
+import { WS_CLOSE, type ServerMsg } from './protocol.ts';
 
 const MAX_PAYLOAD = 16 * 1024;
 const MAX_BACKLOG = 4 * 1024 * 1024;
 const MAX_PER_USER = 6;
-const CONNECTS_PER_IP = { max: 60, windowMs: 60_000 };
+const MINUTE = 60_000;
+/**
+ * Ouvertures. Le total par IP est large : une école ou un opérateur mobile partagent une adresse entre beaucoup de joueurs.
+ * Au-delà, chacun répond de soi : les sessions valides par compte, les autres par IP, sans gêner les joueurs de la même adresse.
+ */
+const CONNECTS_PER_IP = { max: 600, windowMs: MINUTE };
+const CONNECTS_PER_USER = { max: 60, windowMs: MINUTE };
+const REFUSED_PER_IP = { max: 60, windowMs: MINUTE };
 const MESSAGES = { perSecond: 30, burst: 90 };
 const SIGNALS_PER_USER = { max: 8, windowMs: 10_000 };
 
@@ -48,7 +52,7 @@ export class Gateway {
     noServer: true,
     maxPayload: MAX_PAYLOAD,
     clientTracking: false,
-    // Un état pèse environ 14 ko, 3 ko compressé : utile sur téléphone, et nginx ne compresse pas les WebSocket.
+    // Un état pèse de 8 ko (seul) à 31 ko (à quatre), 2 à 6 ko compressés : utile sur téléphone, et nginx ne compresse pas les WebSocket.
     // Sans contexte conservé, la mémoire par connexion reste faible.
     perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 1 }, serverNoContextTakeover: true, clientNoContextTakeover: true },
   });
@@ -73,14 +77,14 @@ export class Gateway {
 
   /** Ferme les connexions d'un compte (déconnexion, mot de passe changé, compte supprimé). */
   drop(userId: string, which: (sessionHash: string) => boolean = () => true): void {
-    for (const c of this.#clients) if (c.userId === userId && which(c.sessionHash)) c.close(CLOSE.unauthorized, 'session');
+    for (const c of this.#clients) if (c.userId === userId && which(c.sessionHash)) c.close(WS_CLOSE.unauthorized, 'session');
   }
 
   /** Annonce le redémarrage : les clients se reconnectent d'eux-mêmes. */
   async close(): Promise<void> {
     this.#closing = true;
     clearInterval(this.#heartbeat);
-    for (const c of this.#clients) c.close(CLOSE.restart, 'restart');
+    for (const c of this.#clients) c.close(WS_CLOSE.restart, 'restart');
     for (let i = 0; i < 20 && this.#clients.size; i++) await new Promise((ok) => setTimeout(ok, 50));
     for (const c of this.#clients) c.socket.terminate();
     this.#wss.close();
@@ -90,14 +94,18 @@ export class Gateway {
     if (this.#closing) return refuse(socket, 503);
     if ((req.url ?? '').split('?')[0] !== '/ws') return refuse(socket, 404);
     if (!originAllowed(req.headers.origin, this.#d.cfg)) return refuse(socket, 403);
-    if (!this.#d.limiter.allow(`ws:${ipKey(clientIp(req, this.#d.trusted))}`, CONNECTS_PER_IP)) return refuse(socket, 429);
+    const { limiter } = this.#d;
+    const ip = ipKey(clientIp(req, this.#d.trusted));
+    if (!limiter.allow(`ws:ip:${ip}`, CONNECTS_PER_IP)) return refuse(socket, 429);
     const session = await this.#d.sessionOf(req);
     if (socket.destroyed || this.#closing) return void socket.destroy();
+    const allowed = session ? limiter.allow(`ws:user:${session.user.id}`, CONNECTS_PER_USER) : limiter.allow(`ws:refused:${ip}`, REFUSED_PER_IP);
+    if (!allowed) return refuse(socket, 429);
     this.#wss.handleUpgrade(req, socket, head, (ws) => {
       // Un refus HTTP à l'ouverture est invisible en JavaScript : on accepte, on explique, on ferme.
-      if (!session) return dismiss(ws, 'unauthorized', CLOSE.unauthorized);
-      if (this.#d.cfg.requireVerifiedEmail && !session.user.email_verified_at) return dismiss(ws, 'email-unverified', CLOSE.unauthorized);
-      if ([...this.#clients].filter((c) => c.userId === session.user.id).length >= MAX_PER_USER) return dismiss(ws, 'rate-limited', CLOSE.tooMany);
+      if (!session) return dismiss(ws, 'unauthorized', WS_CLOSE.unauthorized);
+      if (this.#d.cfg.requireVerifiedEmail && !session.user.email_verified_at) return dismiss(ws, 'email-unverified', WS_CLOSE.unauthorized);
+      if ([...this.#clients].filter((c) => c.userId === session.user.id).length >= MAX_PER_USER) return dismiss(ws, 'rate-limited', WS_CLOSE.tooMany);
       this.#welcome(ws, session);
     });
   }
@@ -129,7 +137,7 @@ export class Gateway {
       if (!paid && text.includes('"hover"')) return; // simple confort visuel : l'excès se perd sans dommage
       if (isBinary || !paid) {
         client.send({ m: 'error', code: isBinary ? 'bad-request' : 'rate-limited' });
-        return socket.close(CLOSE.policy, 'policy');
+        return socket.close(WS_CLOSE.policy, 'policy');
       }
       client.chain = client.chain.then(() => this.#handle(client, text)).catch((err: unknown) => {
         log.error({ err: safeError(err) }, 'message WebSocket en échec');

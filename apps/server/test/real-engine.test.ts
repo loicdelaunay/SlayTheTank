@@ -1,3 +1,4 @@
+import { deflateRawSync } from 'node:zlib';
 import * as engine from '@angle-mort/engine';
 import type { Action, RunState, RunView } from '@angle-mort/engine';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -82,6 +83,10 @@ it('joue une partie à deux sans rien révéler, malgré une coupure et un redé
   const seeds = await server.db.query<{ seed: string }>(`SELECT run_state ->> 'seed' AS seed FROM lobbies WHERE run_state IS NOT NULL`);
   for (const [i, { lines }] of wires.entries()) {
     const me = players[i]!.me.id;
+    // Chaque coup renvoie l'état entier : il doit tenir en quelques ko sur le réseau d'un téléphone.
+    const heaviest = lines.reduce((a, b) => (a.length > b.length ? a : b));
+    expect(heaviest.length).toBeLessThan(40_000);
+    expect(deflateRawSync(heaviest, { level: 1 }).length).toBeLessThan(8_000);
     for (const { seed } of seeds) expect(lines.join('')).not.toContain(seed);
     for (const m of lines.map((l) => JSON.parse(l) as ServerMsg)) {
       if (m.m !== 'state') continue;
@@ -93,7 +98,10 @@ it('joue une partie à deux sans rien révéler, malgré une coupure et un redé
         expect(p.pending ?? {}).not.toHaveProperty('resume');
       }
       for (const p of m.view.combat?.players ?? []) {
-        if (p.playerId !== me) expect(p.hand.every((c) => c.id === 'hidden')).toBe(true);
+        if (p.playerId !== me) {
+          const deck = new Set(m.view.players.find((x) => x.id === p.playerId)!.deck.map((c) => c.uid));
+          expect([...p.hand, ...p.draw].filter((c) => c.id !== 'hidden' || deck.has(c.uid))).toEqual([]);
+        }
         expect(p.draw.map((c) => c.id)).toEqual(p.draw.map((c) => c.id).sort());
       }
       for (const e of m.events) {

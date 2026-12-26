@@ -160,8 +160,9 @@ describe('les 80 cartes', () => {
       if (effect.to !== 'self') expect(isDebuff(effect.id), `${label} : bonus donné à l’ennemi`).toBe(true);
     }
   });
-  it('posent sur soi au moins 2 tours d’une altération à durée, sinon elle expire avant le tour ennemi', () => {
-    const timed: StatusId[] = ['fumigene', 'blocage', 'dechenille', 'fissure', 'aveugle', 'enraye', 'dessoude'];
+  it('posent sur soi au moins 2 tours d’une altération négative à durée, sinon elle expire avant le tour ennemi', () => {
+    // Fumigène et Arc-boutement ne sont décomptés qu'après avoir servi : 1 suffit.
+    const timed: StatusId[] = ['dechenille', 'fissure', 'aveugle', 'enraye', 'dessoude'];
     for (const [label, , body] of BODIES) for (const { effect, hook } of seen(body)) {
       if (effect.op === 'status' && effect.to === 'self' && !hook && timed.includes(effect.id)) expect(effect.n, label).toBeGreaterThanOrEqual(2);
     }

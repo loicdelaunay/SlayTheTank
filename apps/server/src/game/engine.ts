@@ -34,7 +34,8 @@ export function isAwaited(s: RunState, playerId: string): boolean {
   return !p.done;
 }
 
-const mask = (card: CardInst): CardInst => ({ uid: card.uid, id: 'hidden', up: false });
+/** Sans l'uid, qui retrouverait la carte dans le paquet ou la défausse de l'allié, tous deux publics. */
+const FACE_DOWN: CardInst = { uid: 'hidden', id: 'hidden', up: false };
 
 /**
  * Événements montrés à un joueur. Tout est public à la table, sauf une carte qui rejoint la main ou la
@@ -42,7 +43,7 @@ const mask = (card: CardInst): CardInst => ({ uid: card.uid, id: 'hidden', up: f
  */
 export function eventsFor(events: GameEvent[], playerId: string): GameEvent[] {
   return events.map((ev) =>
-    ev.e === 'cardAdded' && ev.player !== playerId && (ev.where === 'hand' || ev.where === 'draw') ? { ...ev, card: mask(ev.card) } : ev,
+    ev.e === 'cardAdded' && ev.player !== playerId && (ev.where === 'hand' || ev.where === 'draw') ? { ...ev, card: FACE_DOWN } : ev,
   );
 }
 

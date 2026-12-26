@@ -273,8 +273,8 @@ const cards: CardDef[] = [
     id: 'casemate-bache', pool: 'casemate', rarity: 'uncommon', type: 'maneuver',
     name: { fr: 'Sous la bâche', en: 'Under the Tarp' },
     cost: 1, target: 'none', exhaust: true,
-    effects: [{ op: 'plating', n: 10, to: 'self' }, { op: 'status', id: 'fumigene', n: 2, to: 'self' }],
-    up: { effects: [{ op: 'plating', n: 14, to: 'self' }, { op: 'status', id: 'fumigene', n: 2, to: 'self' }] },
+    effects: [{ op: 'plating', n: 10, to: 'self' }, { op: 'status', id: 'fumigene', n: 1, to: 'self' }],
+    up: { effects: [{ op: 'plating', n: 14, to: 'self' }, { op: 'status', id: 'fumigene', n: 1, to: 'self' }] },
     art: 'A tank-shaped lump entirely covered by a crumpled olive paper tarp tied with string, one curious track wheel visible, cotton mist drifting around',
   },
   {

@@ -35,24 +35,30 @@ jobs:
   deploy:
     name: Image Docker et scripts
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Scripts de déploiement
         working-directory: deploy
-        run: shellcheck -x ./*.sh
+        run: shellcheck -x ./*.sh test/*.sh
+      - name: Installation sur un Debian 13 neuf, avec son nginx
+        run: docker run --rm -v "$PWD:/repo:ro" debian:trixie /repo/deploy/test/nginx.sh
       - name: Démarrage complet avec les réglages d'exemple
         working-directory: deploy
         run: |
           sed 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=essai/' .env.example > .env
+          # Docker refuse une limite supérieure au nombre de processeurs : le jeu doit démarrer sur un VPS qui n'en a qu'un.
+          if docker compose config | grep 'cpus:'; then exit 1; fi
           docker compose build app
           docker compose up -d --wait --wait-timeout 120
           curl -fsS http://127.0.0.1:3000/api/health
           grep -q '<div id="root">' <<< "$(curl -fsS http://127.0.0.1:3000/)"
       - name: Sauvegarde de la base
         run: sudo deploy/backup.sh ci
+      - name: Changements de version, retour arrière et restauration
+        run: sudo ESSAI=oui deploy/test/versions.sh
       - name: Journal en cas d'échec
         if: failure()
         run: docker compose -f deploy/compose.yml logs --tail 100
