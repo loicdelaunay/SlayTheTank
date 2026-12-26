@@ -38,7 +38,15 @@ const CAMERA: Record<'vehicle' | 'object' | 'scene' | 'place', string> = {
 const SHOT: Record<Family, keyof typeof CAMERA> = { card: 'scene', enemy: 'vehicle', tank: 'vehicle', relic: 'object', potion: 'object', event: 'scene', bg: 'place' };
 const MATERIALS = 'Everything is a small handmade object: injection-moulded styrene, raised rivets and panel lines, airbrushed acrylic paint with a fine orange-peel texture, dry-brushed edges, tiny beads of dried glue, sprue-gate scars. Smoke is teased cotton wool, sparks and blasts are painted plastic and torn paper, water and glue are clear resin.';
 const PALETTE = 'Colour palette: cutting-mat green #1f6b55, sand yellow #c9a05a, brick red #c4452c, steel blue #4f6f8a, brass #c98f2e, cream paper #f6f5f0, dark walnut #2a1c12. Rich contrast, slightly saturated, charming and a little mischievous rather than grim.';
-const EXCLUSIONS = 'Every surface is blank and unmarked: no letters, words, numbers, logos, labels, captions or watermarks anywhere. All vehicles are invented toy designs, never a real-world tank. Decals are only small animals or simple geometric shapes: no national insignia, flags, crosses or stars. People appear only if the subject mentions them, as plastic figurines or as the hands of the hobbyist. No blood.';
+/** Silhouettes : le client veut des engins inventés. On décrit la caricature voulue, mieux suivie qu'un interdit. */
+const DESIGN = 'an original, slightly caricatured invention of the modeller, kitbashed from leftover parts: chunky toy proportions, a short stubby hull, an oversized turret or cabin, fat tracks, big rivets and one quirky detail that gives it its own silhouette';
+/** Dans une scène, le sujet ne décrit pas le char : sans ce portrait, le modèle revient à un char célèbre. */
+const FANCIFUL = 'Any tank in the scene is a whimsical invented miniature: a plump rounded hull like a bread loaf, a smooth dome turret like a bottle cap or a thimble, a plain brass-tube gun, a single row of three or four big identical button-like road wheels under wide smooth mudguards.';
+const DESIGNS: Partial<Record<Family, string>> = {
+  enemy: `The vehicle is ${DESIGN}.`, tank: `The vehicle is ${DESIGN}.`,
+  card: FANCIFUL, event: FANCIFUL,
+};
+const EXCLUSIONS = 'Paint jars, tubes, boxes and tools are completely plain: solid-colour lids, bare glass, unprinted cardboard, never a brand. Every surface is blank and unmarked: no letters, words, numbers, logos, labels, captions or watermarks anywhere. All vehicles are invented toy designs, never a real-world tank. Decals are only small animals or simple geometric shapes: no national insignia, flags, crosses or stars. People appear only if the subject mentions them, as plastic figurines or as the hands of the hobbyist. No blood.';
 
 const CUTOUT_VEHICLE = (side: 'left' | 'right'): string =>
   `Isolated subject, studio product cutout on a transparent background: exactly one complete model vehicle in strict side profile, its front and its gun pointing to the ${side} edge of the image. The whole vehicle is visible, tracks or wheels level, centred, filling about 85% of the width with a small empty margin on all four sides, the gun barrel fully inside the frame. ` +
@@ -95,12 +103,12 @@ export const REFERENCE_NOTE = 'The image above is a style reference only: match 
 
 export function imagePrompt(family: Family, subject: string, facts: string, n: number, framing = FRAMING[family]): string {
   const s = subject.trim().replace(/[.\s]+$/, '');
-  return [CAMERA[SHOT[family]], `Subject: ${s}.`, facts, framing, MATERIALS, PALETTE, takeNote(family, n), EXCLUSIONS].filter(Boolean).join('\n');
+  return [CAMERA[SHOT[family]], `Subject: ${s}.`, facts, framing, DESIGNS[family] ?? '', MATERIALS, PALETTE, takeNote(family, n), EXCLUSIONS].filter(Boolean).join('\n');
 }
 
 // ─── Décors ───────────────────────────────────────────────────────────────────────────────────────
 const PLACES = [
-  { act: 1, place: 'a cosy hobby workbench at dusk. The floor is a green cutting mat with a pale grid; behind it, a wooden shelf stacked with plain model-kit boxes and paint jars; a green desk lamp casts a pool of warm light on the left' },
+  { act: 1, place: 'a cosy hobby workbench at dusk. The floor is a green cutting mat with a pale grid; behind it, far out of focus, a wooden shelf whose plain cardboard boxes and unlabelled jars melt into soft blobs of colour; a green desk lamp casts a pool of warm light on the left' },
   { act: 2, place: 'a dusty attic at night. The floor is made of wide worn floorboards; behind, sloping beams, an old trunk and cardboard boxes; blue moonlight falls through a round window on the right and dust motes float in the air' },
   { act: 3, place: 'the grand display window of a model shop at night. The floor is deep burgundy velvet with brass trim; small spotlights shine from above; reflections play on the glass and colourful city lights are blurred outside' },
 ] as const;
