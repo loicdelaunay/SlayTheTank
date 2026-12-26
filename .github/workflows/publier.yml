@@ -61,4 +61,6 @@ jobs:
       - uses: actions/download-artifact@v7
         with: { name: paquet, path: paquet }
       - env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.numero.outputs.version }}" }
-        run: gh release create "v$V" paquet/angle-mort.tar.gz paquet/version.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Angle Mort $V" --notes "Paquet pour serveur Debian x86_64. Installation : deploy/vps/README.md" --latest
+        run: |
+          gh release create "v$V" paquet/angle-mort.tar.gz paquet/version.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Angle Mort $V" --notes "Paquet pour serveur Debian x86_64. Installation : deploy/vps/README.md"
