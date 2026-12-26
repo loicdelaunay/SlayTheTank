@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   describeBody, describeCard, describeEnemyTraits, describeEventOption, describeHooks, describeMods, describeMove, describePotion,
-  describeRelic, describeRunCond, describeRunEffects, describeStatus, KEYWORDS, keywordOf, keywordsIn, plainText,
+  describeRelic, describeRunCond, describeRunEffects, describeStatus, KEYWORDS, keywordOf, keywordsIn, plainText, termsIn,
 } from '../src/describe.ts';
 import { cardNumbers } from '../src/preview.ts';
 import { CARDS, ENEMIES, EVENTS, POTIONS, registerForTest, RELICS, TANKS } from '../src/registry.ts';
@@ -390,12 +390,20 @@ describe('balayage du contrat', () => {
       for (const lang of LANGS) expect(keywordOf(STATUSES[id].name[lang], lang)).toBe(id);
     }
   });
+  it('explique au moins un effet de chaque carte, les mêmes dans les deux langues', () => {
+    for (const id of Object.keys(CARDS)) for (const up of [false, true]) {
+      const [fr, en] = LANGS.map((lang) => termsIn(describeCard({ id, up }, lang), lang).sort());
+      expect(fr!.length, id).toBeGreaterThan(0);
+      expect(fr, id).toEqual(en);
+    }
+  });
   it('définit chaque mot-clé proprement et sans doublon', () => {
     proofread((function* () { for (const lang of LANGS) for (const [id, k] of Object.entries(KEYWORDS)) yield [id, k.text[lang], lang]; })());
     for (const lang of LANGS) {
       const names = Object.values(KEYWORDS).map((k) => k.name[lang].toLowerCase());
       expect(new Set(names).size).toBe(names.length);
     }
+    expect(termsIn('Inflige {dmg:9} dégâts, PEN {pen:5}. Gagne 2 **Visée**. Pioche 1 carte.', 'fr')).toEqual(['pen', 'ricochet', 'visee', 'pioche']);
     expect(keywordsIn('Gagne {plating:5} **Renfort** et 2 **Visée**. **Épuise**. Encore du **Renfort**.', 'fr')).toEqual(['renfort', 'visee', 'epuise']);
   });
 });

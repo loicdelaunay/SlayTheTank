@@ -36,3 +36,17 @@ export function placeBig(left: number, box: HandBox, free: readonly [number, num
   // Zone trop étroite : on colle à gauche, le côté sans ennemi.
   return Math.max(a + over, Math.min(b - box.card - over, left));
 }
+
+/**
+ * Place des explications, dans le repère de la main : contre la carte agrandie, à droite si elles tiennent à l'écran,
+ * sinon à gauche ; au-dessus quand aucun côté n'offre la place. `leftFirst` : l'ennemi est à droite, tout près.
+ */
+export function placePop(big: number, box: HandBox & { x: number }, screen: number, portrait: boolean, leftFirst = false): { x: number; w: number; above: boolean } {
+  const gap = 10, want = 250, least = 170, right = screen - 6 - (box.x + big + box.big + gap), left = box.x + big - gap - 6;
+  if (!portrait && Math.max(right, left) >= least) {
+    const side = !(leftFirst && left >= least) && right >= Math.min(want, left) ? right : left, w = Math.min(want, side);
+    return { x: side === right && !(leftFirst && left >= least) ? big + box.big + gap : big - gap - w, w, above: false };
+  }
+  const w = Math.min(320, screen - 12);
+  return { x: Math.max(6, Math.min(screen - 6 - w, box.x + big + box.big / 2 - w / 2)) - box.x, w, above: true };
+}

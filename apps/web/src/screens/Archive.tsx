@@ -9,7 +9,7 @@ import { roman, useI18n } from '../i18n/index.ts';
 import { api } from '../net/api.ts';
 import { go } from '../router.ts';
 import { useSession } from '../store/session.ts';
-import { Card } from '../ui/Card.tsx';
+import { Card, CardBtn } from '../ui/Card.tsx';
 import { CardGrid, CardZoom, sortCards } from '../ui/CardGrid.tsx';
 import { ItemInfo, PotionPic, RelicPic } from '../ui/Item.tsx';
 import { LevelLine } from '../ui/level.tsx';
@@ -47,7 +47,7 @@ export function CollectionPage() {
           {me && poolTank && <div className="coll-lvl"><LevelLine xp={xpOf(me.xp, poolTank)} /><Btn small icon="brush" onClick={() => setBench(poolTank)}>{t('bench.open')}</Btn></div>}
           <ul className="card-grid">{cards.map((c) => { const lock = lockFor(c.id);
             return lock ? <li key={c.id}><button type="button" className="card-btn" aria-label={`${named(lock) ? l(CARDS[c.id]?.name) : t('bench.mystery')}. ${where(lock)}`} onClick={() => setLocked({ kind: 'card', id: c.id })}><LockedCard id={c.id} lock={lock} named={named(lock)} /></button></li>
-              : <li key={c.id} className={known('cards', c.id) ? '' : 'unseen'}><button type="button" className="card-btn" onClick={() => setCard(CARDS[c.id] ?? null)}><Card card={c} /></button></li>; })}</ul></>}
+              : <li key={c.id} className={known('cards', c.id) ? '' : 'unseen'}><CardBtn card={c} className="card-btn" onClick={() => setCard(CARDS[c.id] ?? null)}><Card card={c} /></CardBtn></li>; })}</ul></>}
         {tab === 'relics' && <><Choice hideLabel label={t('collection.owner')} value={owner} onChange={setOwner} options={[{ value: 'all', label: t('collection.all') }, ...TANK_IDS.map((x) => ({ value: x, label: l(TANKS[x].name) }))]} />
           <ul className="item-grid">{relics.map((r) => { const lock = lockFor(r.id);
             return lock ? <li key={r.id} className="item-locked"><button type="button" aria-label={`${named(lock) ? l(r.name) : t('bench.mystery')}. ${where(lock)}`} onClick={() => setLocked({ kind: 'relic', id: r.id })}><span className="item-pic"><PiecePic piece={{ kind: 'relic', id: r.id }} painted={false} /></span><span>{named(lock) ? l(r.name) : '?'}</span><small><Icon name="lock" size={15} />{where(lock)}</small></button></li>

@@ -1,11 +1,12 @@
-import { memo, useId, useMemo, useRef, type CSSProperties } from 'react';
-import { cardBody, CARDS, CARD_TYPE_NAMES, describeCard, KEYWORDS, keywordsIn, plainText, type CardInst, type DescribeCtx } from '@angle-mort/engine';
+import { memo, useId, useMemo, useRef, type ButtonHTMLAttributes, type CSSProperties } from 'react';
+import { STATUSES, type StatusId, cardBody, CARDS, CARD_TYPE_NAMES, describeCard, KEYWORDS, plainText, termsIn, type CardInst, type DescribeCtx } from '@angle-mort/engine';
 import { assetImage } from '../art/manifest.ts';
 import { faultArt, features, planArt, shotArt, sprueArt } from '../art/cardArt.ts';
-import { Icon } from '../art/icons.tsx';
+import { Icon, StatusIcon } from '../art/icons.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { fitClass, ROOMY, useCardFit } from './cardFit.ts';
 import { RichText, sameShape } from './RichText.tsx';
+import { hideTips, useSideTip } from './tip.tsx';
 
 export interface CardProps {
   card: Pick<CardInst, 'id' | 'up'> & Partial<CardInst>;
@@ -83,17 +84,23 @@ export const Card = memo(function Card({ card, live, versus, mini, cost, classNa
   );
 });
 
-/** Définitions des mots-clés d'une carte, à côté de son agrandissement. */
-export function CardGlossary({ card }: { card: Pick<CardInst, 'id' | 'up'> }) {
+/** Bouton qui porte une carte : au survol, chaque effet est expliqué à côté. */
+export function CardBtn({ card, children, onClick, ...rest }: { card: Pick<CardInst, 'id' | 'up'> } & ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, unknown>) {
+  const tip = useSideTip(() => <CardGlossary card={card} flavor={false} />);
+  return <button type="button" {...rest} {...tip} onClick={(e) => { hideTips(); onClick?.(e); }}>{children}</button>;
+}
+
+/** Ce que fait chaque effet d'une carte. `flavor` : avec sa phrase d'ambiance. */
+export function CardGlossary({ card, flavor = true }: { card: Pick<CardInst, 'id' | 'up'>; flavor?: boolean }) {
   const { lang, l } = useI18n();
   const def = CARDS[card.id];
   if (!def) return null;
-  const ids = keywordsIn(describeCard(card, lang), lang);
-  if (!ids.length && !def.flavor) return null;
+  const ids = termsIn(describeCard(card, lang), lang);
+  if (!ids.length && !(flavor && def.flavor)) return null;
   return (
     <dl className="glossary">
-      {ids.map((id) => KEYWORDS[id] && <div key={id}><dt>{l(KEYWORDS[id].name)}</dt><dd>{l(KEYWORDS[id].text)}</dd></div>)}
-      {def.flavor && <div className="flavor"><dd>{l(def.flavor)}</dd></div>}
+      {ids.map((id) => KEYWORDS[id] && <div key={id}><dt>{id in STATUSES && <StatusIcon id={id as StatusId} size={20} />}{l(KEYWORDS[id].name)}</dt><dd>{l(KEYWORDS[id].text)}</dd></div>)}
+      {flavor && def.flavor && <div className="flavor"><dd>{l(def.flavor)}</dd></div>}
     </dl>
   );
 }

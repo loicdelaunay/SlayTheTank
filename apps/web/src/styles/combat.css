@@ -129,3 +129,17 @@
   .slot.hot { bottom: 6px; } .hand.two { --hw: min(19.2vw, 86px); height: min(calc(var(--hw) * 2.774 + 8px), 31vh); } .signal-pad { width: min(330px, 92vw); right: -132px; }
 }
 @media (max-width: 430px) { .rb-hp i { display: none; } .runbar-in > * { padding: 0 .42rem; } .runbar-in > .rb-potions { padding: 0 2px; } .rb-potions > li { flex: 0 1 44px; min-width: 0; } .potion { width: 100%; } button.potion::after { content: ''; position: absolute; inset: 0 -2px; } }
+
+/* ── Viser, lâcher, expliquer ── */
+.aim path { fill: #fff; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: none; stroke-linejoin: round; filter: none; } .aim .on path { fill: var(--red); stroke: #fff; } .aim g { filter: drop-shadow(0 2px 2px rgba(4, 16, 20, .55)); }
+.stage[data-drop]::after { content: attr(data-drop-text); position: absolute; inset: 6px 10px 2px; z-index: 11; pointer-events: none; display: grid; justify-items: center; align-items: end; padding-bottom: 8px; font-weight: 800; font-size: 1.15rem; color: transparent; border: 3px dashed rgba(255, 255, 255, .5); border-radius: 10px; } .stage[data-drop='on']::after { color: #fff; text-shadow: 0 2px 5px #000, 0 0 2px #000; border: 4px solid var(--brass-hi); box-shadow: inset 0 0 44px rgba(255, 201, 31, .35); }
+.dragging, .dragging * { cursor: grabbing !important; }
+.hand-pop { position: absolute; bottom: 14px; z-index: 70; padding: .6rem .75rem; pointer-events: none; animation: pop-in .12s ease-out; } .hand-pop.above { bottom: calc(24px + var(--hotw) * 1.387); } @keyframes pop-in { from { opacity: 0; } }
+.hand-pop .glossary, .tip-card .glossary { margin: 0; gap: .45rem; font-size: .9rem; line-height: 1.28; } .hand-pop .glossary > * + *, .tip-card .glossary > * + * { border-top: 1px solid #c3d4d6; padding-top: .4rem; } .glossary dt { display: flex; align-items: center; gap: 5px; } .hand-pop dt, .tip-card dt { color: var(--blue-deep); }
+.is-compact .hand-pop { padding: .35rem .5rem; } .is-compact .hand-pop .glossary { font-size: .76rem; gap: .25rem; line-height: 1.2; } .is-compact .hand-pop .glossary > * + * { padding-top: .22rem; }
+
+/* ── Curseurs des alliés ── */
+.choosing .ally-cursors { opacity: .55; }
+.ally-cursors { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; } .ally-cursors > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ally-cursors > svg path { fill: none; stroke-width: 3.5; stroke-dasharray: 2 9; stroke-linecap: round; opacity: .9; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.ally-cursors [data-who] { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .3s; } .ally-cursors [hidden] { display: none; } .ally-cursors .idle { opacity: .5; } .cursor-tip { display: block; width: 22px; height: 26px; margin: -2px 0 0 -2px; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, .5)); } .cursor-tip path { fill: var(--seat); stroke: #fff; stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
+.cursor-tag { position: absolute; left: 17px; top: 17px; display: flex; gap: 6px; background: var(--seat); color: var(--ink); border: 1.5px solid var(--ink); padding: 0 6px; font-size: .78rem; line-height: 1.5; white-space: nowrap; } .cursor-tag b { font-weight: 800; } .cursor-tag i { font-style: normal; font-weight: 650; } .cursor-tag i:empty, .home .cursor-tag b { display: none; } .home .cursor-tag:has(i:empty) { display: none; } .flip .cursor-tag { left: auto; right: 4px; }

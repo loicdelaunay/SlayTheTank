@@ -176,6 +176,26 @@ describe('partie à plusieurs', () => {
     expect(await b.next('hover', (h) => h.target === null)).toMatchObject({ card: null });
   });
 
+  it('relaie le curseur, sa dernière position, puis son départ', async () => {
+    const { players: [a, b] } = await startCoop(server, 2);
+    const at = { on: 'n:n1', x: 500, y: -20 };
+    a.send({ m: 'cursor', at });
+    expect(await b.next('cursor')).toEqual({ m: 'cursor', from: a.me.id, at });
+    for (let x = 0; x < 60; x++) a.send({ m: 'cursor', at: { on: 'stage', x, y: 1 } });
+    expect((await b.next('cursor', (c) => c.at?.x === 59)).at).toEqual({ on: 'stage', x: 59, y: 1 });
+    // Une rafale de curseurs est perdue en partie, mais ne coûte ni la connexion ni une action.
+    for (let x = 0; x < 400; x++) a.send({ m: 'cursor', at: { on: 'stage', x, y: 2 } });
+    await a.act({ t: 'vote', node: 'n1' });
+    await a.disconnect();
+    expect((await b.next('cursor', (c) => c.at === null)).from).toBe(a.me.id);
+  });
+
+  it('refuse un repère de curseur inventé', async () => {
+    const { players: [a] } = await startCoop(server, 2);
+    a.send({ m: 'cursor', at: { on: '<img src=x>', x: 0, y: 0 } });
+    expect((await a.next('error')).code).toBe('bad-request');
+  });
+
   it('reprend après une coupure, avec un état complet', async () => {
     const { code, players: [a, b] } = await startCoop(server, 2);
     await a.act({ t: 'vote', node: 'n1' });

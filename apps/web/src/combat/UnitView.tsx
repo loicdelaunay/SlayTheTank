@@ -99,7 +99,7 @@ export const UnitView = memo(function UnitView(p: Props) {
   const asset = `${p.side === 'enemy' ? 'enemy' : 'tank'}/${p.def}`;
   const style = { left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: slot.z, '--room': `${Math.round(slot.room)}px` } as CSSProperties;
   return (
-    <div className={`unit unit-${p.side} ${assetImage(asset) ? 'photo' : ''} ${slot.compact ? 'compact' : ''} ${disp.alive ? '' : 'dead'} ${p.targetable ? 'targetable' : ''} ${p.hovered ? 'hovered' : ''}`} style={style} data-unit={p.id}>
+    <div className={`unit unit-${p.side} ${assetImage(asset) ? 'photo' : ''} ${slot.compact ? 'compact' : ''} ${disp.alive ? '' : 'dead'} ${p.targetable ? 'targetable' : ''} ${p.hovered ? 'hovered' : ''}`} style={style} data-unit={p.id} data-anchor={p.id}>
       <button type="button" ref={p.spriteRef} className="unit-hit" tabIndex={p.targetable ? 0 : -1} aria-label={p.targetable ? (p.targetLabel ?? p.name) : p.name}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') p.onHover?.(true, false); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') p.onHover?.(false, false); }}
         onFocus={() => p.targetable && p.onHover?.(true, false)} onClick={(e) => p.onPick?.((e.nativeEvent as PointerEvent).pointerType === 'touch')}>

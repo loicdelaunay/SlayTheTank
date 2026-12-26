@@ -3,7 +3,7 @@ import { lockedIds, type Action, type ApplyResult, type GameEvent, type RunState
 import type { Config } from '../config.ts';
 import { AppError, safeError } from '../errors.ts';
 import type { Logger } from '../log.ts';
-import { WS_CLOSE, type AwayVote, type LobbyState, type PublicLobby, type ServerMsg, type SignalId, type Visibility } from '../protocol.ts';
+import { WS_CLOSE, type AwayVote, type CursorAt, type LobbyState, type PublicLobby, type ServerMsg, type SignalId, type Visibility } from '../protocol.ts';
 import { discover, engineErrorCode, eventsFor, isAwaited, isOver, viewOf, type GameEngine, type Seen, type SeenKind } from './engine.ts';
 import { runXp } from './progress.ts';
 import type { GameStore, LobbyRow, MemberRow, Result, ResultRow } from './store.ts';
@@ -39,19 +39,22 @@ interface Member extends MemberRow {
   idle: boolean;
   hover: { card: string | null; target: string | null };
   hoverTimer: NodeJS.Timeout | undefined;
+  cursor: CursorAt | null;
+  cursorTimer: NodeJS.Timeout | undefined;
   seen: Seen;
 }
 
 /** Au-delà, un silence compte comme une pause dans la durée de partie. */
 const IDLE_CAP_MS = 5 * 60_000;
 const HOVER_EVERY_MS = 60;
+const CURSOR_EVERY_MS = 40;
 const RECORD_RETRY_MS = [0, 200, 1_000];
 
 /** Ce que la partie demande aux joueurs en ce moment : change à chaque tour et à chaque salle. */
 const stepOf = (s: RunState): string => [s.act, s.floor, s.phase, s.combat?.turn].join();
 const sleep = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
 const newMember = (m: MemberRow): Member => ({
-  ...m, conn: null, awaySince: Date.now(), awayTimer: undefined, quietSince: Date.now(), idle: false, hover: { card: null, target: null }, hoverTimer: undefined,
+  ...m, conn: null, awaySince: Date.now(), awayTimer: undefined, quietSince: Date.now(), idle: false, hover: { card: null, target: null }, hoverTimer: undefined, cursor: null, cursorTimer: undefined,
   seen: { card: new Set(), relic: new Set(), enemy: new Set(), potion: new Set() },
 });
 
@@ -322,6 +325,7 @@ export class Room {
     m.idle = false;
     if (this.status === 'waiting') m.ready = false;
     if (m.hover.card || m.hover.target) this.hover(m.id, null, null);
+    if (m.cursor) this.cursor(m.id, null);
     this.#armAway(m);
     this.#lobbyChanged();
     this.#settleVotes();
@@ -394,6 +398,24 @@ export class Room {
         m.hoverTimer = undefined;
         if (m.hover !== sent && !this.closed) flush();
       }, HOVER_EVERY_MS).unref();
+    };
+    flush();
+  }
+
+  /** Relaie le curseur aux alliés, au plus toutes les 40 ms ; la dernière position part toujours. */
+  cursor(userId: string, at: CursorAt | null): void {
+    const m = this.#member(userId);
+    if (!m || this.#members.length < 2 || this.status !== 'playing') return;
+    if (at) this.#stir(m);
+    m.cursor = at;
+    if (m.cursorTimer) return;
+    const flush = (): void => {
+      const sent = m.cursor;
+      for (const other of this.#members) if (other !== m) other.conn?.send({ m: 'cursor', from: m.id, at: sent });
+      m.cursorTimer = setTimeout(() => {
+        m.cursorTimer = undefined;
+        if (m.cursor !== sent && !this.closed) flush();
+      }, CURSOR_EVERY_MS).unref();
     };
     flush();
   }
@@ -523,6 +545,7 @@ export class Room {
   #drop(m: Member): void {
     clearTimeout(m.awayTimer);
     clearTimeout(m.hoverTimer);
+    clearTimeout(m.cursorTimer);
     this.#members = this.#members.filter((x) => x !== m);
     this.#yes.delete(m.id);
     for (const yes of this.#yes.values()) yes.delete(m.id);

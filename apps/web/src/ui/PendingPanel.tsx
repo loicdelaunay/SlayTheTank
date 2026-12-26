@@ -46,7 +46,7 @@ export function PendingPanel({ pending }: { pending: PendingChoice }) {
         {painting && <aside className="painting-view" aria-live="polite">{last ? <PaintPreview card={last} /> : <p className="note">{t('choice.paintHint')}</p>}</aside>}
         <footer className="row-end">
           {min === 0 && <Btn disabled={waiting} onClick={() => send([])}>{t('choice.none')}</Btn>}
-          <Btn kind="red" busy={waiting} disabled={picked.size < Math.max(1, min)} onClick={() => send([...picked])}>{t('choice.ok', { n: picked.size, max })}</Btn>
+          <Btn kind="red" data-confirm="" busy={waiting} disabled={picked.size < Math.max(1, min)} onClick={() => send([...picked])}>{t('choice.ok', { n: picked.size, max })}</Btn>
         </footer>
       </div>
     </dialog>

@@ -14,6 +14,8 @@ export interface Settings {
   reduceMotion: boolean | null;
   textSize: TextSize;
   confirmEnd: boolean;
+  /** Voir le curseur des alliés, et leur montrer le sien. */
+  cursors: boolean;
   seenHelp: boolean;
   /** Bulles du premier combat. null : montrées aux comptes qui débutent. */
   tips: boolean | null;
@@ -26,7 +28,7 @@ const browserLang = (): Lang => (typeof navigator !== 'undefined' && !navigator.
 
 export const useSettings = create<Settings>()(persist(
   (set) => ({
-    lang: browserLang(), master: 0.8, music: 0.6, sfx: 0.8, muted: false, speed: 1, reduceMotion: null, textSize: 'm', confirmEnd: true, seenHelp: false, tips: null, tipsSeen: {},
+    lang: browserLang(), master: 0.8, music: 0.6, sfx: 0.8, muted: false, speed: 1, reduceMotion: null, textSize: 'm', confirmEnd: true, cursors: true, seenHelp: false, tips: null, tipsSeen: {},
     set: (p) => set(p),
   }),
   { name: 'angle-mort', version: 1, partialize: ({ set: _set, ...rest }) => rest },

@@ -13,9 +13,9 @@ export function Btn({ kind = 'paper', icon, busy, small, children, className, on
   );
 }
 /** Bouton carré à icône, avec libellé accessible. */
-export function IconBtn({ icon, label, badge, onClick, className, ...rest }: { icon: IconName; label: string; badge?: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function IconBtn({ icon, label, badge, hotkey, onClick, className, ...rest }: { icon: IconName; label: string; badge?: ReactNode; /** Raccourci clavier, dit dans l'infobulle. */ hotkey?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" {...rest} className={`icon-btn ${className ?? ''}`} aria-label={label} title={label} onClick={(e) => { sfx('click'); onClick?.(e); }}>
+    <button type="button" {...rest} className={`icon-btn ${className ?? ''}`} aria-label={label} aria-keyshortcuts={hotkey} title={hotkey ? `${label} (${hotkey})` : label} onClick={(e) => { sfx('click'); onClick?.(e); }}>
       <Icon name={icon} size={26} />{badge !== undefined && <span className="icon-badge">{badge}</span>}
     </button>
   );

@@ -3,8 +3,8 @@ import { cardNumbers, type CardInst, type RunView } from '@angle-mort/engine';
 import { sfx } from '../audio/audio.ts';
 import { useI18n } from '../i18n/index.ts';
 import { Btn } from '../ui/kit.tsx';
-import { Card } from '../ui/Card.tsx';
-import { needsTwoRows, placeBig, planHand } from './handLayout.ts';
+import { Card, CardGlossary } from '../ui/Card.tsx';
+import { needsTwoRows, placeBig, placePop, planHand } from './handLayout.ts';
 
 export interface HandApi {
   select: (uid: string | null) => void;
@@ -12,6 +12,8 @@ export interface HandApi {
   drag: (uid: string, at: { x: number; y: number } | null) => void;
   drop: (uid: string, at: { x: number; y: number }) => void;
   play: (uid: string) => void;
+  /** Carte injouable qu'on a voulu emporter : on dit pourquoi. */
+  deny: (uid: string) => void;
 }
 interface Props {
   view: RunView; hand: CardInst[]; selected: string | null; needsTarget: (c: CardInst) => boolean; playable: (c: CardInst) => boolean; locked: boolean; targetId: string | null; api: HandApi;
@@ -20,12 +22,14 @@ interface Props {
   aiming: boolean;
   /** Téléphone couché : bande de l'écran, sans ennemi, où agrandir une carte. */
   freeX: readonly [number, number] | null;
+  /** Une carte est emportée : plus d'explications, place au terrain. */
+  dragging: boolean;
 }
 /** Appui en cours. `scrub` : le doigt parcourt la main ; `drag` : il emporte la carte. */
 interface Press { uid: string; x: number; y: number; id: number; el: HTMLElement; touch: boolean; mode: 'press' | 'scrub' | 'drag'; moved?: HTMLElement }
 
 /** Main en éventail. Souris : survol, clic ou glisser. Doigt : toucher agrandit, glisser joue. */
-export const Hand = memo(function Hand({ view, hand, selected, needsTarget, playable, locked, targetId, api, compact, portrait, aiming, freeX }: Props) {
+export const Hand = memo(function Hand({ view, hand, selected, needsTarget, playable, locked, targetId, api, compact, portrait, aiming, freeX, dragging }: Props) {
   const { t } = useI18n();
   const box = useRef<HTMLUListElement>(null), probe = useRef<HTMLLIElement>(null), bigProbe = useRef<HTMLLIElement>(null);
   const [size, setSize] = useState({ x: 0, w: 800, h: 200, card: 150, big: 210 });
@@ -75,6 +79,19 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
   const cancel = (): void => { const p = release(); if (p?.mode === 'drag') api.drag(p.uid, null); };
   const live = useRef({ cancel });
   live.current = { cancel };
+  // Clic droit ou Échap : la carte tenue revient en main. Le clic que le navigateur émet au relâcher est ignoré.
+  const dropped = useRef(false);
+  useEffect(() => {
+    const back = (e: Event): void => {
+      if (!press.current || (e instanceof KeyboardEvent && e.key !== 'Escape')) return;
+      e.preventDefault();
+      dropped.current = true;
+      live.current.cancel();
+      api.select(null);
+    };
+    addEventListener('contextmenu', back); addEventListener('keydown', back);
+    return () => { removeEventListener('contextmenu', back); removeEventListener('keydown', back); };
+  }, [api]);
   // La carte tenue peut quitter la main (fin de tour, défausse) : le geste s'arrête avec elle.
   useEffect(() => {
     if (hover && !hand.some((c) => c.uid === hover)) setHover(null);
@@ -97,7 +114,7 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
         return;
       }
       const held = hand.find((c) => c.uid === p.uid);
-      if (!held || !playable(held) || locked) { release(); api.select(p.uid); sfx('error'); return; }
+      if (!held || !playable(held) || locked) { release(); api.select(p.uid); api.deny(p.uid); return; }
       p.mode = 'drag';
       p.el.setPointerCapture(e.pointerId);
       if (!needsTarget(held)) p.moved = box.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(p.uid)}"]`) ?? p.el;
@@ -106,6 +123,10 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
     if (p.moved) p.moved.style.translate = `${dx}px ${dy}px`;
     api.drag(p.uid, { x: e.clientX, y: e.clientY });
   };
+
+  // Explications à côté de la carte agrandie, du côté où il y a la place ; au-dessus d'elle sur un écran étroit.
+  const read = focusIdx >= 0 && !dragging ? hand[focusIdx] : undefined;
+  const pop = read ? placePop(placeBig(plan.left(focusIdx), size, free) - (size.big - size.card) / 2, size, innerWidth, portrait, !!free) : null;
 
   return (
     <ul className={`hand ${selected ? 'has-selection' : ''} ${rows === 2 ? 'two' : ''}`} ref={box} aria-label={t('combat.hand')}>
@@ -126,6 +147,7 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
               onBlur={() => setHover((h) => (h === c.uid ? null : h))}
               onPointerDown={(e) => {
                 if (e.button !== 0) return;
+                dropped.current = false;
                 // Capturé dès l'appui : un geste rapide sort de la carte avant son premier mouvement.
                 e.currentTarget.setPointerCapture(e.pointerId);
                 press.current = { uid: c.uid, x: e.clientX, y: e.clientY, id: e.pointerId, el: e.currentTarget, touch: e.pointerType !== 'mouse', mode: 'press' };
@@ -143,7 +165,7 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
               }}
               onPointerCancel={cancel} onLostPointerCapture={cancel}
               onClick={(e) => {
-                if (e.currentTarget.dataset.dragged) return;
+                if (e.currentTarget.dataset.dragged || dropped.current) { dropped.current = false; return; }
                 if (direct) api.play(c.uid); else api.select(isSel && isHot ? null : c.uid);
               }}
               data-card={c.uid}
@@ -155,6 +177,7 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
           </li>
         );
       })}
+      {read && pop && <li key="pop" className={`hand-pop sheet ${pop.above ? 'above' : ''}`} style={{ left: pop.x, width: pop.w }} aria-hidden="true"><CardGlossary card={read} flavor={false} /></li>}
     </ul>
   );
 });

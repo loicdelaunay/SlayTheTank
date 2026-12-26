@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Action, GameEvent, RunView } from '@angle-mort/engine';
 import type { AwayVote, ClientMsg, HistoryRun, LobbyState, RunProgress, ServerMsg, SignalId } from '@angle-mort/server/protocol';
+import { clearCursors, putCursor } from './cursors.ts';
 import { GameSocket, type SocketStatus } from '../net/socket.ts';
 
 /** Lot d'événements à animer. `after` est la vue qui en résulte. */
@@ -118,6 +119,7 @@ export function receive(m: ServerMsg): void {
       break;
     }
     case 'hover': set({ hovers: { ...s.hovers, [m.from]: { card: m.card, target: m.target } } }); break;
+    case 'cursor': putCursor(m.from, m.at); break;
     case 'result': set({ result: { run: m.run, ...(m.unlocked !== undefined && { unlocked: m.unlocked }), ...(m.progress && { progress: m.progress }) } }); break;
     case 'error': set({ lobbyError: m.code }); break;
     case 'replaced': set({ replaced: true }); transport.close(); break;
@@ -140,6 +142,7 @@ export function attach(code: string): void {
   transport.attach(code);
 }
 export function detach(): void {
+  clearCursors();
   clearTimeout(slowTimer);
   transport.close();
   set({ ...EMPTY });

@@ -40,6 +40,8 @@ const lobby = z.discriminatedUnion('op', [
 
 const seq = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
+const spot = z.number().int().min(-9999).max(9999);
+
 const message = z.union([
   z.object({ m: z.literal('act'), seq, action }),
   lobby,
@@ -47,6 +49,10 @@ const message = z.union([
   z.object({ m: z.literal('voteAway'), target: id }),
   z.object({ m: z.literal('signal'), id: z.enum(SIGNALS), target: id.optional() }),
   z.object({ m: z.literal('hover'), card: id.nullable(), target: id.nullable() }),
+  z.object({
+    m: z.literal('cursor'),
+    at: z.object({ on: z.string().max(90).regex(/^(stage|[epno]:[\w:-]+)$/), x: spot, y: spot, card: id.optional() }).nullable(),
+  }),
   z.object({ m: z.literal('sync') }),
   z.object({ m: z.literal('ping') }),
 ]);

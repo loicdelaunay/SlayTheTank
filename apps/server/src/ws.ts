@@ -24,14 +24,19 @@ const CONNECTS_PER_IP = { max: 600, windowMs: MINUTE };
 const CONNECTS_PER_USER = { max: 60, windowMs: MINUTE };
 const REFUSED_PER_IP = { max: 60, windowMs: MINUTE };
 const MESSAGES = { perSecond: 30, burst: 90 };
+/** Curseur et carte envisagée : budget à part, pour ne jamais priver une action du sien. L'excès se perd sans dommage. */
+const PRESENCE = { perSecond: 45, burst: 90 };
+const isPresence = (text: string): boolean => text.startsWith('{"m":"cursor"') || text.startsWith('{"m":"hover"');
 const SIGNALS_PER_USER = { max: 8, windowMs: 10_000 };
 
+interface Bucket { left: number; at: number }
 interface Client extends Conn {
   socket: WebSocket;
   sessionHash: string;
   alive: boolean;
-  tokens: number;
-  tokensAt: number;
+  /** Seaux à jetons, avec l'heure du dernier passage. */
+  budget: Bucket;
+  presence: Bucket;
   chain: Promise<void>;
 }
 
@@ -116,7 +121,7 @@ export class Gateway {
     const log = this.#d.log;
     const client: Client = {
       socket, userId: session.user.id, sessionHash: session.tokenHash, room: null, lastSeq: -1, alive: true,
-      tokens: MESSAGES.burst, tokensAt: Date.now(), chain: Promise.resolve(),
+      budget: { left: MESSAGES.burst, at: Date.now() }, presence: { left: PRESENCE.burst, at: Date.now() }, chain: Promise.resolve(),
       send(msg: ServerMsg) {
         if (socket.readyState !== WebSocket.OPEN) return;
         // Un client qui ne lit plus ne doit pas remplir la mémoire : il reviendra avec un état complet.
@@ -135,8 +140,8 @@ export class Gateway {
     });
     socket.on('message', (data, isBinary) => {
       const text = data.toString();
-      const paid = this.#spend(client);
-      if (!paid && text.includes('"hover"')) return; // simple confort visuel : l'excès se perd sans dommage
+      const quiet = !isBinary && isPresence(text), paid = quiet ? this.#spend(client.presence, PRESENCE) : this.#spend(client.budget, MESSAGES);
+      if (!paid && quiet) return;
       if (isBinary || !paid) {
         client.send({ m: 'error', code: isBinary ? 'bad-request' : 'rate-limited' });
         return socket.close(WS_CLOSE.policy, 'policy');
@@ -170,12 +175,12 @@ export class Gateway {
   }
 
   /** Seau à jetons par connexion. */
-  #spend(c: Client): boolean {
+  #spend(b: Bucket, limit: { perSecond: number; burst: number }): boolean {
     const now = Date.now();
     const scale = this.#d.cfg.rateScale;
-    c.tokens = Math.min(MESSAGES.burst * scale, c.tokens + ((now - c.tokensAt) / 1000) * MESSAGES.perSecond * scale);
-    c.tokensAt = now;
-    return --c.tokens >= 0;
+    b.left = Math.min(limit.burst * scale, b.left + ((now - b.at) / 1000) * limit.perSecond * scale);
+    b.at = now;
+    return --b.left >= 0;
   }
 
   #beat(): void {

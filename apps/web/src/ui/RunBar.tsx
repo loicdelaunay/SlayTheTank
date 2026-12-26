@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { POTIONS, TANKS, type RunView } from '@angle-mort/engine';
 import { Icon } from '../art/icons.tsx';
 import { TankSprite } from '../art/TankSprite.tsx';
@@ -12,6 +12,7 @@ import { RunMap } from '../screens/RunMap.tsx';
 import { CardGrid } from './CardGrid.tsx';
 import { ItemInfo, PotionPic, RelicChip, RelicPic } from './Item.tsx';
 import { Btn, HpBar, IconBtn, Modal } from './kit.tsx';
+import { notForUs } from './optionKeys.tsx';
 
 type Panel = 'deck' | 'map' | 'menu' | 'settings' | 'help' | 'gear' | 'leave' | null;
 
@@ -20,6 +21,16 @@ export function RunBar({ view, hp, onPotion, activePotion = null, onLog }: { vie
   const { t, l } = useI18n();
   const [panel, setPanel] = useState<Panel>(null);
   const [slot, setSlot] = useState<number | null>(null);
+  // D, M, H : ouvre, puis la même touche referme.
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => {
+      const to = ({ d: 'deck', m: 'map', h: 'help' } as const)[e.key.toLowerCase() as 'd'];
+      if (!to || notForUs(e)) return;
+      if (panel === to) setPanel(null); else if (!document.querySelector('dialog[open]')) { sfx('click'); setPanel(to); }
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [panel]);
   const me = view.players.find((p) => p.id === view.you);
   if (!me) return null;
   const tank = TANKS[me.tank], shownHp = hp ?? me.hp, inCombat = view.phase === 'combat';
@@ -41,9 +52,9 @@ export function RunBar({ view, hp, onPotion, activePotion = null, onLog }: { vie
           ))}
         </ul>
         <nav className="rb-nav" aria-label={t('run.menu')}>
-          <IconBtn icon="map" label={t('run.map')} className="rb-wide" onClick={() => setPanel('map')} />
-          <IconBtn icon="cards" label={t('run.deck', { n: me.deck.length })} badge={me.deck.length} onClick={() => setPanel('deck')} />
-          {onLog && <IconBtn icon="log" label={t('combat.log')} className="rb-wide" onClick={onLog} />}
+          <IconBtn icon="map" hotkey="M" label={t('run.map')} className="rb-wide" onClick={() => setPanel('map')} />
+          <IconBtn icon="cards" label={t('run.deck', { n: me.deck.length })} badge={me.deck.length} hotkey="D" onClick={() => setPanel('deck')} />
+          {onLog && <IconBtn icon="log" hotkey="L" label={t('combat.log')} className="rb-wide" onClick={onLog} />}
           <IconBtn icon="gear" label={t('run.menu')} onClick={() => setPanel('menu')} />
         </nav>
       </div>

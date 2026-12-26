@@ -1368,8 +1368,8 @@ export const KEYWORDS: Record<string, Keyword> = {
   flanc: kw('Flanc', 'Flank', 'Facette fragile : elle n’oppose que la moitié du Blindage, arrondie en dessous.', 'The weak side: it only uses half the Armor, rounded down.'),
   perforation: kw('Perforation', 'Pierce', 'L’obus perce et inflige ses dégâts. Compte aussi après un rebond.', 'The shell gets through and deals its damage. Also counts after a bounce.'),
   ricochet: kw('Ricochet', 'Ricochet',
-    'L’obus n’inflige rien, use 1 Blindage et rebondit une fois vers le voisin annoncé, sur le Flanc, avec la moitié de ses dégâts.',
-    'The shell deals nothing, wears 1 Armor and bounces once to the marked neighbor, on the Flank, with half its damage.'),
+    'Un obus qui ne perce pas n’inflige rien, use 1 Blindage et rebondit une fois vers le voisin annoncé, sur le Flanc, avec la moitié de ses dégâts.',
+    'A shell that fails to pierce deals nothing, wears 1 Armor and bounces once to the marked neighbor, on the Flank, with half its damage.'),
   usure: kw('Usure', 'Wear', 'Un obus qui ricoche fait perdre 1 Blindage jusqu’à la fin du combat.', 'A shell that ricochets costs 1 Armor until the end of combat.'),
   arracher: kw('Arracher', 'Strip',
     'Retire du Blindage jusqu’à la fin du combat, sans descendre sous 0. L’usure compte : ton obus qui ricoche sur un ennemi lui arrache 1 Blindage.',
@@ -1393,6 +1393,9 @@ export const KEYWORDS: Record<string, Keyword> = {
   pieces: kw('Pièces', 'Parts',
     'Ressource du Démonteur : 1 par point de Blindage arraché à un ennemi, par lui ou un allié, ricochets compris. Gardées pendant tout le combat.',
     'The Wrecker’s resource: 1 per point of Armor stripped from an enemy, by it or an ally, ricochets included. Kept for the whole combat.'),
+  energie: kw('Énergie', 'Energy', 'Sert à jouer tes cartes. Elle revient au complet à chaque tour ; ce qui reste est perdu.', 'Used to play your cards. It refills every turn; whatever is left is lost.'),
+  pioche: kw('Piocher', 'Draw', 'Prends la carte du dessus de ta pioche. Si elle est vide, ta défausse est mélangée pour la refaire.', 'Take the top card of your draw pile. If it is empty, your discard pile is shuffled to refill it.'),
+  defausse: kw('Défausser', 'Discard', 'La carte part dans ta défausse. Elle reviendra une fois la pioche vide.', 'The card goes to your discard pile. It comes back once the draw pile is empty.'),
   allie: kw('Allié', 'Ally', 'Un autre joueur en vie. En solo, une carte qui vise un allié s’applique à ton propre tank.', 'Another player still alive. In solo, a card that targets an ally applies to your own tank.'),
   affut: kw('Affût', 'Ambush', 'À la fin de ton tour, chaque Énergie non dépensée te donne 2 Visée.', 'At the end of your turn, each unspent Energy grants you 2 Aim.'),
   carambolage: kw('Carambolage', 'Carom',
@@ -1427,4 +1430,21 @@ export function keywordsIn(text: string, lang: Lang): string[] {
   const ids = new Set<string>();
   for (const m of text.matchAll(/\*\*([^*]+)\*\*/g)) { const id = keywordOf(m[1] ?? '', lang); if (id) ids.add(id); }
   return [...ids];
+}
+/** Effets dits en toutes lettres, sans mot-clé en gras : « PEN 5 », « à chaque rebond », « pioche 1 carte ». */
+const SPOKEN: [id: string, Record<Lang, RegExp>][] = [
+  ['pen', { fr: /\bPEN\b/, en: /\bPEN\b/ }],
+  ['perforation', { fr: /perce/i, en: /pierc/i }],
+  ['ricochet', { fr: /\bPEN\b|rebond|ricoch/i, en: /\bPEN\b|bounc|ricochet/i }],
+  ['traversee', { fr: /travers/i, en: /overpenetrat/i }],
+  ['energie', { fr: /énergie|coûte/i, en: /energy|costs?\b/i }],
+  ['pioche', { fr: /pioche/i, en: /\bdraws?\b|drawn/i }],
+  ['defausse', { fr: /défausse/i, en: /discard/i }],
+];
+/** Tout ce qu'une carte demande d'expliquer, dans l'ordre où elle le dit. */
+export function termsIn(text: string, lang: Lang): string[] {
+  const plain = plainText(text), at = new Map<string, number>();
+  for (const id of keywordsIn(text, lang)) at.set(id, at.size / 1000 + Math.max(0, plain.toLowerCase().indexOf(plainText(KEYWORDS[id]!.name[lang]).toLowerCase())));
+  for (const [id, re] of SPOKEN) { const i = plain.search(re[lang]); if (i >= 0 && !at.has(id)) at.set(id, i); }
+  return [...at].sort((a, b) => a[1] - b[1]).map(([id]) => id);
 }

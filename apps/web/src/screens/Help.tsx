@@ -45,12 +45,16 @@ export function HelpBody() {
         <Plate label={t('help.cross')} tanks={[{ look: TANKS.billard.look, asset: 'tank/billard', x: 0, w: 150 }, { ...me, x: 130, w: 200 }, { ...fort, x: 400, w: 195 }]}><Shot d="M138 76C240 30 340 50 436 92" dashed /><Shot d="M322 108L446 134" dashed /><Boom x={450} y={136} r={20} /><Tag x={360} y={166}>{t('combat.flank')}</Tag></Plate>
         <p>{t('help.cross')}</p></section>
       <section><Step n={8}>{t('help.growT')}</Step><p>{t('help.grow', { floor: XP.floor, elite: XP.elite, boss: XP.boss, win: XP.win, max: MAX_TANK_LEVEL })}</p><p>{t('help.tiers', { max: MAX_DIFFICULTY, pct: XP.perDifficultyPct })}</p></section>
-      <section><Step n={9}>{t('help.controlsT')}</Step><dl className="help-keys"><div><dt>{t('help.mouse')}</dt><dd>{t('help.mouseText')}</dd></div><div><dt>{t('help.touch')}</dt><dd>{t('help.touchText')}</dd></div><div><dt>{t('help.keys')}</dt><dd><kbd>1</kbd>–<kbd>9</kbd> {t('help.k1')} <kbd>Tab</kbd> {t('help.k2')} <kbd>{t('help.enter')}</kbd> {t('help.k3')} <kbd>E</kbd> {t('help.k4')} <kbd>{t('help.esc')}</kbd> {t('help.k5')}</dd></div></dl></section>
+      <section><Step n={9}>{t('help.controlsT')}</Step><dl className="help-keys"><div><dt>{t('help.mouse')}</dt><dd>{t('help.mouseText')}</dd></div><div><dt>{t('help.touch')}</dt><dd>{t('help.touchText')}</dd></div><div><dt>{t('help.keys')}</dt><dd><ul className="key-list">{KEYS(t).map(([keys, what]) => <li key={what}><span>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>{what}</li>)}</ul></dd></div></dl></section>
       <section><h3>{t('help.statuses')}</h3><dl className="help-status">{(Object.keys(STATUSES) as StatusId[]).map((id) => <div key={id}><dt><StatusIcon id={id} size={28} />{l(STATUSES[id].name)}</dt><dd>{l(STATUSES[id].rule)}</dd></div>)}</dl></section>
       <section><h3>{t('help.words')}</h3><dl className="help-status">{Object.entries(KEYWORDS).filter(([id]) => !(id in STATUSES)).map(([id, k]) => <div key={id}><dt>{l(k.name)}</dt><dd>{l(k.text)}</dd></div>)}</dl></section>
     </div>
   );
 }
+const KEYS = (t: ReturnType<typeof useI18n>['t']): [string[], string][] => [
+  [['1', '…', '0'], t('help.k1')], [['←', '→'], t('help.kArrows')], [['Tab', '↑', '↓'], t('help.k2')], [[t('help.enter')], t('help.k3')], [['E'], t('help.k4')], [[t('help.esc')], t('help.k5')],
+  [['P'], t('help.kP')], [['F'], t('help.kF')], [['A', 'S', 'X'], t('help.kPiles')], [['D'], t('help.kDeck')], [['M'], t('help.kMap')], [['L'], t('help.kLog')], [['H'], t('help.kHelp')], [[t('help.space')], t('help.kSpace')],
+];
 export function HelpPage() {
   const { t } = useI18n();
   return <Page title={t('help.title')} wide><Sheet className="help-page"><HelpBody /></Sheet></Page>;

@@ -2,7 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { CARDS, type CardInst } from '@angle-mort/engine';
 import { Icon } from '../art/icons.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { Card, CardGlossary } from './Card.tsx';
+import { Card, CardBtn, CardGlossary } from './Card.tsx';
+import { Key } from './optionKeys.tsx';
 import { Btn, Modal } from './kit.tsx';
 
 const TYPE_ORDER = { shot: 0, maneuver: 1, system: 2, malus: 3 } as const;
@@ -22,9 +23,9 @@ export function CardGrid({ cards, onPick, picked, unsorted }: { cards: readonly 
   return (
     <>
       <ul className="card-grid">
-        {list.map((c) => (
+        {list.map((c, i) => (
           <li key={c.uid}>
-            <button type="button" className={`card-btn ${picked?.has(c.uid) ? 'picked' : ''}`} aria-pressed={onPick ? !!picked?.has(c.uid) : undefined} onClick={() => (onPick ? onPick(c.uid) : setZoom(c))}><Card card={c} /></button>
+            <CardBtn card={c} data-key={onPick && i < 10 ? i + 1 : undefined} className={`card-btn ${picked?.has(c.uid) ? 'picked' : ''}`} aria-pressed={onPick ? !!picked?.has(c.uid) : undefined} onClick={() => (onPick ? onPick(c.uid) : setZoom(c))}><Card card={c} />{onPick && <Key n={i + 1} />}</CardBtn>
             {onPick && CARDS[c.id] && <button type="button" className="card-look" aria-label={t('card.look', { name: l(CARDS[c.id]?.name) })} title={t('card.look', { name: l(CARDS[c.id]?.name) })} onClick={() => setZoom(c)}><Icon name="eye" size={24} /></button>}
           </li>
         ))}

@@ -24,6 +24,7 @@ import { useSettings } from './store/settings.ts';
 import { toast, useToasts } from './store/toast.ts';
 import { Btn, Sheet, Spinner } from './ui/kit.tsx';
 import { Page } from './ui/Page.tsx';
+import { useOptionKeys } from './ui/optionKeys.tsx';
 import { hideTips, TipLayer } from './ui/tip.tsx';
 
 export function trackFor(v: RunView): Track {
@@ -41,6 +42,7 @@ export function RunScreen() {
   const track = shown ? trackFor(shown) : null;
   useEffect(() => { if (track) playMusic(track); }, [track]);
   useEffect(() => { hideTips(); }, [shown?.phase]);
+  useOptionKeys(shown ? `${shown.phase}-${shown.nodeId}-${!!result}` : null);
   if (result && !linger) return <End view={view} run={result.run} unlocked={result.unlocked} progress={result.progress} />;
   if (!shown) return null;
   switch (shown.phase) {

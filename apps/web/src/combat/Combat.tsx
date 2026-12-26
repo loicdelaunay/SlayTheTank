@@ -17,6 +17,9 @@ import { CardGrid } from '../ui/CardGrid.tsx';
 import { RunBar } from '../ui/RunBar.tsx';
 import { AwayBanner, AwayInCard, Bubbles, PointBar, SignalPad } from '../ui/coop.tsx';
 import { PendingPanel } from '../ui/PendingPanel.tsx';
+import { AllyCursors } from '../ui/AllyCursors.tsx';
+import { digitOf, notForUs } from '../ui/optionKeys.tsx';
+import { aimChevrons, CHEVRONS, type Pt } from './aimArrow.ts';
 import type { Rect } from './chips.ts';
 import { Coach } from './Coach.tsx';
 import { hush, newGate, pressEnd } from './endgate.ts';
@@ -34,18 +37,19 @@ import type { SignalId } from '@angle-mort/server/protocol';
 
 type Sel = { k: 'card'; uid: string } | { k: 'potion'; slot: number } | null;
 type Pile = 'draw' | 'discard' | 'exhaust';
+const PILE_KEYS: Partial<Record<string, Pile>> = { a: 'draw', s: 'discard', x: 'exhaust' };
 
 export function Combat({ view }: { view: RunView }) {
   const i18n = useI18n(), { t, l, lang } = i18n;
   const live = useGame((s) => s.view), waiting = useGame((s) => s.waiting.length > 0), hovers = useGame((s) => s.hovers), lobby = useGame((s) => s.lobby), unitDefs = useGame((s) => s.unitDefs);
-  const confirmEnd = useSettings((s) => s.confirmEnd);
+  const confirmEnd = useSettings((s) => s.confirmEnd), showCursors = useSettings((s) => s.cursors);
   const c = view.combat!;
   const you = c.players.find((p) => p.playerId === view.you) ?? c.players[0]!;
   const meRun = view.players.find((p) => p.id === view.you)!;
   const over = live?.combat === undefined || live.phase !== 'combat';
   const coop = c.players.length > 1;
 
-  const stage = useRef<HTMLDivElement>(null), fxRoot = useRef<HTMLDivElement>(null), aimPath = useRef<SVGPathElement>(null);
+  const stage = useRef<HTMLDivElement>(null), fxRoot = useRef<HTMLDivElement>(null), aimBox = useRef<SVGGElement>(null);
   const bodies = useRef(new Map<string, HTMLButtonElement>());
   const [size, setSize] = useState({ w: 1000, h: 500 });
   const [sel, setSel] = useState<Sel>(null);
@@ -55,6 +59,7 @@ export function Combat({ view }: { view: RunView }) {
   const [logOpen, setLog] = useState(false);
   const [askEnd, setAskEnd] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [away, setAway] = useState(false); // la souris a quitté la main pour viser
   const [pointing, setPointing] = useState<SignalId | null>(null); // signal qui attend qu'on désigne un tank
   const gate = useRef(newGate());
 
@@ -152,6 +157,22 @@ export function Combat({ view }: { view: RunView }) {
     clear();
   };
 
+  // ── flèche de visée ──
+  const mouse = useRef<Pt | null>(null);
+  /** De la carte (ou du ravitaillement) choisie jusqu'au point visé, en coordonnées d'écran. `null` : rangée. */
+  const drawAim = useCallback((uid: string | null, to: Pt | null, lockedOn: string | null): void => {
+    const g = aimBox.current, o = stage.current?.getBoundingClientRect();
+    if (!g || !o) return;
+    const from = (uid ? document.querySelector(`[data-card="${CSS.escape(uid)}"]`) : document.querySelector('.potion.on'))?.getBoundingClientRect();
+    const body = lockedOn ? bodies.current.get(lockedOn)?.getBoundingClientRect() : undefined;
+    const end = body ? { x: body.left + body.width / 2, y: body.top + body.height * 0.55 } : to;
+    g.style.display = from && end ? '' : 'none';
+    if (!from || !end) return;
+    g.classList.toggle('on', !!body);
+    const start = { x: from.left + from.width / 2 - o.left, y: (uid ? from.top + 14 : from.bottom) - o.top };
+    aimChevrons(start, { x: end.x - o.left, y: end.y - o.top }).forEach((k, i) => g.children[i]?.setAttribute('transform', `translate(${k.x.toFixed(1)} ${k.y.toFixed(1)}) rotate(${k.turn.toFixed(1)}) scale(${k.scale.toFixed(2)})`));
+  }, []);
+
   // ── glisser-déposer ──
   const unitAt = (x: number, y: number, ids: string[]): string | null => {
     let best: string | null = null, dist = 1e9;
@@ -165,22 +186,27 @@ export function Combat({ view }: { view: RunView }) {
     }
     return best;
   };
-  const game = useRef({ fire, unitAt, targetsFor, playable, needsTarget });
-  game.current = { fire, unitAt, targetsFor, playable, needsTarget };
+  const deny = (uid: string): void => {
+    const card = you.hand.find((h) => h.uid === uid);
+    sfx('error');
+    if (you.ready) toast(t('combat.undoReady'));
+    else if (card && !locked) toast(t(costOf(card) === 'unplayable' ? 'err.unplayable' : 'err.no-energy'), 'bad');
+  };
+  const you0 = useRef(you);
+  you0.current = you;
+  const game = useRef({ fire, unitAt, targetsFor, playable, needsTarget, deny });
+  game.current = { fire, unitAt, targetsFor, playable, needsTarget, deny };
   const handApi = useMemo<HandApi>(() => ({
     select: (uid) => { hideTips(); setPointing(null); setArmed(null); setHot(null); setSel(uid ? { k: 'card', uid } : null); if (uid) sfx('hover'); },
     drag: (uid, at) => {
       setDragging(!!at);
-      const s: Sel = { k: 'card', uid }, path = aimPath.current, root = stage.current;
-      if (!at || !root) { path?.setAttribute('d', ''); setHot(null); return; }
-      const ids = game.current.targetsFor(s), over2 = game.current.unitAt(at.x, at.y, ids);
+      const s: Sel = { k: 'card', uid }, root = stage.current;
+      if (!at || !root) { drawAim(null, null, null); if (root) delete root.dataset.drop; setHot(null); return; }
+      const ids = game.current.targetsFor(s), card = you0.current.hand.find((h) => h.uid === uid), aims = !!card && game.current.needsTarget(card);
+      const over2 = aims ? game.current.unitAt(at.x, at.y, ids) : null;
       setHot(over2);
-      if (path && ids.length > 0) {
-        const o = root.getBoundingClientRect(), from = document.querySelector(`[data-card="${CSS.escape(uid)}"]`)?.getBoundingClientRect();
-        const x0 = (from ? from.left + from.width / 2 : at.x) - o.left, y0 = (from ? from.top : at.y) - o.top;
-        const x1 = at.x - o.left, y1 = at.y - o.top;
-        path.setAttribute('d', over2 ? '' : `M${x0} ${y0}Q${x0} ${(y0 + y1) / 2} ${x1} ${y1}`);
-      }
+      if (aims) drawAim(uid, at, over2);
+      else root.dataset.drop = at.y < root.getBoundingClientRect().bottom - 8 ? 'on' : 'ready';
     },
     drop: (uid, at) => {
       const s: Sel = { k: 'card', uid }, ids = game.current.targetsFor(s), root = stage.current?.getBoundingClientRect();
@@ -192,7 +218,26 @@ export function Combat({ view }: { view: RunView }) {
       else { setSel(null); setHot(null); }
     },
     play: (uid) => game.current.fire({ k: 'card', uid }, null),
+    deny: (uid) => game.current.deny(uid),
   }), []);
+  // Carte ou ravitaillement choisi d'un clic ou au clavier : la flèche suit la souris, ou la cible prise avec Tab.
+  const aimed = !!sel && !dragging && !over && mustAim(targetKind(sel), legal), aimUid = sel?.k === 'card' ? sel.uid : null;
+  useEffect(() => {
+    if (!aimed) { drawAim(null, null, null); setAway(false); return; }
+    const draw = (): void => { if (mouse.current || hot) drawAim(aimUid, mouse.current, hot); };
+    const move = (e: PointerEvent): void => {
+      if (e.pointerType !== 'mouse') return;
+      mouse.current = { x: e.clientX, y: e.clientY };
+      const r = stage.current?.getBoundingClientRect();
+      setAway(!!r && e.clientY < r.bottom && !(e.target as Element | null)?.closest?.('.slot'));
+      draw();
+    };
+    draw();
+    const t = setTimeout(draw, 190); // la carte a fini de se lever
+    addEventListener('pointermove', move);
+    return () => { clearTimeout(t); removeEventListener('pointermove', move); };
+  }, [aimed, aimUid, hot, away, drawAim]);
+  useEffect(() => { const at = (e: PointerEvent): void => { mouse.current = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null; }; addEventListener('pointerdown', at); return () => removeEventListener('pointerdown', at); }, []);
 
   const toOverdrive = OVERDRIVE.fromTurn - c.turn;
   const overdrive = toOverdrive <= 0 ? t('combat.overdriveOn') : toOverdrive === 1 ? t('combat.overdriveNext') : t('combat.overdriveIn', { n: toOverdrive });
@@ -215,21 +260,41 @@ export function Combat({ view }: { view: RunView }) {
   useEffect(() => { if (banner?.side === 'players') hush(gate.current, performance.now()); }, [banner]);
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
-      if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target instanceof HTMLInputElement) return;
+      const letter = e.key.toLowerCase(), view2 = PILE_KEYS[letter];
+      // La touche qui a ouvert une pile la referme.
+      if (document.querySelector('dialog[open]')) {
+        if (notForUs(e)) return;
+        if (view2 && pile === view2) setPile(null); else if (letter === 'l' && logOpen) setLog(false);
+        return;
+      }
       // Touche tenue : la répétition automatique ne joue rien et ne finit aucun tour.
-      if (e.repeat && e.key !== 'Tab') { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); return; }
-      const digit = /^Digit(\d)$/.exec(e.code)?.[1] ?? /^(\d)$/.exec(e.key)?.[1];
-      if (digit !== undefined) {
-        const card = you.hand[(Number(digit) + 9) % 10];
+      const steps = e.key === 'Tab' || e.key.startsWith('Arrow');
+      if (e.repeat && !steps) { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return;
+      const digit = digitOf(e);
+      if (digit !== null) {
+        const card = you.hand[digit - 1];
         if (card) { e.preventDefault(); handApi.select(sel?.k === 'card' && sel.uid === card.uid ? null : card.uid); }
-      } else if (e.key === 'Tab' && sel && legal.length > 0) {
+      } else if (sel && legal.length > 0 && (e.key === 'Tab' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
         e.preventDefault();
-        const i = target ? legal.indexOf(target) : -1;
-        setHot(legal[(i + (e.shiftKey ? -1 : 1) + legal.length) % legal.length] ?? null);
-      } else if (e.key === 'Enter' && sel) { e.preventDefault(); fire(sel, target); }
+        const i = hot ? legal.indexOf(hot) : -1, back = e.shiftKey || e.key === 'ArrowUp';
+        setHot(legal[i < 0 && back ? legal.length - 1 : (i + (back ? -1 : 1) + legal.length) % legal.length] ?? null);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (!you.hand.length) return;
+        e.preventDefault();
+        const n = you.hand.length, i = sel?.k === 'card' ? you.hand.findIndex((h) => h.uid === sel.uid) : -1, right = e.key === 'ArrowRight';
+        handApi.select(you.hand[i < 0 ? (right ? 0 : n - 1) : (i + (right ? 1 : -1) + n) % n]!.uid);
+      } else if (view2) { e.preventDefault(); if (view2 !== 'exhaust' || you.exhaust.length) { sfx('click'); hideTips(); setPile(view2); } }
+      else if (letter === 'l') { sfx('click'); setLog(true); }
+      else if (letter === 'p') {
+        // Ravitaillement suivant : Entrée l'utilise.
+        const full = meRun.potions.flatMap((id, i) => (id ? [i] : [])), at = sel?.k === 'potion' ? full.indexOf(sel.slot) : -1;
+        if (!full.length || locked) return;
+        sfx('click'); clear(); if (at + 1 < full.length) setSel({ k: 'potion', slot: full[at + 1]! });
+      } else if (letter === 'f' && meRun.tank === 'rempart') { if (!locked && !you.stanceUsed) { sfx('click'); act({ t: 'stance', is: you.stance === 'face' ? 'mobile' : 'face' }); } }
+      else if (e.key === 'Enter' && sel) { e.preventDefault(); fire(sel, target); }
       else if (e.key === 'Escape') { clear(); gate.current.askedAt = null; setAskEnd(false); }
-      else if (e.key.toLowerCase() === 'e') { e.preventDefault(); endTurn(); }
+      else if (letter === 'e') { e.preventDefault(); endTurn(); }
       else if (e.key === ' ' && busy && e.target === document.body) { e.preventDefault(); skipAnimations(); }
     };
     addEventListener('keydown', key);
@@ -283,28 +348,29 @@ export function Combat({ view }: { view: RunView }) {
     const known = run?.deck.find((d) => d.uid === h.card), foe = c.enemies.find((e) => e.id === h.target);
     return <span className="ally-think"><Icon name="cards" size="1.1em" />{known ? l(CARDS[known.id]?.name) : t('combat.aCard')}{foe && <> <Icon name="aim" size="1em" /> {nameOf(foe)}</>}</span>;
   };
+  const cardName = (player: string, uid: string): string => { const known = view.players.find((p) => p.id === player)?.deck.find((d) => d.uid === uid); return known ? l(CARDS[known.id]?.name) : t('combat.aCard'); };
   const readyCount = c.players.filter((p) => p.ready || !p.unit.alive).length;
   const meDisp = disp[you.unit.id];
   const meIndex = seatOf(you.playerId)?.index ?? 0;
   // Tir au doigt : la carte reprend sa taille dès qu'une cible est désignée, et « Tirer » remplace « Fin de tour ».
   const aimedAt = armed !== null && legal.includes(armed) ? armed : null;
-  const aiming = aimedAt !== null || (dragging && place.compact && targetKind(sel) === 'enemy');
+  const aiming = aimedAt !== null || ((dragging || away) && !!sel && mustAim(targetKind(sel), legal));
   const confirmTo = sel && !locked && !over ? aimedAt ?? (sel.k === 'potion' ? sole : null) : null;
   // Téléphone couché : une carte agrandie se pose entre les alliés et le premier ennemi.
   const freeX = useMemo(() => (place.compact && !place.portrait && foes.length > 0 ? [Math.max(0, ...place.allies.map((a) => a.x + a.w)) + 4, place.foesLeft - 4] as const : null), [place, foes.length]);
 
   return (
-    <div className={`combat ${place.portrait ? 'portrait' : 'landscape'} ${place.compact ? 'is-compact' : ''} ${place.portrait && foes.length > 3 ? 'crowded' : ''} ${sel || pointing ? 'choosing' : ''} ${dragging ? 'dragging' : ''}`} data-act={view.act}>
+    <div className={`combat ${place.portrait ? 'portrait' : 'landscape'} ${place.compact ? 'is-compact' : ''} ${place.portrait && foes.length > 3 ? 'crowded' : ''} ${sel || pointing ? 'choosing' : ''} ${dragging ? 'dragging' : ''}`} data-act={view.act} onContextMenu={(e) => { if (sel || pointing) { e.preventDefault(); clear(); } }}>
       <Scene act={view.act} kind="combat" />
       <RunBar view={view} hp={meDisp?.hp} onPotion={locked ? undefined : usePotion} activePotion={sel?.k === 'potion' ? sel.slot : null} onLog={() => setLog(true)} />
 
-      <div className="stage" ref={stage} onClick={(e) => { if (e.target !== e.currentTarget) return; if (busy) skipAnimations(); clear(); }}>
+      <div className="stage" ref={stage} data-anchor="stage" data-drop-text={t('combat.dropHere')} onClick={(e) => { if (e.target !== e.currentTarget) return; if (busy) skipAnimations(); clear(); }}>
         {others.map((p, i) => {
           const run = view.players.find((x) => x.id === p.playerId), d = disp[p.unit.id], slot: Slot | undefined = place.allies[i], seat = seatOf(p.playerId), net = lobby?.players.find((x) => x.id === p.playerId);
           if (!run || !d || !slot) return null;
           const can = legal.includes(p.unit.id) || (!!pointing && d.alive), away = !!net && !net.connected;
           return (
-            <div key={p.playerId} className={`ally sheet ${slot.compact ? 'ally-small' : ''} ${d.alive ? '' : 'dead'} ${can ? 'targetable' : ''} ${hot === p.unit.id ? 'hovered' : ''} ${away ? 'away' : ''}`} style={{ left: slot.x, top: slot.y, width: slot.w, height: slot.h }}>
+            <div key={p.playerId} data-anchor={p.unit.id} className={`ally sheet ${slot.compact ? 'ally-small' : ''} ${d.alive ? '' : 'dead'} ${can ? 'targetable' : ''} ${hot === p.unit.id ? 'hovered' : ''} ${away ? 'away' : ''}`} style={{ left: slot.x, top: slot.y, width: slot.w, height: slot.h }}>
               <button type="button" className="ally-hit" ref={setBody(p.unit.id)} tabIndex={can ? 0 : -1} aria-label={t('combat.allyAria', { name: run.name, hp: d.hp, max: d.maxHp })} onClick={(e) => pickUnit(p.unit.id, (e.nativeEvent as PointerEvent).pointerType === 'touch')} onPointerEnter={(e) => { if (e.pointerType === 'mouse' && can) setHot(p.unit.id); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null); }}>
                 <TankSprite look={TANKS[p.unit.def as keyof typeof TANKS].look} asset={`tank/${p.unit.def}`} />
               </button>
@@ -342,7 +408,7 @@ export function Combat({ view }: { view: RunView }) {
             tag={c.players.some((p) => p.playerId !== view.you && e.touchedBy.includes(p.playerId)) && coop && !you.crossfired.includes(e.id) && c.side === 'players' ? <Tip className="cross-tag" label={t('traj.crossfire')} body={<p>{t('combat.crossTip')}</p>}><Icon name="crossfire" size="1.4em" /></Tip> : undefined} />;
         })}
 
-        <svg className="aim" width={size.w} height={size.h} aria-hidden="true"><path ref={aimPath} /></svg>
+        <svg className="aim" width={size.w} height={size.h} aria-hidden="true"><g ref={aimBox} style={{ display: 'none' }}>{Array.from({ length: CHEVRONS }, (_, i) => <path key={i} d={i === CHEVRONS - 1 ? 'M0 -11L13 8L0 3L-13 8Z' : 'M0 -7L10 5L6 9L0 2L-6 9L-10 5Z'} />)}</g></svg>
         {preview && <Trajectory preview={preview} shooter={you.unit.id} pointOf={pointOf} plates={plates} width={size.w} height={size.h} compact={place.compact} />}
         <div className="fx-root" ref={fxRoot} aria-hidden="true" />
         {banner && <div key={banner.key} className={`turn-banner turn-${banner.side}`} aria-hidden="true"><span>{banner.side === 'players' ? t('combat.turnN', { n: banner.turn }) : t('combat.enemyTurn')}</span></div>}
@@ -355,8 +421,8 @@ export function Combat({ view }: { view: RunView }) {
           <EnergyPots n={you.energy} max={TANKS[meRun.tank].energy} />
           <div className="sheet energy-n"><b className="wide">{you.energy}</b><span>{t('combat.energy')}</span></div>
         </div>
-        <button type="button" className="pile pile-draw" onClick={() => { sfx('click'); setPile('draw'); }} aria-label={t('combat.drawAria', { n: you.draw.length })}><DrawPile /><span className="sheet pile-n"><i>{t('combat.draw')}</i><b className="wide">{you.draw.length}</b></span></button>
-        <Hand view={view} hand={over ? [] : you.hand} selected={sel?.k === 'card' ? sel.uid : null} needsTarget={needsTarget} playable={playable} locked={locked} targetId={target} api={handApi} compact={place.compact} portrait={place.portrait} aiming={aiming} freeX={freeX} />
+        <button type="button" className="pile pile-draw" onClick={() => { sfx('click'); setPile('draw'); }} title={`${t('combat.draw')} (A)`} aria-keyshortcuts="A" aria-label={t('combat.drawAria', { n: you.draw.length })}><DrawPile /><span className="sheet pile-n"><i>{t('combat.draw')}</i><b className="wide">{you.draw.length}</b></span></button>
+        <Hand view={view} hand={over ? [] : you.hand} selected={sel?.k === 'card' ? sel.uid : null} needsTarget={needsTarget} playable={playable} locked={locked} targetId={target} api={handApi} compact={place.compact} portrait={place.portrait} aiming={aiming} freeX={freeX} dragging={dragging} />
         {pointing && <PointBar id={pointing} onSkip={() => signal(pointing, null)} onCancel={() => setPointing(null)} />}
         {!you.unit.alive && !over && <p className="down-note sheet" role="status">{t('combat.down')}</p>}
         <div className="end">
@@ -370,12 +436,13 @@ export function Combat({ view }: { view: RunView }) {
           {coop && <small className="ready-n">{t('combat.readyN', { n: readyCount, max: c.players.length })}</small>}
         </div>
         <div className="pile-group">
-          {you.exhaust.length > 0 && <button type="button" className="exhaust-btn sheet" onClick={() => setPile('exhaust')} aria-label={t('combat.exhaustAria', { n: you.exhaust.length })}><Icon name="exhaust" size={22} /><b>{you.exhaust.length}</b></button>}
-          <button type="button" className="pile pile-discard" onClick={() => { sfx('click'); setPile('discard'); }} aria-label={t('combat.discardAria', { n: you.discard.length })}><DiscardBox /><span className="sheet pile-n"><i>{t('combat.discard')}</i><b className="wide">{you.discard.length}</b></span></button>
+          {you.exhaust.length > 0 && <button type="button" className="exhaust-btn sheet" onClick={() => setPile('exhaust')} aria-keyshortcuts="X" aria-label={t('combat.exhaustAria', { n: you.exhaust.length })}><Icon name="exhaust" size={22} /><b>{you.exhaust.length}</b></button>}
+          <button type="button" className="pile pile-discard" onClick={() => { sfx('click'); setPile('discard'); }} title={`${t('combat.discard')} (S)`} aria-keyshortcuts="S" aria-label={t('combat.discardAria', { n: you.discard.length })}><DiscardBox /><span className="sheet pile-n"><i>{t('combat.discard')}</i><b className="wide">{you.discard.length}</b></span></button>
         </div>
       </div>
 
       {busy && !place.compact && <button type="button" className="skip" onClick={skipAnimations}>{t('combat.skip')}</button>}
+      {coop && showCursors && <AllyCursors seats={seats} you={view.you} cardName={cardName} />}
       {coop && !place.compact && <AwayBanner />}
       {pending && !busy && !over && <PendingPanel key={pending.id} pending={pending} />}
       {pile && <Modal wide title={t(`combat.${pile}Title`, { n: you[pile].length })} onClose={() => setPile(null)}>{pile === 'draw' && <p className="note">{t('combat.drawNote')}</p>}{you[pile].length ? <CardGrid cards={you[pile]} /> : <p>{t('combat.pileEmpty')}</p>}</Modal>}

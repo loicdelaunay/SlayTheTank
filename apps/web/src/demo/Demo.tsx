@@ -124,7 +124,7 @@ export function Demo() {
       send: (m: ClientMsg) => {
         if (m.m === 'act') setTimeout(() => { step(YOU, m.action); receive({ m: 'ack', seq: m.seq }); }, 60);
         else if (m.m === 'signal') setTimeout(() => { receive({ m: 'signal', from: YOU, id: m.id, ...(m.target && { target: m.target }) }); receive({ m: 'signal', from: 'u1', id: 'nice' }); }, 60);
-        else if (m.m !== 'hover' && m.m !== 'ping') toast(JSON.stringify(m));
+        else if (m.m !== 'hover' && m.m !== 'cursor' && m.m !== 'ping') toast(JSON.stringify(m));
         return true;
       },
       close: () => undefined,
@@ -137,10 +137,12 @@ export function Demo() {
       useSession.setState({ me: { ...me, xp: { ...me.xp, [run.tank]: progress.xpAfter } } });
       receive({ m: 'result', run, progress, ...(run.won && tier > me.unlocked[run.tank] && tier <= MAX_DIFFICULTY && { unlocked: tier }) });
     }
+    // Un allié qui promène sa souris : il lit une carte, puis vise.
+    const wander = q.has('cursor') ? setInterval(() => { const s = performance.now() / 1000, c = state.combat, p = c?.players[1]; if (!p) return; const aim = s % 8 > 4, foe = c.enemies.find((e) => e.alive); receive({ m: 'cursor', from: p.playerId, at: aim && foe ? { on: foe.id, x: Math.round(500 + 300 * Math.sin(s * 2)), y: 500 } : { on: p.unit.id, x: 600, y: 500, card: p.hand[0]?.uid ?? '' } }); receive({ m: 'hover', from: p.playerId, card: aim ? p.hand[0]?.uid ?? null : null, target: aim ? foe?.id ?? null : null }); }, 60) : undefined;
     if (q.has('hover')) receive({ m: 'hover', from: 'u1', card: state.players[1]?.deck[0]?.uid ?? null, target: 'e:1' });
     Object.assign(window, { am: { state: () => state, step, TANKS, useGame } });
     setBoot(true);
-    return () => clearInterval(bots);
+    return () => { clearInterval(bots); clearInterval(wander); };
   }, [kind]);
   if (!boot) return null;
   if (kind === 'gallery') return <Gallery />;

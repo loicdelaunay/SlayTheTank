@@ -12,11 +12,13 @@ import { roman, useI18n } from '../i18n/index.ts';
 import { act, useGame } from '../store/game.ts';
 import { useSettings } from '../store/settings.ts';
 import { HelpBody } from './Help.tsx';
-import { Card, CardGlossary } from '../ui/Card.tsx';
+import { Card, CardBtn, CardGlossary } from '../ui/Card.tsx';
 import { CardZoom } from '../ui/CardGrid.tsx';
 import { AwayBanner, Bubbles, SignalPad } from '../ui/coop.tsx';
 import { ItemInfo, PotionPic, RelicPic } from '../ui/Item.tsx';
 import { Btn, Modal } from '../ui/kit.tsx';
+import { AllyCursors } from '../ui/AllyCursors.tsx';
+import { Key } from '../ui/optionKeys.tsx';
 import { PendingPanel } from '../ui/PendingPanel.tsx';
 import { RichText } from '../ui/RichText.tsx';
 import { RunBar } from '../ui/RunBar.tsx';
@@ -28,7 +30,7 @@ const asCard = (id: string, up = false): CardInst => ({ uid: id, id, up });
 
 function Shell({ view, kind, children, next, note, className }: { view: RunView; kind: SceneKind; children: ReactNode; next?: ReactNode; note?: string | undefined; className?: string }) {
   const { t } = useI18n();
-  const p = me(view), waiting = useGame((s) => s.waiting.length > 0), coop = view.players.length > 1;
+  const p = me(view), waiting = useGame((s) => s.waiting.length > 0), coop = view.players.length > 1, cursors = useSettings((s) => s.cursors);
   const late = view.players.filter((x) => !x.done && x.id !== view.you);
   const seats = view.players.map((x, index) => ({ id: x.id, name: x.name, index }));
   return (
@@ -42,11 +44,12 @@ function Shell({ view, kind, children, next, note, className }: { view: RunView;
           {coop && <SignalPad />}
           {p.done ? <p className="room-wait sheet" role="status">{t('room.waiting', { names: late.map((x) => x.name).join(', ') })}</p> : <>
             {note && <p className="room-note">{note}</p>}
-            {next ?? <Btn kind="arrow" busy={waiting} disabled={!!p.pending} onClick={() => act({ t: 'continue' })}>{t('room.continue')}</Btn>}
+            {next ?? <Btn kind="arrow" data-next={note ? undefined : ''} busy={waiting} disabled={!!p.pending} onClick={() => act({ t: 'continue' })}>{t('room.continue')}</Btn>}
           </>}
         </footer>
       )}
       {coop && <Bubbles seats={seats} />}
+      {coop && cursors && <AllyCursors seats={seats} you={view.you} cardName={() => ''} />}
       {p.pending && <PendingPanel key={p.pending.id} pending={p.pending} />}
     </div>
   );
@@ -80,7 +83,7 @@ export function MapRoom({ view }: { view: RunView }) {
   );
 }
 
-function Loot({ r, index, full, busy }: { r: Reward; index: number; full: boolean; busy: boolean }) {
+function Loot({ r, index, full, busy, nth }: { r: Reward; index: number; full: boolean; busy: boolean; nth?: number }) {
   const { t, l } = useI18n();
   const id = r.ids?.[0];
   const take = (): void => { sfx(r.kind === 'scrap' ? 'coin' : 'relic'); act({ t: 'takeReward', index }); };
@@ -89,7 +92,7 @@ function Loot({ r, index, full, busy }: { r: Reward; index: number; full: boolea
     <li className={`loot ${r.taken ? 'taken' : ''}`}>
       <span className="loot-pic">{r.kind === 'scrap' ? <Icon name="scrap" size="70%" /> : r.kind === 'potion' && id ? <PotionPic id={id} /> : id ? <RelicPic id={id} /> : null}</span>
       <div className="loot-text">{r.kind === 'scrap' ? <><strong>{t('reward.scrap', { n: r.n ?? 0 })}</strong></> : id ? <ItemInfo kind={r.kind === 'potion' ? 'potion' : 'relic'} id={id} glossary={false} /> : null}{blocked && !r.taken && <small className="bad">{t('reward.full')}</small>}</div>
-      <Btn small kind={r.taken ? 'plain' : 'red'} disabled={r.taken || blocked || busy} onClick={take} aria-label={r.taken ? undefined : t('reward.takeAria', { name: r.kind === 'scrap' ? t('run.scrap') : l((r.kind === 'potion' ? POTIONS : RELICS)[id ?? '']?.name) })}>{t(r.taken ? 'reward.taken' : 'reward.take')}</Btn>
+      <Btn small data-key={nth} kind={r.taken ? 'plain' : 'red'} disabled={r.taken || blocked || busy} onClick={take} aria-label={r.taken ? undefined : t('reward.takeAria', { name: r.kind === 'scrap' ? t('run.scrap') : l((r.kind === 'potion' ? POTIONS : RELICS)[id ?? '']?.name) })}>{t(r.taken ? 'reward.taken' : 'reward.take')}</Btn>{!r.taken && !blocked && <Key n={nth} />}
     </li>
   );
 }
@@ -101,28 +104,28 @@ function Waiting({ p, busy }: { p: RunView['players'][number]; busy: boolean }) 
   return <section className="crate sheet waiting"><h2>{t('reward.waiting')}</h2><ul>{p.rewards.map((r, i) => <Loot key={i} r={r} index={i} full={!p.potions.includes(null)} busy={busy} />)}</ul></section>;
 }
 
-function CardChoice({ r, index, busy }: { r: Reward; index: number; busy: boolean }) {
+function CardChoice({ r, index, busy, from }: { r: Reward; index: number; busy: boolean; /** Raccourci avant la première carte. */ from: number }) {
   const { t, l } = useI18n();
   const [sel, setSel] = useState<number | null>(null), phone = useMedia(PHONE);
   if (r.taken) return null;
   const chosen = sel === null ? undefined : r.ids?.[sel];
-  const take = chosen === undefined || sel === null ? null : <Btn kind="red" busy={busy} icon="cards" onClick={() => { sfx('draw'); act({ t: 'takeReward', index, pick: sel }); }}>{t('reward.takeCard', { name: l(CARDS[chosen]?.name) })}</Btn>;
+  const take = chosen === undefined || sel === null ? null : <Btn kind="red" data-confirm="" busy={busy} icon="cards" onClick={() => { sfx('draw'); act({ t: 'takeReward', index, pick: sel }); }}>{t('reward.takeCard', { name: l(CARDS[chosen]?.name) })}</Btn>;
   return (
     <><section className="reward-cards" aria-label={t('reward.pickCard')}>
       <h2>{t('reward.pickCard')}</h2>
-      <ul>{(r.ids ?? []).map((id, i) => <li key={id}><button type="button" className={`card-btn ${sel === i ? 'picked' : ''}`} aria-pressed={sel === i} onClick={() => { sfx('card'); setSel(sel === i ? null : i); }}><Card card={asCard(id, r.upgraded?.[i])} /></button></li>)}</ul>
+      <ul>{(r.ids ?? []).map((id, i) => <li key={id}><CardBtn card={asCard(id, r.upgraded?.[i])} data-key={from + i + 1} className={`card-btn ${sel === i ? 'picked' : ''}`} aria-pressed={sel === i} onClick={() => { sfx('card'); setSel(sel === i ? null : i); }}><Card card={asCard(id, r.upgraded?.[i])} /><Key n={from + i + 1} /></CardBtn></li>)}</ul>
       <div className="reward-confirm">{chosen === undefined || phone ? <p>{t(phone ? 'reward.cardHintPhone' : 'reward.cardHint')}</p> : <><CardGlossary card={asCard(chosen, r.upgraded?.[sel ?? 0])} />{take}</>}</div>
     </section>
     {/* Téléphone : trop petit pour lire sur place, on choisit la carte en grand. */}
     {phone && chosen !== undefined && <CardZoom card={asCard(chosen, r.upgraded?.[sel ?? 0])} onClose={() => setSel(null)} action={take} />}</>
   );
 }
-function BossRelics({ r, index, busy }: { r: Reward; index: number; busy: boolean }) {
+function BossRelics({ r, index, busy, from }: { r: Reward; index: number; busy: boolean; from: number }) {
   const { t } = useI18n();
   if (r.taken) return null;
   return (
     <section className="reward-boss" aria-label={t('reward.pickRelic')}><h2>{t('reward.pickRelic')}</h2>
-      <ul>{(r.ids ?? []).map((id, i) => <li key={id} className="sheet"><RelicPic id={id} /><ItemInfo kind="relic" id={id} /><Btn kind="red" small busy={busy} onClick={() => { sfx('relic'); act({ t: 'takeReward', index, pick: i }); }}>{t('reward.choose')}</Btn></li>)}</ul>
+      <ul>{(r.ids ?? []).map((id, i) => <li key={id} className="sheet"><RelicPic id={id} /><ItemInfo kind="relic" id={id} /><Btn kind="red" small data-key={from + i + 1} busy={busy} onClick={() => { sfx('relic'); act({ t: 'takeReward', index, pick: i }); }}>{t('reward.choose')}</Btn><Key n={from + i + 1} /></li>)}</ul>
     </section>
   );
 }
@@ -133,11 +136,13 @@ export function RewardRoom({ view, treasure }: { view: RunView; treasure?: boole
   const p = me(view), busy = useBusy(), full = !p.potions.includes(null), rewards = p.rewards ?? [];
   const left = rewards.filter((r) => !r.taken).length;
   const simple = rewards.map((r, i) => ({ r, i })).filter(({ r }) => r.kind !== 'card' && r.kind !== 'bossRelic');
+  /** Raccourcis déjà pris par ce qui précède : le butin simple, puis chaque choix. */
+  const before = (at: number): number => simple.length + rewards.slice(0, at).reduce((n, r) => n + (r.kind === 'card' || r.kind === 'bossRelic' ? r.ids?.length ?? 0 : 0), 0);
   return (
     <Shell view={view} kind={treasure ? 'treasure' : 'reward'} note={left > 0 ? t('reward.left', { n: left }) : undefined}>
       <div className={`reward ${rewards.some((r) => (r.kind === 'card' || r.kind === 'bossRelic') && !r.taken) ? '' : 'narrow'}`}>
-        <section className="crate sheet"><h1>{t(treasure ? 'reward.treasure' : 'reward.title')}</h1>{treasure && <BigPart id="box" />}<ul>{simple.map(({ r, i }) => <Loot key={i} r={r} index={i} full={full} busy={busy} />)}</ul>{!rewards.length && <p>{t('reward.nothing')}</p>}</section>
-        {rewards.map((r, i) => r.kind === 'card' ? <CardChoice key={i} r={r} index={i} busy={busy} /> : r.kind === 'bossRelic' ? <BossRelics key={i} r={r} index={i} busy={busy} /> : null)}
+        <section className="crate sheet"><h1>{t(treasure ? 'reward.treasure' : 'reward.title')}</h1>{treasure && <BigPart id="box" />}<ul>{simple.map(({ r, i }, k) => <Loot key={i} r={r} index={i} full={full} busy={busy} nth={k + 1} />)}</ul>{!rewards.length && <p>{t('reward.nothing')}</p>}</section>
+        {rewards.map((r, i) => r.kind === 'card' ? <CardChoice key={i} r={r} index={i} busy={busy} from={before(i)} /> : r.kind === 'bossRelic' ? <BossRelics key={i} r={r} index={i} busy={busy} from={before(i)} /> : null)}
       </div>
     </Shell>
   );
@@ -160,9 +165,11 @@ export function ShopRoom({ view }: { view: RunView }) {
   const why = !chosen ? null : chosen.price > p.scrap ? t('err.not-enough-scrap') : chosen.kind === 'potion' && full ? t('reward.full') : null;
   const ware = ({ item, i }: { item: ShopItem; i: number }): ReactNode => (
     <li key={i} className={`ware ware-${item.kind} ${item.sold ? 'sold' : ''}`}>
-      <button type="button" disabled={item.sold} className="card-btn" onClick={() => { sfx('click'); setOpen(i); }} aria-label={item.sold ? t('shop.sold') : t('shop.wareAria', { name: name(item), n: item.price })}>
-        {item.kind === 'card' && item.id ? <Card card={asCard(item.id, item.upgraded)} /> : item.kind === 'relic' && item.id ? <RelicPic id={item.id} /> : item.kind === 'potion' && item.id ? <PotionPic id={item.id} /> : <BigPart id="knife" />}
-      </button>
+      {item.kind === 'card' && item.id ? <CardBtn card={asCard(item.id, item.upgraded)} disabled={item.sold} data-key={i + 1} className="card-btn" onClick={() => { sfx('click'); setOpen(i); }} aria-label={item.sold ? t('shop.sold') : t('shop.wareAria', { name: name(item), n: item.price })}><Card card={asCard(item.id, item.upgraded)} /></CardBtn>
+        : <button type="button" disabled={item.sold} data-key={i + 1} className="card-btn" onClick={() => { sfx('click'); setOpen(i); }} aria-label={item.sold ? t('shop.sold') : t('shop.wareAria', { name: name(item), n: item.price })}>
+          {item.kind === 'relic' && item.id ? <RelicPic id={item.id} /> : item.kind === 'potion' && item.id ? <PotionPic id={item.id} /> : <BigPart id="knife" />}
+        </button>}
+      {!item.sold && <Key n={i + 1} />}
       {item.kind !== 'card' && <span className="ware-name">{name(item)}</span>}
       {item.sold ? <span className="price gone">{t('shop.sold')}</span> : <Price item={item} scrap={p.scrap} />}
     </li>
@@ -182,7 +189,7 @@ export function ShopRoom({ view }: { view: RunView }) {
           <div className="zoom-in">
             <div className="ware-big">{chosen.kind === 'card' && chosen.id ? <Card card={asCard(chosen.id, chosen.upgraded)} /> : chosen.kind === 'relic' && chosen.id ? <RelicPic id={chosen.id} /> : chosen.kind === 'potion' && chosen.id ? <PotionPic id={chosen.id} /> : <BigPart id="knife" />}</div>
             <div>{chosen.kind === 'card' && chosen.id ? <CardGlossary card={asCard(chosen.id, chosen.upgraded)} /> : chosen.kind === 'relic' || chosen.kind === 'potion' ? <ItemInfo kind={chosen.kind} id={chosen.id ?? ''} /> : <p>{t('shop.removeText')}</p>}
-              <Btn kind="red" busy={busy} disabled={!!why} onClick={() => buy(open)} icon="scrap">{t('shop.buy', { n: chosen.price })}</Btn>{why && <p className="bad">{why}</p>}</div>
+              <Btn kind="red" data-confirm="" busy={busy} disabled={!!why} onClick={() => buy(open)} icon="scrap">{t('shop.buy', { n: chosen.price })}</Btn>{why && <p className="bad">{why}</p>}</div>
           </div>
         </Modal>
       )}
@@ -199,7 +206,7 @@ export function RestRoom({ view }: { view: RunView }) {
       <div className="rest"><h1 className="sheet room-title">{t('rest.title')}</h1>
         <ul className="rest-options">{all.map((o) => {
           const can = open.includes(o.id);
-          return <li key={o.id}><button type="button" className={`rest-opt sheet ${done === o.id ? 'chosen' : ''}`} disabled={!can || busy} onClick={() => { sfx(o.snd); act({ t: 'rest', option: o.id }); }}><BigPart id={o.art} /><strong className="wide">{t(`rest.${o.id}`)}</strong><span>{o.id === 'repair' && heal === 0 ? t('rest.repairFull', { max: p.maxHp }) : t(`rest.${o.id}Text`, { n: heal, hp: p.hp, max: p.maxHp })}</span>{!can && !done && <em>{t(`rest.${o.id}No`)}</em>}</button></li>;
+          return <li key={o.id} data-anchor={`o:${o.id}`}><button type="button" data-key={all.indexOf(o) + 1} className={`rest-opt sheet ${done === o.id ? 'chosen' : ''}`} disabled={!can || busy} onClick={() => { sfx(o.snd); act({ t: 'rest', option: o.id }); }}><BigPart id={o.art} /><strong className="wide">{t(`rest.${o.id}`)}</strong><span>{o.id === 'repair' && heal === 0 ? t('rest.repairFull', { max: p.maxHp }) : t(`rest.${o.id}Text`, { n: heal, hp: p.hp, max: p.maxHp })}</span>{!can && !done && <em>{t(`rest.${o.id}No`)}</em>}{can && <Key n={all.indexOf(o) + 1} />}</button></li>;
         })}</ul>
         {done && <p className="sheet room-title" role="status">{t(`rest.${done as 'repair'}Done`)}</p>}
       </div>
@@ -225,7 +232,7 @@ export function EventRoom({ view }: { view: RunView }) {
       <article className="event sheet"><EventPic id={def.id} />
         <div className="event-body"><h1>{l(def.title)}</h1>
           {chosen === undefined ? <><p className="event-text">{l(def.text)}</p>
-            <ul className="event-options">{def.options.map((o, i) => { const text = describeEventOption(o, lang); return <li key={i}><button type="button" disabled={!open.has(i) || busy} onClick={() => { sfx('click'); act({ t: 'event', option: i }); }}><strong>{l(o.label)}</strong>{text && <span><RichText text={text} /></span>}{!open.has(i) && o.if && <em><Icon name="lock" size="1.1em" /> {describeRunCond(o.if, lang)}</em>}</button></li>; })}</ul></>
+            <ul className="event-options">{def.options.map((o, i) => { const text = describeEventOption(o, lang); return <li key={i} data-anchor={`o:${i}`}><button type="button" data-key={i + 1} disabled={!open.has(i) || busy} onClick={() => { sfx('click'); act({ t: 'event', option: i }); }}><strong>{l(o.label)}</strong>{text && <span><RichText text={text} /></span>}{!open.has(i) && o.if && <em><Icon name="lock" size="1.1em" /> {describeRunCond(o.if, lang)}</em>}{open.has(i) && <Key n={i + 1} />}</button></li>; })}</ul></>
             : <><p className="event-text">{l(p.event?.outcome)}</p></>}
         </div>
       </article>

@@ -6,6 +6,7 @@ import { sfx } from '../audio/audio.ts';
 import { SeatMark } from '../combat/UnitView.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { act, useGame } from '../store/game.ts';
+import { Key } from '../ui/optionKeys.tsx';
 import { COLS, planMap } from './mapLayout.ts';
 
 export const NODE_ICON: Record<MapNode['kind'], IconName> = { combat: 'combat', elite: 'elite', rest: 'rest', shop: 'shop', event: 'event', treasure: 'treasure', boss: 'boss' };
@@ -29,6 +30,7 @@ export function RunMap({ view, readOnly }: { view: RunView; readOnly?: boolean }
   const me = view.players.find((p) => p.id === view.you);
   const next = useMemo(() => new Set(view.phase === 'map' ? reachable(view.map, view.nodeId).map((n) => n.id) : []), [view]);
 
+  const order = nodes.filter((n) => next.has(n.id)).map((n) => n.id);
   const { wide, dense, step, long, cross, pad, node, hit } = useMemo(() => planMap(size.w, size.h), [size]);
   const at = (n: MapNode): { x: number; y: number } => {
     const boss = n.kind === 'boss', h = hash(n.id), jl = boss ? 0 : dense && wide ? (n.col % 2 ? 13 : -13) : ((h % 17) - 8) * 0.9, // plan serré : une colonne sur deux décalée, les salles voisines ne se touchent plus
@@ -62,12 +64,13 @@ export function RunMap({ view, readOnly }: { view: RunView; readOnly?: boolean }
         </svg>
         <ol className="map-nodes">
           {nodes.map((n) => {
-            const p = at(n), can = next.has(n.id) && !readOnly, here = n.id === view.nodeId, mine = me?.vote === n.id;
+            const p = at(n), can = next.has(n.id) && !readOnly, nth = can ? order.indexOf(n.id) + 1 : undefined, here = n.id === view.nodeId, mine = me?.vote === n.id;
             const who = votes.filter((v) => v.vote === n.id);
             return (
-              <li key={n.id} style={{ left: p.x, top: p.y } as CSSProperties} className={`node node-${n.kind} ${visited.has(n.id) ? 'done' : ''} ${here ? 'here' : ''} ${next.has(n.id) ? 'open' : ''} ${mine ? 'mine' : ''}`}>
-                <button type="button" disabled={!can || waiting} aria-current={here ? 'location' : undefined} aria-label={t('map.nodeAria', { kind: t(`room.${n.kind}`), n: n.floor }) + (visited.has(n.id) ? `, ${t('map.visited')}` : '')} title={t(`room.${n.kind}`)} onClick={() => { sfx('drive'); act({ t: 'vote', node: n.id }); }}>
+              <li key={n.id} data-anchor={readOnly ? undefined : `n:${n.id}`} style={{ left: p.x, top: p.y } as CSSProperties} className={`node node-${n.kind} ${visited.has(n.id) ? 'done' : ''} ${here ? 'here' : ''} ${next.has(n.id) ? 'open' : ''} ${mine ? 'mine' : ''}`}>
+                <button type="button" data-key={nth} disabled={!can || waiting} aria-current={here ? 'location' : undefined} aria-label={t('map.nodeAria', { kind: t(`room.${n.kind}`), n: n.floor }) + (visited.has(n.id) ? `, ${t('map.visited')}` : '')} title={t(`room.${n.kind}`)} onClick={() => { sfx('drive'); act({ t: 'vote', node: n.id }); }}>
                   <Icon name={NODE_ICON[n.kind]} size={n.kind === 'boss' ? 58 : Math.round(node * 0.62)} />
+                  {can && <Key n={nth} />}
                 </button>
                 {who.length > 0 && view.players.length > 1 && <span className="node-votes">{who.map((v) => <SeatMark key={v.id} i={view.players.indexOf(v)} />)}</span>}
               </li>

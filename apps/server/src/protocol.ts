@@ -102,6 +102,13 @@ export interface AwayVote { target: string; yes: string[]; needed: number }
 export const SIGNALS = ['hello', 'thanks', 'nice', 'oops', 'wait', 'go', 'help', 'defend', 'focus', 'ricochet-setup', 'crossfire', 'low-hp', 'gg', 'laugh'] as const;
 export type SignalId = (typeof SIGNALS)[number];
 
+/**
+ * Curseur d'un joueur. Les écrans n'ont ni la même taille ni la même disposition : la position est donnée par rapport à un
+ * repère que tous affichent (`stage` le terrain, `e:…`/`p:…` un tank, `n:…` une salle, `o:…` un choix), en millièmes de sa boîte.
+ * `card` : carte survolée dans la main.
+ */
+export interface CursorAt { on: string; x: number; y: number; card?: string }
+
 export type ClientMsg =
   | { m: 'attach'; code: string } // rejoint le flux du salon dont on est membre
   | { m: 'lobby'; op: 'tank'; tank: TankId }
@@ -115,6 +122,7 @@ export type ClientMsg =
   | { m: 'voteAway'; target: string }
   | { m: 'signal'; id: SignalId; target?: string } // target : unité ou joueur désigné
   | { m: 'hover'; card: string | null; target: string | null } // carte et cible envisagées, montrées aux alliés
+  | { m: 'cursor'; at: CursorAt | null } // où pointe la souris, montré aux alliés ; null : hors du jeu
   | { m: 'sync' } // redemande l'état complet
   | { m: 'ping' };
 
@@ -127,6 +135,7 @@ export type ServerMsg =
   | { m: 'awayVote'; votes: AwayVote[] }
   | { m: 'signal'; from: string; id: SignalId; target?: string }
   | { m: 'hover'; from: string; card: string | null; target: string | null }
+  | { m: 'cursor'; from: string; at: CursorAt | null }
   /** unlocked : nouveau palier de difficulté ouvert avec ce tank. progress : absent d'une partie d'avant l'expérience. */
   | { m: 'result'; run: HistoryRun; unlocked?: number; progress?: RunProgress }
   | { m: 'error'; code: ErrorCode }

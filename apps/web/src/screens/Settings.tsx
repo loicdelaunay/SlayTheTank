@@ -26,6 +26,7 @@ export function SettingsPanel() {
       <Choice label={t('settings.motion')} value={s.reduceMotion === null ? 'auto' : s.reduceMotion ? 'on' : 'off'} onChange={(v) => s.set({ reduceMotion: v === 'auto' ? null : v === 'on' })} options={[{ value: 'auto', label: t('settings.motionAuto') }, { value: 'on', label: t('ui.yes') }, { value: 'off', label: t('ui.no') }]} />
       <Choice<TextSize> label={t('settings.text')} value={s.textSize} onChange={(textSize) => s.set({ textSize })} options={[{ value: 's', label: t('settings.textS') }, { value: 'm', label: t('settings.textM') }, { value: 'l', label: t('settings.textL') }]} />
       <Choice label={t('settings.confirmEnd')} value={s.confirmEnd ? 1 : 0} onChange={(v) => s.set({ confirmEnd: v === 1 })} options={toggle(false)} />
+      <Choice label={t('settings.cursors')} value={s.cursors ? 1 : 0} onChange={(v) => s.set({ cursors: v === 1 })} options={toggle(false)} />
       <div className="tips-set"><Choice label={t('settings.tips')} value={tips ? 1 : 0} onChange={(v) => (v ? replay() : s.set({ tips: false }))} options={toggle(false)} />{tips && tipsSeen(s, id).length > 0 && <Btn small kind="plain" onClick={() => { replay(); toast(t('settings.tipsReset'), 'good'); }}>{t('settings.tipsAgain')}</Btn>}</div>
     </div>
   );

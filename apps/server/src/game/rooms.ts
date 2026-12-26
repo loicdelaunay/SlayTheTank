@@ -118,7 +118,7 @@ export class Rooms {
     const room = conn.room;
     if (!room) {
       if (msg.m === 'act') return conn.send({ m: 'reject', seq: msg.seq, code: 'not-found' });
-      if (msg.m === 'hover' || (msg.m === 'lobby' && msg.op === 'leave')) return; // exclu ou déjà parti
+      if (msg.m === 'hover' || msg.m === 'cursor' || (msg.m === 'lobby' && msg.op === 'leave')) return; // exclu ou déjà parti
       throw new AppError('not-found');
     }
     // L'exclusion ou le départ peut précéder ce message dans la file : on revérifie au moment d'agir.
@@ -133,6 +133,7 @@ export class Rooms {
       case 'voteAway': return inRoom(() => room.voteAway(id, msg.target));
       case 'signal': return inRoom(() => room.signal(id, msg.id, msg.target));
       case 'hover': return room.hover(id, msg.card, msg.target);
+      case 'cursor': return room.cursor(id, msg.at);
       case 'lobby':
         switch (msg.op) {
           case 'tank': return inRoom(() => room.setTank(id, msg.tank));
