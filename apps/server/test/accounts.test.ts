@@ -1,0 +1,213 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hashToken } from '../src/auth/sessions.ts';
+import type { Me } from '../src/protocol.ts';
+import { Client, PASSWORD, startServer, tokenIn, type TestServer } from './harness.ts';
+
+let server: TestServer;
+beforeAll(async () => void (server = await startServer()));
+afterAll(() => server.stop());
+
+const form = (over: Record<string, unknown> = {}) => ({ email: 'claire@example.test', password: PASSWORD, name: 'Claire 35', lang: 'fr', acceptTerms: true, ...over });
+const lastMail = (to: string) => server.mails.findLast((m) => m.to === to)?.mail;
+
+describe('inscription, confirmation, connexion', () => {
+  it('suit le parcours complet', async () => {
+    const c = new Client(server);
+    const r = await c.request<{ me: Me }>('POST', '/auth/register', form({ email: '  Claire@Example.test ' }));
+    expect(r.status).toBe(200);
+    expect(r.body.me).toMatchObject({ email: 'claire@example.test', emailVerified: false, name: 'Claire 35', lang: 'fr', lobby: null });
+    expect(r.body.me.unlocked).toEqual({ casemate: 0, billard: 0, rempart: 0, demonteur: 0 });
+    const cookie = r.headers.getSetCookie()[0]!;
+    expect(cookie).toMatch(/^am_session=[A-Za-z0-9_-]{43};/);
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('SameSite=Lax');
+
+    // Jouer exige l'adresse confirmée.
+    expect((await c.post('/lobbies', { visibility: 'private', difficulty: 0, maxPlayers: 4, tank: 'casemate' })).body).toEqual({ error: 'email-unverified' });
+
+    const token = tokenIn(lastMail('claire@example.test'));
+    const other = new Client(server); // lien ouvert sur un autre appareil : il y ouvre une session
+    const v = await other.post<{ me: Me }>('/auth/verify', { token });
+    expect(v.body.me.emailVerified).toBe(true);
+    expect((await other.get<{ me: Me }>('/me')).body.me.id).toBe(r.body.me.id);
+
+    // Usage unique, mais un double clic n'est pas une erreur pour qui est déjà confirmé.
+    expect((await new Client(server).post('/auth/verify', { token })).body).toEqual({ error: 'bad-token' });
+    expect((await other.post('/auth/verify', { token })).status).toBe(200);
+
+    await c.post('/auth/logout');
+    expect((await c.get('/me')).body).toEqual({ me: null });
+    const login = await c.post<{ me: Me }>('/auth/login', { email: 'CLAIRE@example.test', password: PASSWORD });
+    expect(login.body.me.emailVerified).toBe(true);
+  });
+
+  it('refuse les formulaires invalides', async () => {
+    const c = new Client(server);
+    const code = async (o: Record<string, unknown>) => (await c.post('/auth/register', form({ email: 'neuf@example.test', name: 'Neuf', ...o }))).body;
+    expect(await code({ email: 'pas-une-adresse' })).toEqual({ error: 'bad-request' });
+    expect(await code({ acceptTerms: false })).toEqual({ error: 'bad-request' });
+    expect(await code({ lang: 'de' })).toEqual({ error: 'bad-request' });
+    expect(await code({ password: 'court' })).toEqual({ error: 'weak-password' });
+    expect(await code({ password: 'motdepasse1' })).toEqual({ error: 'weak-password' });
+    expect(await code({ name: 'ab' })).toEqual({ error: 'bad-name' });
+    expect(await code({ name: 'C0nn4rd' })).toEqual({ error: 'bad-name' });
+    expect(await code({ email: 'claire@example.test' })).toEqual({ error: 'email-taken' });
+    expect(await code({ name: 'CLAIRE-35' })).toEqual({ error: 'name-taken' });
+  });
+
+  it('exige l’en-tête anti-CSRF et refuse une origine étrangère', async () => {
+    const c = new Client(server);
+    expect((await c.request('POST', '/auth/login', { email: 'a@b.test', password: 'x' }, { 'x-am': '' })).status).toBe(403);
+    expect((await c.request('POST', '/auth/login', { email: 'a@b.test', password: 'x' }, { origin: 'https://ailleurs.test' })).status).toBe(403);
+    expect((await c.request('POST', '/auth/login', { email: 'a@b.test', password: 'x' }, { origin: 'http://localhost:5173' })).status).toBe(401);
+  });
+
+  it('ne garde en base ni mot de passe ni jeton en clair', async () => {
+    const c = await Client.player(server);
+    const token = c.cookie.split('=')[1]!;
+    const dump = JSON.stringify([await server.db.query('SELECT * FROM users'), await server.db.query('SELECT * FROM sessions'), await server.db.query('SELECT * FROM email_tokens')]);
+    expect(dump).not.toContain(PASSWORD);
+    expect(dump).not.toContain(token);
+    expect(dump).toContain(hashToken(token));
+  });
+});
+
+describe('mot de passe oublié', () => {
+  it('répond pareil que l’adresse existe ou non', async () => {
+    const c = new Client(server);
+    const before = server.mails.length;
+    const unknown = await c.post('/auth/forgot', { email: 'personne@example.test' });
+    const known = await c.post('/auth/forgot', { email: 'claire@example.test' });
+    expect(unknown.body).toEqual(known.body);
+    expect(unknown.status).toBe(known.status);
+    await server.app.background.idle();
+    expect(server.mails.length).toBe(before + 1);
+  });
+
+  it('change le mot de passe, une seule fois, et ferme les autres sessions', async () => {
+    const c = await Client.player(server);
+    const email = c.me.email;
+    await new Client(server).post('/auth/forgot', { email });
+    await server.app.background.idle();
+    const token = tokenIn(lastMail(email));
+    const other = new Client(server);
+    expect((await other.post('/auth/reset', { token, password: 'court' })).body).toEqual({ error: 'weak-password' });
+    expect((await other.post<{ me: Me }>('/auth/reset', { token, password: 'peinture mate 42' })).body.me.id).toBe(c.me.id);
+    expect((await c.get('/me')).body).toEqual({ me: null }); // l'ancienne session est tombée
+    expect((await other.get<{ me: Me }>('/me')).body.me.id).toBe(c.me.id);
+    expect((await new Client(server).post('/auth/reset', { token, password: 'peinture mate 43' })).body).toEqual({ error: 'bad-token' });
+    expect((await new Client(server).post('/auth/login', { email, password: PASSWORD })).body).toEqual({ error: 'bad-credentials' });
+    expect((await new Client(server).post('/auth/login', { email, password: 'peinture mate 42' })).status).toBe(200);
+    expect(lastMail(email)?.kind).toBe('password-changed');
+  });
+
+  it('refuse un jeton périmé ou du mauvais type', async () => {
+    const c = await Client.player(server);
+    await c.post('/auth/forgot', { email: c.me.email });
+    await server.app.background.idle();
+    const token = tokenIn(lastMail(c.me.email));
+    expect((await new Client(server).post('/auth/verify', { token })).body).toEqual({ error: 'bad-token' });
+    await server.db.query('UPDATE email_tokens SET expires_at = now() WHERE token_hash = $1', [hashToken(token)]);
+    expect((await c.post('/auth/reset', { token, password: 'peinture mate 42' })).body).toEqual({ error: 'bad-token' });
+  });
+});
+
+describe('profil', () => {
+  it('modifie pseudo, langue et mot de passe', async () => {
+    const c = await Client.player(server);
+    const second = new Client(server);
+    await second.post('/auth/login', { email: c.me.email, password: PASSWORD });
+    expect((await c.request<{ me: Me }>('PATCH', '/me', { name: 'Nouveau Nom', lang: 'en' })).body.me).toMatchObject({ name: 'Nouveau Nom', lang: 'en' });
+    expect((await c.request('PATCH', '/me', { name: 'Claire 35' })).body).toEqual({ error: 'name-taken' });
+    expect((await c.request('PATCH', '/me', { password: { current: 'faux', next: 'peinture mate 42' } })).body).toEqual({ error: 'bad-credentials' });
+    expect((await c.request('PATCH', '/me', { password: { current: PASSWORD, next: 'peinture mate 42' } })).status).toBe(200);
+    expect((await second.get('/me')).body).toEqual({ me: null });
+    expect((await c.get<{ me: Me }>('/me')).body.me.name).toBe('Nouveau Nom');
+  });
+
+  it('exporte tout, puis supprime tout', async () => {
+    const c = await Client.player(server);
+    const data = await c.get<{ account: { email: string }; sessions: unknown[]; history: unknown[] }>('/me/export');
+    expect(data.body.account.email).toBe(c.me.email);
+    expect(data.body.sessions).toHaveLength(1);
+    expect(JSON.stringify(data.body)).not.toMatch(/scrypt|token/i);
+    expect((await c.request('DELETE', '/me', { password: 'faux mot de passe' })).status).toBe(401);
+    expect((await c.request('DELETE', '/me', { password: PASSWORD })).body).toEqual({ ok: true });
+    expect((await c.get('/me')).body).toEqual({ me: null });
+    for (const table of ['sessions', 'email_tokens', 'tank_progress', 'collection_items', 'run_history']) {
+      expect(await server.db.query(`SELECT 1 FROM ${table} WHERE user_id = $1`, [c.me.id])).toHaveLength(0);
+    }
+    expect((await c.post('/auth/login', { email: c.me.email, password: PASSWORD })).body).toEqual({ error: 'bad-credentials' });
+  });
+
+  it('refuse les visiteurs', async () => {
+    const c = new Client(server);
+    for (const path of ['/me/export', '/me/history', '/me/collection', '/lobbies']) expect((await c.get(path)).status).toBe(401);
+  });
+});
+
+describe('sessions et purge', () => {
+  it('prolonge une session utilisée et oublie une session périmée', async () => {
+    const c = await Client.player(server);
+    const hash = hashToken(c.cookie.split('=')[1]!);
+    await server.db.query(`UPDATE sessions SET last_used_at = now() - interval '2 days', expires_at = now() + interval '1 day' WHERE token_hash = $1`, [hash]);
+    expect((await c.request('GET', '/me')).headers.getSetCookie()[0]).toContain('Max-Age=2592000');
+    const [row] = await server.db.query<{ expires_at: Date }>('SELECT expires_at FROM sessions WHERE token_hash = $1', [hash]);
+    expect(row!.expires_at.getTime()).toBeGreaterThan(Date.now() + 29 * 86_400_000);
+    await server.db.query('UPDATE sessions SET expires_at = now() WHERE token_hash = $1', [hash]);
+    expect((await c.get('/me')).body).toEqual({ me: null });
+  });
+
+  it('supprime les comptes jamais confirmés, pas les autres', async () => {
+    const kept = await Client.player(server);
+    const c = new Client(server);
+    await c.post('/auth/register', form({ email: 'fantome@example.test', name: 'Fantome' }));
+    await server.db.query(`UPDATE users SET created_at = now() - interval '8 days'`);
+    expect((await server.app.accounts.purge()).accounts).toBe(1);
+    expect((await c.get('/me')).body).toEqual({ me: null });
+    expect((await kept.get<{ me: Me }>('/me')).body.me.id).toBe(kept.me.id);
+  });
+});
+
+describe('limites de débit', () => {
+  it('bloque les essais de mot de passe, sans distinguer les adresses inconnues', async () => {
+    const strict = await startServer({ rateScale: 1 }, undefined, server.db);
+    try {
+      const c = await Client.player(strict);
+      const attempts = async (email: string) => {
+        const codes: number[] = [];
+        for (let i = 0; i < 10; i++) codes.push((await new Client(strict).post('/auth/login', { email, password: 'mauvais mot de passe' })).status);
+        return codes;
+      };
+      const expected = [...Array<number>(8).fill(401), 429, 429];
+      expect(await attempts(c.me.email)).toEqual(expected);
+      expect(await attempts('inconnu@example.test')).toEqual(expected);
+      // Même le bon mot de passe attend la fin de la fenêtre.
+      const blocked = await new Client(strict).post('/auth/login', { email: c.me.email, password: PASSWORD });
+      expect(blocked.body).toEqual({ error: 'rate-limited' });
+      expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+    } finally {
+      await strict.stop();
+    }
+  });
+
+  it('limite les inscriptions par IP, lue derrière nginx', async () => {
+    const strict = await startServer({ rateScale: 1, trustedProxies: ['127.0.0.0/8'] }, undefined, server.db);
+    try {
+      // L'entrée de gauche vient du client : la varier ne doit pas remettre le compteur à zéro.
+      const from = async (ip: string, fake: string) => (await new Client(strict).request('POST', '/auth/register', {}, { 'x-forwarded-for': `${fake}, ${ip}` })).status;
+      const codes: number[] = [];
+      for (let i = 0; i < 11; i++) codes.push(await from('203.0.113.9', `10.9.8.${i}`));
+      expect(codes).toEqual([...Array<number>(10).fill(400), 429]);
+      expect(await from('203.0.113.10', '10.9.8.1')).toBe(400);
+    } finally {
+      await strict.stop();
+    }
+  });
+});
+
+it('ne laisse ni adresse, ni pseudo, ni jeton, ni IP dans le journal', () => {
+  const journal = server.logs.join('');
+  expect(journal).toContain('POST /api/auth/login');
+  expect(journal).not.toMatch(/example\.test|Claire|am_session|127\.0\.0\.1:\d+.*token|token=/);
+});

@@ -1,0 +1,17 @@
+# Tout est exclu, sauf ce qui sert à construire l'image. Aucun .env ne peut donc y entrer.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages
+!apps
+!tools/assets/package.json
+**/node_modules
+**/dist
+**/test
+**/coverage
+**/.data
+**/.env
+**/.env.*
+**/*.log
+**/*key.json

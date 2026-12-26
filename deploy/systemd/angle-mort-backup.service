@@ -1,0 +1,9 @@
+# Installé par deploy/install.sh (__DEPLOY__ = dossier deploy du jeu).
+[Unit]
+Description=Sauvegarde de la base d'Angle Mort
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=__DEPLOY__/backup.sh

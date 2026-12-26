@@ -1,0 +1,11 @@
+[Unit]
+Description=Sauvegarde quotidienne d'Angle Mort
+
+[Timer]
+OnCalendar=*-*-* 04:17:00
+RandomizedDelaySec=10m
+# Rattrape la sauvegarde si la machine était éteinte à l'heure prévue.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

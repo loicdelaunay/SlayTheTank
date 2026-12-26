@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { STATUSES, type RunView } from '@angle-mort/engine';
+import { sfx } from '../audio/audio.ts';
+import type { I18n } from '../i18n/index.ts';
+import { batchDone, useGame, type Batch } from '../store/game.ts';
+import { motionReduced, useSettings } from '../store/settings.ts';
+import { FxLayer, type Point } from './fx.ts';
+import { applyBeat, applyImpact, dispOf, toBeats, type Beat, type Disp } from './playback.ts';
+
+export type PointOf = (id: string, at: 'muzzle' | 'hit' | 'mid') => Point | null;
+export interface Banner { key: number; side: 'players' | 'enemies'; turn: number }
+
+/**
+ * Joue la file d'événements sans jamais bloquer : le joueur agit sur l'état réel pendant que l'affichage
+ * rattrape son retard, d'autant plus vite que la file est longue.
+ */
+export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | null>, pointOf: PointOf, bodyOf: (id: string) => Element | null, i18n: I18n): { disp: Disp; banner: Banner | null; busy: boolean; acting: string | null } {
+  const queue = useGame((s) => s.queue);
+  const [disp, setDisp] = useState<Disp>(() => dispOf(view));
+  const [banner, setBanner] = useState<Banner | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
+  const live = useRef(disp);
+  const running = useRef<number | null>(null);
+  const layer = useRef<FxLayer | null>(null);
+  const latest = useRef({ pointOf, bodyOf, i18n });
+  latest.current = { pointOf, bodyOf, i18n };
+
+  const put = useCallback((d: Disp) => { live.current = d; setDisp(d); }, []);
+  useEffect(() => { if (fxRoot.current) layer.current = new FxLayer(fxRoot.current); return () => layer.current?.clear(); }, [fxRoot]);
+
+  useEffect(() => {
+    const batch = queue[0];
+    if (!batch) {
+      running.current = null;
+      setActing(null);
+      put(dispOf(view));
+      return;
+    }
+    if (running.current === batch.id) return;
+    running.current = batch.id;
+    const current = (): boolean => running.current === batch.id;
+    void play(batch, current).finally(() => {
+      if (!current()) return;
+      // Recalage : l'état reçu fait foi, quoi qu'aient montré les événements.
+      if (batch.after.combat) put(dispOf(batch.after));
+      batchDone(batch.id);
+    });
+
+    async function play(b: Batch, ok: () => boolean): Promise<void> {
+      const fx = layer.current;
+      if (!fx) return;
+      const you = `p:${b.after.you}`;
+      const tune = (): void => {
+        const behind = useGame.getState().queue.length;
+        fx.speed = useSettings.getState().speed * (behind > 2 ? 4 : behind > 1 ? 2.2 : 1);
+        fx.calm = motionReduced();
+      };
+      for (const beat of toBeats(b.events)) {
+        if (!ok()) return;
+        tune();
+        await show(beat, fx, you, b);
+      }
+    }
+
+    async function show(ev: Beat, fx: FxLayer, you: string, b: Batch): Promise<void> {
+      const { pointOf: at, bodyOf: body, i18n: { t } } = latest.current;
+      // Au premier lot, l'affichage part déjà de l'état final : on n'y rejoue pas les gains.
+      const next = (): void => { if (!b.events.some((e) => e.e === 'combatStart')) put(applyBeat(live.current, ev, b.after)); };
+      switch (ev.e) {
+        case 'shot': {
+          const enemy = ev.shooter.startsWith('e:'), big = (ev.segments[0]?.pen ?? 0) >= 9 || (ev.segments[0]?.dmg ?? 0) >= 18;
+          for (const [i, seg] of ev.segments.entries()) {
+            const from = seg.from === ev.shooter && i === 0 ? at(seg.from, 'muzzle') : at(seg.from, 'hit'), to = at(seg.to, seg.why === 'aimed' ? 'hit' : 'mid');
+            if (!from || !to) { put(applyImpact(live.current, seg)); continue; }
+            if (i === 0) { sfx(big ? 'shotHeavy' : enemy ? 'enemyShot' : 'shot'); fx.recoil(body(ev.shooter), enemy ? -1 : 1); }
+            await fx.shell(from, to, big, i === 0);
+            put(applyImpact(live.current, seg));
+            const detail = t(seg.facing === 'flank' ? 'fx.vsFlank' : 'fx.vsFront', { pen: seg.pen, armor: seg.armor, n: seg.chance });
+            if (seg.result === 'pierce') {
+              sfx('pierce'); fx.pierce(to, big); fx.shake(body(seg.to), big ? 1.4 : 1);
+              fx.callout('pierce', to, t(seg.why === 'through' ? 'fx.through' : 'fx.pierce'), detail, 820);
+              if (seg.absorbed > 0) { fx.number({ x: to.x - 26, y: to.y }, `${seg.absorbed}`, 'fx-absorb'); sfx('blocked'); }
+              if (seg.dmg > 0 || seg.absorbed === 0) fx.number(to, `−${seg.dmg}`, seg.dmg >= 15 ? 'fx-dmg fx-big' : 'fx-dmg');
+              if (seg.wear < 0) fx.number({ x: to.x + 30, y: to.y + 18 }, t('fx.armor', { n: seg.wear }), 'fx-wear');
+              await fx.wait(200);
+            } else {
+              sfx('ricochet'); fx.ricochet(to);
+              fx.callout('ricochet', to, t(seg.why === 'return' ? 'fx.return' : 'fx.ricochet'), detail, 820);
+              if (seg.wear < 0) { fx.number({ x: to.x + 24, y: to.y + 14 }, t('fx.armor', { n: seg.wear }), 'fx-wear'); sfx('wear'); }
+              await fx.wait(150);
+            }
+            if (seg.crossfire) fx.number({ x: to.x, y: to.y - 30 }, t('traj.crossfire'), 'fx-cross');
+          }
+          await fx.wait(110);
+          return;
+        }
+        case 'damage': {
+          next();
+          const p = at(ev.unit, 'mid');
+          sfx(ev.source === 'incendie' ? 'fire' : 'damage');
+          if (p) { fx.number(p, `−${ev.n}`, 'fx-dmg'); fx.shake(body(ev.unit), 0.6); if (ev.absorbed > 0) fx.number({ x: p.x - 26, y: p.y }, `${ev.absorbed}`, 'fx-absorb'); }
+          return fx.wait(220);
+        }
+        case 'heal': { next(); sfx('heal'); const p = at(ev.unit, 'mid'); if (p) fx.number(p, `+${ev.n}`, 'fx-heal'); return fx.wait(180); }
+        case 'plating': { next(); if (ev.n > 0) { sfx('plating'); const p = at(ev.unit, 'mid'); if (p) fx.number(p, `+${ev.n}`, 'fx-plate'); return fx.wait(150); } return; }
+        case 'armor': {
+          next();
+          if (ev.reason === 'expire') return;
+          sfx(ev.n > 0 ? 'plating' : 'tear');
+          const p = at(ev.unit, 'mid');
+          if (p) fx.number({ x: p.x + 20, y: p.y + 10 }, t('fx.armor', { n: ev.n > 0 ? `+${ev.n}` : ev.n }), ev.n > 0 ? 'fx-armor' : 'fx-wear');
+          return fx.wait(180);
+        }
+        case 'status': {
+          next();
+          if (ev.n <= 0) return;
+          const bad = STATUSES[ev.id].kind === 'debuff';
+          sfx(bad ? 'debuff' : 'buff');
+          const p = at(ev.unit, 'mid');
+          if (p) fx.number({ x: p.x, y: p.y - 12 }, `${latest.current.i18n.l(STATUSES[ev.id].name)} +${ev.n}`, bad ? 'fx-debuff' : 'fx-buff');
+          return fx.wait(170);
+        }
+        case 'blockedByVernis': { const p = at(ev.unit, 'mid'); sfx('blocked'); if (p) fx.number(p, t('fx.varnish'), 'fx-buff'); return fx.wait(200); }
+        case 'turnStart':
+          next();
+          setActing(null);
+          sfx('turn');
+          setBanner({ key: performance.now(), side: ev.side, turn: ev.turn });
+          return fx.wait(ev.side === 'enemies' ? 420 : 260);
+        case 'enemyMove': setActing(ev.unit); return fx.wait(200);
+        case 'cardPlayed': if (ev.player !== b.after.you) { sfx('card'); await fx.wait(120); } return;
+        case 'draw': if (ev.player === b.after.you) sfx('draw'); return;
+        case 'energy': if (ev.player === b.after.you && ev.n > 0) sfx('energy'); return;
+        case 'exhaust': if (ev.player === b.after.you) sfx('exhaust'); return;
+        case 'relicTrigger': {
+          if (ev.player !== b.after.you) return;
+          sfx('relic');
+          document.querySelector(`[data-relic="${CSS.escape(ev.id)}"]`)?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 420 });
+          return;
+        }
+        case 'parts': { const p = at(`p:${ev.player}`, 'mid'); if (p && ev.n > 0) fx.number({ x: p.x - 30, y: p.y - 16 }, t('fx.parts', { n: ev.n }), 'fx-part'); if (ev.n > 0) sfx('coin'); return; }
+        case 'potionUsed': sfx('energy'); return fx.wait(140);
+        case 'stance': sfx('drive'); return fx.wait(120);
+        case 'summon': next(); sfx('summon'); return fx.wait(320);
+        case 'phase': { sfx('drive'); const p = at(ev.unit, 'mid'); if (p) fx.callout('ricochet', p, t('fx.phase'), '', 1000); fx.shake(body(ev.unit), 1.6); return fx.wait(480); }
+        case 'escape': sfx('drive'); next(); return fx.wait(300);
+        case 'death': { const p = at(ev.unit, 'mid'); if (p) { sfx('death'); fx.death(p); if (ev.unit === you) fx.shake(fxRoot.current?.parentElement, 1.5); } await fx.wait(260); next(); return fx.wait(200); }
+        case 'ready': if (ev.player !== b.after.you) sfx('ready'); return;
+        case 'combatEnd': sfx(ev.won ? 'victory' : 'defeat'); return fx.wait(ev.won ? 700 : 1100);
+        default: return;
+      }
+    }
+  }, [queue, view, put, fxRoot]);
+
+  return { disp, banner, busy: queue.length > 0, acting };
+}

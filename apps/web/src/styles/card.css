@@ -1,0 +1,37 @@
+/* Carte : 1em = 1/15 de sa largeur. */
+.card { --cw: 150px; position: relative; width: var(--cw); aspect-ratio: 150 / 208; font-size: calc(var(--cw) / 15); line-height: 1.22; text-align: left; color: var(--ink); user-select: none; filter: drop-shadow(.25em .5em .45em rgba(0, 0, 0, .45)); flex: none; }
+.card-frame, .card-sheet { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card-art { position: absolute; overflow: hidden; left: 0; top: 3.85%; width: 94.7%; height: 50%; } .card-art > * { width: 100%; height: 100%; object-fit: cover; }
+.card-title { position: absolute; left: 0; width: 94.7%; top: 53.8%; height: 13.6%; display: grid; place-items: center; text-align: center; background: var(--box); color: #fff; border-block: 1.5px solid #fff; padding: 0 .4em; }
+.card-title span { font-size: 1.5em; line-height: 1.02; font-weight: 800; font-stretch: 78%; word-spacing: .12em; text-wrap: balance; } .card-title .long { font-size: 1.26em; } .card-title .xlong { font-size: 1.06em; }
+.card-text { position: absolute; left: .5em; width: calc(94.7% - 1em); top: 67.4%; bottom: 1.5%; display: grid; place-items: center; text-align: center; overflow: hidden; }
+.card-text p { font-size: 1.36em; line-height: 1.16; font-weight: 600; font-stretch: 84%; text-wrap: pretty; } .card-text.md p { font-size: 1.2em; font-stretch: 80%; } .card-text.sm p { font-size: 1.05em; font-stretch: 76%; line-height: 1.12; } .card-text.xs p { font-size: .9em; font-stretch: 74%; line-height: 1.1; } .card-text.xxs p { font-size: .78em; font-stretch: 72%; line-height: 1.08; }
+.card-cost { position: absolute; left: -.9em; top: -.7em; width: 4.1em; height: 4.1em; display: grid; place-items: center; } .card-cost svg { position: absolute; inset: 0; width: 100%; height: 100%; } .card-cost b { position: relative; font-size: 2.05em; font-weight: 900; font-stretch: 112%; line-height: 1; }
+.card-cost.cheap b { color: #12662a; } .card-cost.dear b { color: #b3261a; }
+.card-pen { position: absolute; right: 1.5em; top: 1.5em; background: var(--paper); border: 1.4px solid var(--ink); display: flex; align-items: center; gap: .2em; padding: .08em .35em; font-size: 1.5em; font-weight: 850; font-stretch: 100%; line-height: 1.3; right: 1em; top: .9em; } .card-pen .icon { width: 1em; height: 1em; } .card-pen.up { color: #1f7a35; } .card-pen.down { color: #b3261a; }
+.card-brush { position: absolute; left: .3em; top: 45.500%; } .card-brush svg { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+/* Rareté : repère sur la tranche basse, forme + couleur. */
+.card-rarity { position: absolute; left: 47.300%; bottom: -.35em; width: .95em; height: .95em; margin-left: -.47em; border: 1.3px solid var(--ink); background: #fff; transform: rotate(45deg); }
+.rarity-uncommon .card-rarity { background: #5aa0d6; } .rarity-rare .card-rarity { background: var(--brass-hi); width: 1.35em; height: 1.35em; margin-left: -.67em; bottom: -.5em; } .rarity-starter .card-rarity, .rarity-special .card-rarity { display: none; }
+/* Grappe */
+.card-maneuver .card-art { left: 11%; width: 78%; top: 6.6%; height: 45%; overflow: visible; } .card-maneuver .card-art > img { clip-path: inset(0); }
+.card-maneuver .card-title { left: 11%; width: 78%; top: 56.500%; height: 13%; background: none; color: var(--ink); border: 0; padding: 0 .2em; } .card-maneuver .card-title span { font-size: 1.42em; } .card-maneuver .card-title .long { font-size: 1.2em; }
+.card-maneuver .card-text { left: 11%; width: 78%; top: 69.2%; bottom: 7%; } .card-maneuver .card-pen { top: 1.3em; } .card-maneuver .card-rarity { left: 50%; } .card-maneuver .card-brush { top: 44%; }
+.card-maneuver .card-text p { font-size: 1.28em; } .card-maneuver .card-text.md p { font-size: 1.13em; } .card-maneuver .card-text.sm p { font-size: .98em; } .card-maneuver .card-text.xs p { font-size: .86em; } .card-maneuver .card-text.xxs p { font-size: .75em; }
+/* Plan */
+.card-system .card-sheet { background: linear-gradient(225deg, transparent 8.500%, var(--paper) 8.500%); inset: 1.500% 3% 0 0; width: auto; height: auto; } .card-system .card-sheet::after { content: ''; position: absolute; right: 0; top: 0; width: 12%; height: 8.500%; background: linear-gradient(45deg, #cfc9bb 50%, transparent 50%); }
+.card-system .card-art { left: 4.500%; width: 87.500%; top: 9%; height: 45%; border: 1.3px solid var(--ink); } .card-system .card-title { background: #23628f; left: 4.500%; width: 87.500%; border: 0; top: 53.5%; height: 13.8%; } .card-system .card-title .long { font-size: 1.18em; } .card-system .card-text { left: 5%; width: 86.500%; } .card-system .card-pen { top: 1.800em; }
+/* Sachet raté */
+.card-malus .card-sheet { background: #d5cfbf; inset: 1.500% 3% 0 0; width: auto; height: auto; clip-path: polygon(0 2%, 5% 0, 10% 2%, 15% 0, 20% 2%, 25% 0, 30% 2%, 35% 0, 40% 2%, 45% 0, 50% 2%, 55% 0, 60% 2%, 65% 0, 70% 2%, 75% 0, 80% 2%, 85% 0, 90% 2%, 95% 0, 100% 2%, 100% 100%, 0 100%); } .card-malus .card-art { left: 4%; width: 89%; top: 8%; height: 46%; } .card-malus .card-title { background: #3a3631; left: 4%; width: 89%; border: 0; } .card-malus .card-rarity { display: none; }
+/* Petite carte : illustration et nom seulement */
+.card.mini .card-title { height: 28%; top: 70%; } .card.mini .card-title span { font-size: 2.1em; } .card.mini .card-title .long { font-size: 1.75em; } .card.mini .card-title .xlong { font-size: 1.5em; } .card.mini .card-art { height: 66%; } .card.mini.card-maneuver .card-art { height: 47%; } .card.mini.card-maneuver .card-title { top: 57%; height: 35%; } .card.mini .card-pen { font-size: 2em; } .card.mini .card-brush { top: 57%; } .card.mini.card-maneuver .card-brush { top: 40%; }
+.card.mini .card-cost { width: 5em; height: 5em; } .card.mini .card-cost b { font-size: 2.6em; }
+.card-back { background: repeating-linear-gradient(45deg, #b3281a 0 8px, #a22214 8px 16px); border: 3px solid var(--paper); display: grid; place-items: center; }
+
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--gw, 150px) + 14px), 1fr)); gap: 22px 10px; justify-items: center; padding: 10px 6px; } .card-grid .card { --cw: var(--gw, 150px); }
+.card-btn { border: 0; background: none; padding: 0; display: block; position: relative; transition: transform .12s; } @media (hover: hover) { .card-btn:hover { transform: translateY(-5px); } } .card-btn:disabled { opacity: .5; }
+.card-btn.picked { transform: translateY(-6px); } .card-btn.picked::before { content: ''; position: absolute; inset: -7px; border: 4px solid var(--brass-hi); outline: 2px solid var(--ink); }
+.zoom { width: min(620px, calc(100vw - 24px)); } .zoom-in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.4rem; align-items: start; } .zoom .card { --cw: min(270px, 42vw, 46dvh); }
+.glossary { display: grid; gap: .55rem; font-size: .95rem; margin-bottom: .9rem; } .glossary dt { font-weight: 800; }
+@media (max-width: 560px) { .zoom-in { grid-template-columns: 1fr; justify-items: center; } .zoom .card { --cw: min(240px, 66vw, 40dvh); } .card-grid { --gw: min(150px, 42vw); } }
+@media (max-height: 460px) { .card-grid { --gw: 122px; } .zoom .card { --cw: min(200px, 34dvh * 1.4); } }
