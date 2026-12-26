@@ -1,14 +1,14 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 0.39001,
+ "committedUsd": 0.29669,
  "entries": [
   {
    "id": "b001",
    "kind": "batch",
    "at": "2026-12-26T11:22:48.452Z",
    "label": "planche test",
-   "status": "sent",
+   "status": "done",
    "dir": "angle-mort/batch/2026-12-26-80be4fd5",
    "items": [
     "card/casemate-tube-en-laiton 1 bdfef03c",
@@ -25,7 +25,8 @@
     "bg/1-combat 1 ae960194"
    ],
    "reservedUsd": 0.39001,
-   "job": "140875889381474304"
+   "job": "140875889381474304",
+   "actualUsd": 0.29669
   }
  ]
 }
