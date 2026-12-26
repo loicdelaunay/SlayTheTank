@@ -32,7 +32,7 @@ fail() { printf '✗ %s\n' "$*" >&2; exit 1; }
 setting() { sed -n "s/^$1=//p" "$ENV" 2> /dev/null | tail -n 1; }
 health() { curl -fsS --noproxy '*' --max-time 3 "http://127.0.0.1:$(setting PORT)/api/health" 2> /dev/null; }
 field() { sed -n "s/.*\"$1\":\"\{0,1\}\([^,\"}]*\).*/\1/p"; }
-current() { [[ -L $BASE/actuel ]] && basename "$(readlink "$BASE/actuel")" || true; }
+current() { [[ ! -L $BASE/actuel ]] || basename "$(readlink "$BASE/actuel")"; }
 healthy() { local _; for _ in {1..60}; do [[ $(health | field version) == "$1" ]] && return 0; sleep 0.5; done; return 1; }
 newer() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1) == "$1" ]]; }
 point() { ln -sfn "versions/$1" "$BASE/actuel.neuf" && mv -fT -- "$BASE/actuel.neuf" "$BASE/actuel"; }
