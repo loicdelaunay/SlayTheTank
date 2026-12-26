@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CARDS, describeRelic, levelProgress, RELICS, TANK_IDS, TANKS, type CardInst, type TankId, type TankXp } from '@angle-mort/engine';
-import { BOX } from '../art/boxes.ts';
+import { boxStyle } from '../art/boxes.ts';
 import { Icon } from '../art/icons.tsx';
 import { TankSprite } from '../art/TankSprite.tsx';
 import { playMusic, sfx } from '../audio/audio.ts';
@@ -31,7 +31,7 @@ export function TankPicker({ value, onChange, best, xp, taken }: { value: TankId
         {TANK_IDS.map((id) => {
           const d = TANKS[id], { level, have, need } = levelProgress(xpOf(xp, id)), won = best?.[id] ?? -1;
           return (
-            <button type="button" key={id} role="radio" aria-checked={id === value} className={`kitbox ${id === value ? 'on' : ''}`} style={{ '--box': BOX[id] } as React.CSSProperties} onClick={() => { sfx('drive'); onChange(id); }}>
+            <button type="button" key={id} role="radio" aria-checked={id === value} className={`kitbox ${id === value ? 'on' : ''}`} style={boxStyle(id)} onClick={() => { sfx('drive'); onChange(id); }}>
               <span className="kitbox-art"><TankSprite look={d.look} asset={`tank/${id}`} ground /></span>
               <span className="kitbox-name wide">{l(d.name)}</span><span className="kitbox-role">{l(d.role)}</span>
               <span className="kitbox-xp"><b>{t('xp.level', { n: level })}</b><i style={{ '--v': `${need ? (have / need) * 100 : 100}%` } as React.CSSProperties} /></span>

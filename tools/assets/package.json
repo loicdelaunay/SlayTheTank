@@ -10,7 +10,7 @@
     "assets": "tsx src/cli.ts"
   },
   "dependencies": {
-    "@angle-mort/engine": "^0.1.0",
+    "@angle-mort/engine": "*",
     "sharp": "^0.35.6"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@angle-mort/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -15,7 +15,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@angle-mort/engine": "^0.1.0",
+    "@angle-mort/engine": "*",
     "@electric-sql/pglite": "^0.6.4",
     "@fastify/cookie": "^11.1.6",
     "@fastify/rate-limit": "^11.3.1",

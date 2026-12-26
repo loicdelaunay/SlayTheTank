@@ -1,7 +1,7 @@
 /** Atelier d'un tank : sa piste de niveaux, grappe après grappe. */
 import { useRef, useState } from 'react';
 import { CARDS, levelProgress, LEVEL_XP, MAX_TANK_LEVEL, TANK_IDS, TANKS, TRACKS, type TankId, type TankXp } from '@angle-mort/engine';
-import { BOX } from '../art/boxes.ts';
+import { boxStyle } from '../art/boxes.ts';
 import { Icon } from '../art/icons.tsx';
 import { TankSprite } from '../art/TankSprite.tsx';
 import { sfx } from '../audio/audio.ts';
@@ -27,7 +27,7 @@ export function Workshop({ tank: first, xp, onClose }: { tank: TankId; xp: TankX
     <Modal wide title={t('bench.title')} onClose={onClose} className="bench">
       <Choice hideLabel label={t('garage.pick')} value={tank} onChange={setTank} options={TANK_IDS.map((id) => ({ value: id, label: <span className="bench-tab">{l(TANKS[id].name)}<b aria-hidden="true">{levelProgress(xpOf(xp, id)).level}</b></span>, aria: `${l(TANKS[id].name)}, ${t('xp.level', { n: levelProgress(xpOf(xp, id)).level })}` }))} />
       <section className="bench-hero" key={tank}>
-        <span className="bench-box" style={{ '--box': BOX[tank] } as React.CSSProperties}><TankSprite look={TANKS[tank].look} asset={`tank/${tank}`} ground /></span>
+        <span className="bench-box" style={boxStyle(tank)}><TankSprite look={TANKS[tank].look} asset={`tank/${tank}`} ground /></span>
         <div className="bench-sum"><LevelLine xp={have} />
           <ol className="rail" style={{ '--done': (level - 1 + (need ? into / need : 0)) / (MAX_TANK_LEVEL - 1) } as React.CSSProperties}>
             {rungs.map((r) => <li key={r.level}><button type="button" className={r.level <= level ? 'done' : r.level === level + 1 ? 'next' : ''} aria-label={t('bench.see', { n: r.level })} onClick={() => jump(r.level)}><span>{r.level}</span></button></li>)}

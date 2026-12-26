@@ -3,7 +3,7 @@ import { circle, explosion, line, p, r1, rand } from '../art/svg.ts';
 
 export interface Point { x: number; y: number }
 const NS = 'http://www.w3.org/2000/svg';
-const SHELL = '<path d="M-24 -7H4C15 -6.500 23 -3 28 0C23 3 15 6.500 4 7H-24Z" fill="url(#am-brass)"/><path d="M4 -7C15 -6.500 23 -3 28 0C23 3 15 6.500 4 7Z" fill="#c9341c"/><path d="M-24 -7.800h4v15.600h-4z" fill="#8a5f1c"/><path d="M-4 -7v14M0 -7v14" stroke="#6b4512" stroke-width="1.500"/><path d="M-19 -4.200H2" stroke="#fffbe2" stroke-width="1.700" stroke-linecap="round"/>';
+const SHELL = '<path d="M-24 -7H4C15 -6.500 23 -3 28 0C23 3 15 6.500 4 7H-24Z" fill="url(#am-brass)"/><path d="M4 -7C15 -6.500 23 -3 28 0C23 3 15 6.500 4 7Z" fill="#d43f12"/><path d="M-24 -7.800h4v15.600h-4z" fill="#8a5f1c"/><path d="M-4 -7v14M0 -7v14" stroke="#6b4512" stroke-width="1.500"/><path d="M-19 -4.200H2" stroke="#fffbe2" stroke-width="1.700" stroke-linecap="round"/>';
 
 export class FxLayer {
   private readonly root: HTMLElement;
@@ -33,7 +33,7 @@ export class FxLayer {
   async shell(from: Point, to: Point, big: boolean, flash = true): Promise<void> {
     if (this.calm) return this.wait(140);
     const dx = to.x - from.x, dy = to.y - from.y, dist = Math.hypot(dx, dy), rot = (Math.atan2(dy, dx) * 180) / Math.PI, k = big ? 1.25 : 0.9;
-    const trace = this.add(this.svg(`<g transform="rotate(${r1(rot)})">${line(`M0 0H${r1(dist)}`, '#f6f5f0', 6, 'stroke-dasharray="11 6"')}${line(`M0 0H${r1(dist)}`, '#d9361e', 3.6, 'stroke-dasharray="11 6"')}</g>`, 10), 'fx-trace', from);
+    const trace = this.add(this.svg(`<g transform="rotate(${r1(rot)})">${line(`M0 0H${r1(dist)}`, '#f3f8f5', 6, 'stroke-dasharray="11 6"')}${line(`M0 0H${r1(dist)}`, '#d43f12', 3.6, 'stroke-dasharray="11 6"')}</g>`, 10), 'fx-trace', from);
     void this.life(trace, [{ opacity: 0.95 }, { opacity: 0.95, offset: 0.55 }, { opacity: 0 }], 760);
     if (flash) {
       void this.life(this.add(this.svg(explosion(0, 0, big ? 34 : 24, this.seed++), 60), 'fx-flash', from), [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.4 }, { transform: 'scale(1.3)', opacity: 0 }], 240);
@@ -49,8 +49,8 @@ export class FxLayer {
     const rnd = rand(this.seed++), n = big ? 16 : 11;
     void this.life(this.add(this.svg(explosion(0, 0, big ? 62 : 44, this.seed++) + circle(0, 0, big ? 12 : 9, '#14100c'), 90), 'fx-burst', at), [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.3 }, { transform: 'scale(1)', opacity: 0 }], 460);
     for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2, d = 46 + rnd() * 80, s = 4 + rnd() * 8, tone = ['#93a8b6', '#5c6365', '#c9cecf', '#d9361e', '#8a7a55'][i % 5] ?? '#93a8b6';
-      void this.life(this.add(this.svg(p(`M${r1(-s)} ${r1(-s * 0.4)}L${r1(s * 0.5)} ${r1(-s)}L${r1(s)} ${r1(s * 0.6)}L${r1(-s * 0.3)} ${r1(s)}Z`, tone, 'stroke="#1c1b1a" stroke-width=".8"'), 16), 'fx-bit', at),
+      const a = rnd() * Math.PI * 2, d = 46 + rnd() * 80, s = 4 + rnd() * 8, tone = ['#93a8b6', '#5c6365', '#c9cecf', '#d43f12', '#8a7a55'][i % 5] ?? '#93a8b6';
+      void this.life(this.add(this.svg(p(`M${r1(-s)} ${r1(-s * 0.4)}L${r1(s * 0.5)} ${r1(-s)}L${r1(s)} ${r1(s * 0.6)}L${r1(-s * 0.3)} ${r1(s)}Z`, tone, 'stroke="#0b2c38" stroke-width=".8"'), 16), 'fx-bit', at),
         [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${r1(Math.cos(a) * d)}px,${r1(Math.sin(a) * d - 30)}px) rotate(${r1(rnd() * 500)}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${r1(Math.cos(a) * d * 1.2)}px,${r1(Math.sin(a) * d + 40)}px) rotate(${r1(rnd() * 700)}deg)`, opacity: 0 }], 620 + rnd() * 200);
     }
   }

@@ -38,13 +38,13 @@ export function Trajectory({ preview, shooter, pointOf, plates, width, height, c
   return (
     <div className="traj" aria-hidden="true">
       <svg width={width} height={height}>
-        <defs><marker id="traj-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.200" markerHeight="4.200" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#d9361e" stroke="#f6f5f0" strokeWidth="1" /></marker></defs>
+        <defs><marker id="traj-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.200" markerHeight="4.200" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#d43f12" stroke="#f3f8f5" strokeWidth="1" /></marker></defs>
         {nodes.map((n, i) => (
           <g key={i} opacity={Math.max(0.45, n.seg.reach / 100)}>
             <path d={n.d} className="traj-under" /><path d={n.d} className={`traj-line traj-${n.seg.why}`} markerEnd="url(#traj-tip)" />
           </g>
         ))}
-        {nodes.map((n, i) => <circle key={i} cx={n.b.x} cy={n.b.y} r="5" fill="#1c1b1a" stroke="#f6f5f0" strokeWidth="2" />)}
+        {nodes.map((n, i) => <circle key={i} cx={n.b.x} cy={n.b.y} r="5" fill="#0b2c38" stroke="#f3f8f5" strokeWidth="2" />)}
       </svg>
       {nodes.map((n, i) => (
         <div key={i} data-why={n.seg.why} className={`chip sheet ${n.seg.chance >= 70 ? 'chip-good' : n.seg.chance <= 30 ? 'chip-bad' : ''} ${compact ? 'chip-compact' : ''}`} style={{ left: chips[i]!.x, top: chips[i]!.y, width: cw }}>

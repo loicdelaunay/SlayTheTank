@@ -7,6 +7,7 @@ import './styles/combat.css';
 import './styles/rooms.css';
 import './styles/pages.css';
 import './styles/progress.css';
+import './styles/boite.css';
 
 const root = createRoot(document.getElementById('root')!);
 

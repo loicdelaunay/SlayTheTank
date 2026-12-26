@@ -12,7 +12,7 @@ import type { Slot } from './layout.ts';
 import type { UnitDisp } from './playback.ts';
 
 /** Repère d'un joueur : couleur ET numéro. */
-export const SEAT_COLORS = ['#e9a91f', '#5aa0d6', '#d9361e', '#6fae4c'] as const;
+export const SEAT_COLORS = ['#ffc91f', '#5aa0d6', '#d43f12', '#6fae4c'] as const;
 export const SeatMark = ({ i }: { i: number }) => <span className="seat" style={{ background: SEAT_COLORS[i % 4] }} aria-hidden="true">{i + 1}</span>;
 
 export const flankOf = (armor: number, faceStance: boolean): number => (faceStance ? 0 : Math.floor(armor / 2));

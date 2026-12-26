@@ -20,7 +20,7 @@ export function ArtDefs() {
         <linearGradient id="am-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe9a8" /><stop offset=".35" stopColor="#dba53a" /><stop offset="1" stopColor="#7a5314" /></linearGradient>
         <linearGradient id="am-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".25" stopColor="#fff" stopOpacity=".08" /><stop offset="1" stopColor="#000" stopOpacity=".35" /></linearGradient>
         <linearGradient id="am-kraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d9a869" /><stop offset="1" stopColor="#a87a43" /></linearGradient>
-        <pattern id="am-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)"><path d="M0 0H7" stroke="#1c1b1a" strokeWidth="1.4" /></pattern>
+        <pattern id="am-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)"><path d="M0 0H7" stroke="#0b2c38" strokeWidth="1.4" /></pattern>
       </defs>
     </svg>
   );

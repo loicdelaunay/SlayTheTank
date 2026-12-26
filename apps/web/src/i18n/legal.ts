@@ -83,7 +83,7 @@ export const LEGAL: Record<LegalDoc, Section[]> = {
     { h: { fr: 'Directeur de la publication', en: 'Publication director' }, p: [{ fr: '[[director]]', en: '[[director]]' }] },
     { h: { fr: 'Hébergeur', en: 'Host' }, p: [{ fr: '[[host]]', en: '[[host]]' }] },
     { h: { fr: 'Crédits', en: 'Credits' }, p: [
-      { fr: 'Police Archivo, © The Archivo Project Authors, licence SIL Open Font License 1.1 (/fonts/OFL.txt). Les images et musiques sont produites avec l’aide d’outils d’intelligence artificielle, puis choisies et retouchées par l’éditeur.', en: 'Archivo typeface, © The Archivo Project Authors, SIL Open Font License 1.1 (/fonts/OFL.txt). Images and music are produced with the help of artificial intelligence tools, then selected and edited by the publisher.' },
+      { fr: 'Polices Asap, © The Asap Project Authors, et Lettre Boite, version modifiée d’une police de © LatinoType Limitada, sous licence SIL Open Font License 1.1 (fonts/OFL-Asap.txt et fonts/OFL-LettreBoite.txt). Les images et musiques sont produites avec l’aide d’outils d’intelligence artificielle, puis choisies et retouchées par l’éditeur.', en: 'Typefaces: Asap, © The Asap Project Authors, and Lettre Boite, a modified version of a typeface © LatinoType Limitada, under the SIL Open Font License 1.1 (fonts/OFL-Asap.txt and fonts/OFL-LettreBoite.txt). Images and music are produced with the help of artificial intelligence tools, then selected and edited by the publisher.' },
       { fr: 'Les tanks, insignes et factions du jeu sont imaginaires.', en: 'The tanks, badges and factions in the game are fictional.' },
     ] },
   ],

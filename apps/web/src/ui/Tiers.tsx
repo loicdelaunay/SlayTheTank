@@ -15,9 +15,9 @@ export function useTierText(): (n: number) => string {
 /** Médaille de palier, avec son numéro au centre. */
 export const TierMedal = ({ n }: { n: number }) => (
   <svg className="tier-medal" viewBox="0 0 100 130" aria-hidden="true">
-    <path d="M24 2H50L58 58H40Z" fill="#1f6b52" stroke="#1c1b1a" strokeWidth="2.500" /><path d="M76 2H50L42 58H60Z" fill="#2b5c86" stroke="#1c1b1a" strokeWidth="2.500" /><path d="M31 3H38L49 57H44ZM69 3H62L51 57H56Z" fill="#f6f5f0" />
-    {Array.from({ length: 18 }, (_, i) => <circle key={i} cx={50 + 36 * Math.cos((i * Math.PI) / 9)} cy={88 + 36 * Math.sin((i * Math.PI) / 9)} r="5.500" fill="#b97c0e" />)}
-    <circle cx="50" cy="88" r="36.500" fill="#e9a91f" /><path d="M22 74a31 31 0 0 1 50 -14" stroke="#ffe7a6" strokeWidth="4" fill="none" strokeLinecap="round" /><circle cx="50" cy="88" r="26" fill="#ffc53d" stroke="#8a5a06" strokeWidth="1.500" />
+    <path d="M24 2H50L58 58H40Z" fill="#1f6b52" stroke="#0b2c38" strokeWidth="2.500" /><path d="M76 2H50L42 58H60Z" fill="#0b7285" stroke="#0b2c38" strokeWidth="2.500" /><path d="M31 3H38L49 57H44ZM69 3H62L51 57H56Z" fill="#f3f8f5" />
+    {Array.from({ length: 18 }, (_, i) => <circle key={i} cx={50 + 36 * Math.cos((i * Math.PI) / 9)} cy={88 + 36 * Math.sin((i * Math.PI) / 9)} r="5.500" fill="#c98500" />)}
+    <circle cx="50" cy="88" r="36.500" fill="#ffc91f" /><path d="M22 74a31 31 0 0 1 50 -14" stroke="#ffe7a6" strokeWidth="4" fill="none" strokeLinecap="round" /><circle cx="50" cy="88" r="26" fill="#ffda5c" stroke="#8a5a06" strokeWidth="1.500" />
     <text x="50" y="100" textAnchor="middle">{n}</text>
   </svg>
 );

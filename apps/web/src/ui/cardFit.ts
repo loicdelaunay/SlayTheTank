@@ -17,14 +17,14 @@ export function guessLevel(chars: number, type: string): number {
 
 const known = new Map<string, number>();
 const listeners = new Set<() => void>();
-const fontReady = (): boolean => typeof document === 'undefined' || !document.fonts || document.fonts.check('16px Archivo');
+const fontReady = (): boolean => typeof document === 'undefined' || !document.fonts || document.fonts.check('16px Asap');
 let waiting = false;
 /** Tant que la police n'est pas là, une mesure ne vaut rien : on la refait à son arrivée. */
 function subscribe(f: () => void): () => void {
   listeners.add(f);
   if (!waiting && !fontReady()) {
     waiting = true;
-    void document.fonts.load('16px Archivo').finally(() => { waiting = false; listeners.forEach((g) => g()); });
+    void document.fonts.load('16px Asap').finally(() => { waiting = false; listeners.forEach((g) => g()); });
   }
   return () => listeners.delete(f);
 }

@@ -7,7 +7,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#123c31",
-  "theme_color": "#123c31",
+  "theme_color": "#0b7285",
   "categories": ["games"],
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },

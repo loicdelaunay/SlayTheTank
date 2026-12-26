@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import pkg from '../package.json' with { type: 'json' };
 import { Background } from '../src/background.ts';
 import { loadConfig } from '../src/config.ts';
 import { createMailer } from '../src/mail/mailer.ts';
@@ -64,7 +65,7 @@ describe('site construit et en-têtes', () => {
     }
   });
   it('donne son état de santé', async () => {
-    expect(await (await get('/api/health')).json()).toEqual({ ok: true, version: '0.1.0', players: 0 });
+    expect(await (await get('/api/health')).json()).toEqual({ ok: true, version: pkg.version, players: 0 });
   });
   it('refuse un corps trop gros ou illisible', async () => {
     const post = (body: string) => fetch(`${server.url}/api/auth/login`, { method: 'POST', headers: { 'x-am': '1', 'content-type': 'application/json' }, body });

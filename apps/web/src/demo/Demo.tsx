@@ -13,6 +13,7 @@ import { api } from '../net/api.ts';
 import { CollectionPage } from '../screens/Archive.tsx';
 import { LobbyRoom } from '../screens/Coop.tsx';
 import { Play } from '../screens/Garage.tsx';
+import { Title } from '../screens/Title.tsx';
 import { attach, receive, setTransport, useGame } from '../store/game.ts';
 import { useSession } from '../store/session.ts';
 import { useSettings } from '../store/settings.ts';
@@ -103,7 +104,7 @@ export function Demo() {
     const me = account();
     useSession.setState({ status: 'ready', me });
     fakeApi(me);
-    if (['gallery', 'cards', 'garage', 'collection'].includes(kind)) { setBoot(true); return; }
+    if (['gallery', 'cards', 'garage', 'collection', 'title'].includes(kind)) { setBoot(true); return; }
     let state = setup(kind), rev = 1;
     const push = (events: GameEvent[], by: string, full = false): void => receive({ m: 'state', rev: full ? rev : ++rev, view: viewFor(state, YOU), events, by, ...(full && { full }) });
     const step = (id: string, a: Action): boolean => {
@@ -144,6 +145,7 @@ export function Demo() {
   if (!boot) return null;
   if (kind === 'gallery') return <Gallery />;
   if (kind === 'cards') return <Chrome><CardSheet cw={Number(q.get('cw') ?? 150)} /></Chrome>;
+  if (kind === 'title') return <Chrome><Title /></Chrome>;
   if (kind === 'garage') return <Chrome><Play first={TANK} />{bench && <Workshop tank={TANK} xp={useSession.getState().me?.xp} onClose={() => setBench(false)} />}</Chrome>;
   if (kind === 'collection') return <Chrome><CollectionPage /></Chrome>;
   return <Chrome>{kind === 'lobby' && lobby ? <LobbyRoom lobby={lobby} /> : <RunScreen />}</Chrome>;

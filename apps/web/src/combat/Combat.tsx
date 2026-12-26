@@ -394,7 +394,7 @@ function EnergyPots({ n, max }: { n: number; max: number }) {
         return (
           <g key={i} transform={`translate(${i * 54 + 3} 0)`}>
             <ellipse cx="24" cy="63" rx="24" ry="6" fill="#000" opacity=".45" />
-            <path d="M3 24L7 18H41L45 24V56Q45 61 40 61H8Q3 61 3 56Z" fill={full ? '#e9a91f' : '#dfe6e6'} opacity={full ? 1 : 0.5} />
+            <path d="M3 24L7 18H41L45 24V56Q45 61 40 61H8Q3 61 3 56Z" fill={full ? '#ffc91f' : '#dfe6e6'} opacity={full ? 1 : 0.5} />
             {!full && <path d="M4 54h40v3q0 4-4 4H8q-4 0-4-4z" fill="#b5811a" opacity=".8" />}
             <path d="M3 24L7 18H41L45 24V56Q45 61 40 61H8Q3 61 3 56Z" fill="url(#am-glass)" />
             <path d="M7 4Q7 1 10 1H38Q41 1 41 4V18H7Z" fill={full ? '#f3efe4' : '#b9b4a6'} /><path d="M7 4Q7 1 10 1H38Q41 1 41 4V18H7Z" fill="url(#am-glass)" />
@@ -406,12 +406,12 @@ function EnergyPots({ n, max }: { n: number; max: number }) {
     </svg>
   );
 }
-const BOOKS: [number, number, string, string, string][] = [[0, 52, '#2c5f7d', '#16303e', '#6b8fa4'], [5, 39, '#8a2a12', '#451509', '#ad6a59'], [-2, 26, '#d59a2c', '#6a4d16', '#e2b86b'], [3, 13, '#b3281a', '#5a140d', '#ca685f']];
+const BOOKS: [number, number, string, string, string][] = [[0, 52, '#0b7285', '#064553', '#57a5b3'], [5, 39, '#c23a0f', '#6b1d04', '#e58a5e'], [-2, 26, '#ffc91f', '#a86f00', '#ffe07a'], [3, 13, '#1b7a4b', '#0b3d28', '#6fb18b']];
 const DrawPile = () => (
   <svg viewBox="-4 0 120 78" aria-hidden="true"><ellipse cx="58" cy="67" rx="56" ry="8" fill="#000" opacity=".4" />
-    {BOOKS.map(([x, y, a, b, d]) => <g key={y} transform={`translate(${x} ${y})`}><path d="M6 0H96V13H6Z" fill={a} /><path d="M96 0L108 -7V6L96 13Z" fill={b} /><path d="M6 0L18 -7H108L96 0Z" fill={d} /><path d="M10 3H34V10H10Z" fill="#f6f5f0" /><path d="M40 6.500H88" stroke="#fff" strokeWidth="2" opacity=".6" /></g>)}
+    {BOOKS.map(([x, y, a, b, d]) => <g key={y} transform={`translate(${x} ${y})`}><path d="M6 0H96V13H6Z" fill={a} /><path d="M96 0L108 -7V6L96 13Z" fill={b} /><path d="M6 0L18 -7H108L96 0Z" fill={d} /><path d="M10 3H34V10H10Z" fill="#f3f8f5" /><path d="M40 6.500H88" stroke="#fff" strokeWidth="2" opacity=".6" /></g>)}
   </svg>
 );
 const DiscardBox = () => (
-  <svg viewBox="8 0 112 74" aria-hidden="true"><ellipse cx="62" cy="65" rx="54" ry="7" fill="#000" opacity=".4" /><path d="M14 30L30 16H112L98 30Z" fill="#3a2a1c" /><path d="M30 16H112V44H30Z" fill="#7d5a34" /><path d="M34 20h20v20H34zM60 24h16v12H60zM82 20h22v8H82z" fill="#9aa1a3" /><path d="M14 30H98V64H14Z" fill="#c89a5e" /><path d="M98 30L112 16V50L98 64Z" fill="#8a6638" /><path d="M14 30H98" stroke="#efd0a0" strokeWidth="1.500" /><path d="M20 38H60V56H20Z" fill="#b3281a" /><path d="M24 47H54" stroke="#fff" strokeWidth="3" /><path d="M36 26L62 4L70 12L46 32Z" fill="#9aa1a3" stroke="#5c6365" strokeWidth="1.200" /></svg>
+  <svg viewBox="8 0 112 74" aria-hidden="true"><ellipse cx="62" cy="65" rx="54" ry="7" fill="#000" opacity=".4" /><path d="M14 30L30 16H112L98 30Z" fill="#3a2a1c" /><path d="M30 16H112V44H30Z" fill="#7d5a34" /><path d="M34 20h20v20H34zM60 24h16v12H60zM82 20h22v8H82z" fill="#9aa1a3" /><path d="M14 30H98V64H14Z" fill="#c89a5e" /><path d="M98 30L112 16V50L98 64Z" fill="#8a6638" /><path d="M14 30H98" stroke="#efd0a0" strokeWidth="1.500" /><path d="M20 38H60V56H20Z" fill="#c23a0f" /><path d="M24 47H54" stroke="#fff" strokeWidth="3" /><path d="M36 26L62 4L70 12L46 32Z" fill="#9aa1a3" stroke="#5c6365" strokeWidth="1.200" /></svg>
 );
