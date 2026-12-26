@@ -153,8 +153,9 @@ export class Google {
   /** Un morceau complet en MP3. */
   async compose(prompt: string): Promise<{ audio: Buffer; notes: string }> {
     const body = await this.#json(this.#vertex('interactions'), {
-      method: 'POST', headers: JSON_TYPE, once: true, timeoutMs: GENERATE_MS,
-      body: JSON.stringify({ model: MODEL_MUSIC, input: [{ type: 'user_input', content: [{ type: 'text', text: prompt }] }] }),
+      // Sans cet en-tête, Google répond « completed » avec un contenu vide, et facture. Lyria n'accepte que store=false.
+      method: 'POST', headers: { ...JSON_TYPE, 'api-revision': '2026-05-20' }, once: true, timeoutMs: GENERATE_MS,
+      body: JSON.stringify({ model: MODEL_MUSIC, store: false, input: [{ type: 'user_input', content: [{ type: 'text', text: prompt }] }] }),
     });
     const content = list(body, 'steps').filter((s) => str(s, 'type') === 'model_output').flatMap((s) => list(s, 'content'));
     const notes = content.map((c) => str(c, 'text') ?? '').filter(Boolean).join('\n\n');

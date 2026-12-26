@@ -1,7 +1,7 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 25.44783,
+ "committedUsd": 25.84783,
  "entries": [
   {
    "id": "b001",
@@ -910,6 +910,40 @@
     "music/menu 1": "Lyria a répondu sans musique (état completed)"
    },
    "note": "résultat incertain, compté par prudence"
+  },
+  {
+   "id": "mise-au-point",
+   "kind": "music",
+   "at": "2026-12-26T11:37:30.000Z",
+   "label": "3 essais directs pour corriger l'appel à Lyria",
+   "status": "done",
+   "items": [],
+   "reservedUsd": 0.24,
+   "actualUsd": 0.24,
+   "note": "comptés par prudence : 2 réponses vides, 1 morceau"
+  },
+  {
+   "id": "m012",
+   "kind": "music",
+   "at": "2026-12-26T11:37:43.135Z",
+   "label": "musique menu",
+   "status": "done",
+   "items": [
+    "music/menu 2 6df44b42"
+   ],
+   "reservedUsd": 0.08,
+   "actualUsd": 0.08
+  },
+  {
+   "id": "m013",
+   "kind": "music",
+   "at": "2026-12-26T11:38:05.151Z",
+   "label": "musique menu",
+   "status": "reserved",
+   "items": [
+    "music/menu 3 6df44b42"
+   ],
+   "reservedUsd": 0.08
   }
  ]
 }

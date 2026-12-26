@@ -327,6 +327,7 @@ describe('musique et agrandissement', () => {
     await composeMusic(ctx, two, { variants: 1, yes: true });
     expect(ctx.ledger.committed()).toBeCloseTo(0.16, 6);
     expect(str(google.bodies.find((b) => b.path === 'interactions')?.body, 'model')).toBe('lyria-3-pro-preview');
+    expect(google.bodies.find((b) => b.path === 'interactions')?.body).toMatchObject({ store: false });
     await composeMusic(ctx, two, { variants: 1, yes: true });
     expect(google.count(/interactions$/)).toBe(2);
     const file = join(root, 'choix.txt');

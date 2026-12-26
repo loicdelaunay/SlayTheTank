@@ -137,6 +137,8 @@ export class FakeGoogle {
       const data = up ? await sharp({ create: { width: 2720, height: 1530, channels: 3, background: '#334455' } }).jpeg().toBuffer() : await fakeImage(str(cfg, 'aspectRatio') ?? '', transparent);
       return send(200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ inlineData: { mimeType: transparent ? 'image/png' : 'image/jpeg', data: data.toString('base64') } }] } }], usageMetadata: { promptTokenCount: 1120, candidatesTokenCount: up ? 1680 : 1120 } });
     }
+    // Comme le vrai service : réponse vide si l'en-tête de version manque.
+    if (rest === 'interactions' && req.headers['api-revision'] !== '2026-05-20') return send(200, { status: 'completed', object: 'interaction' });
     if (rest === 'interactions') return send(200, { status: 'completed', steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'text', text: 'Un jazz feutré.' }] }, { type: 'model_output', content: [{ type: 'audio', mime_type: 'audio/mpeg', data: fakeMp3().toString('base64') }] }] });
     return send(404, { error: { code: 404, status: 'NOT_FOUND', message: rest } });
   }
