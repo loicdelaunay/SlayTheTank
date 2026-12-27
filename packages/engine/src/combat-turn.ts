@@ -2,7 +2,7 @@
 import type { CombatPlayer, HookState, RunState, StatusId, Trigger, Unit } from './types.ts';
 import type { Exec, Frame } from './combat-types.ts';
 import { announceAll, lockTargets, moveOf } from './ai.ts';
-import { OVERDRIVE, PLAYER } from './balance.ts';
+import { OVERDRIVE, overdriveStep, PLAYER } from './balance.ts';
 import { combatOf, enemyById, livingEnemies, livingPlayers, modOf, statusOf, tankById, TURN_TALLIES, unitById, unitId } from './combat-read.ts';
 import { addStatus, blowMines, draw, exhaustCard, gainPlating, heal, loseHp, newCtx, runApart, settled } from './effects.ts';
 import type { HookFilter } from './hooks.ts';
@@ -168,8 +168,8 @@ function overdrive(x: Exec): void {
   const c = combatOf(x.s);
   x.ev.push({ e: 'overdrive', turn: c.turn });
   for (const e of livingEnemies(c)) {
-    addStatus(x, e, 'puissance', OVERDRIVE.puissance);
-    addStatus(x, e, 'calibrage', OVERDRIVE.calibrage);
+    addStatus(x, e, 'puissance', OVERDRIVE.puissance * overdriveStep(combatOf(x.s).turn));
+    addStatus(x, e, 'calibrage', OVERDRIVE.calibrage * overdriveStep(combatOf(x.s).turn));
   }
 }
 export function openTurn(x: Exec, triggers: Trigger[]): void {

@@ -8,7 +8,7 @@
 import type {
   CardInst, Cond, Counter, Effect, EnemyDef, Hook, Mods, RelicInst, StatusId, TankId, Trigger, TurretKind, Val,
 } from '../src/types.ts';
-import { AMMO, byPlayers, COOP, MINE, OVERDRIVE, SHOT, TANK_RULE, TURRET } from '../src/balance.ts';
+import { AMMO, byPlayers, COOP, MINE, OVERDRIVE, overdriveStep, SHOT, TANK_RULE, TURRET } from '../src/balance.ts';
 import { enemyScaling } from '../src/difficulty.ts';
 import { cardBody, cardDef, enemyDef, relicDef, tankDef } from '../src/registry.ts';
 import { TUNING } from './tuning.ts';
@@ -748,7 +748,7 @@ export function forecast(foes0: readonly Foe[], sides0: readonly Side[], lean: n
     // ── Tour des ennemis
     let teamPower = 0;
     let teamPlating = 0;
-    if (t + first >= OVERDRIVE.fromTurn) for (const f of line) { f.power += OVERDRIVE.puissance; f.aim += OVERDRIVE.calibrage / POINT; }
+    if (t + first >= OVERDRIVE.fromTurn) for (const f of line) { const k = overdriveStep(t + first); f.power += OVERDRIVE.puissance * k; f.aim += (OVERDRIVE.calibrage * k) / POINT; }
     const called: Target[] = [];
     const hits = sides.map(() => ({ m: 0, v: 0, ric: 0, pierced: 0, tear: 0, pure: 0 }));
     for (const f of line) {

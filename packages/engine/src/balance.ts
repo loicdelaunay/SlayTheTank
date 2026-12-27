@@ -69,8 +69,13 @@ export const COOP = {
 export const byPlayers = (table: readonly number[], players: number): number =>
   table[Math.min(Math.max(players, 1), table.length) - 1] ?? 1;
 
-/** Surrégime : à partir de ce tour, au début de chaque tour des joueurs, tous les ennemis gagnent ceci (SPEC § 3.2). */
+/**
+ * Surrégime : à partir de ce tour, au début de chaque tour des joueurs, tous les ennemis gagnent ceci, de plus en plus (SPEC § 3.2).
+ * Le gain doit accélérer : des tourelles atelier font monter le Renfort d'autant à chaque tour, un gain constant ne les rattraperait jamais.
+ */
 export const OVERDRIVE = { fromTurn: 12, puissance: 2, calibrage: 40 } as const;
+/** Combien de fois ce gain est donné au début du tour `turn` : 1, 1, 2, 3, 4… */
+export const overdriveStep = (turn: number): number => (turn < OVERDRIVE.fromTurn ? 0 : Math.max(1, turn - OVERDRIVE.fromTurn));
 
 /** Garde-fous contre les boucles de déclencheurs et les valeurs démesurées. */
 export const SAFETY = {

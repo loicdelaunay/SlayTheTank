@@ -105,7 +105,8 @@ Exemple de référence (en test) : obus PEN 140, 9 dégâts, sur un blindage 180
   Au DÉBUT du tour de leur camp, après avoir servi : `fumigene` et `blocage`. 1 Fumigène protège donc un tour adverse complet, 1 Arc-boutement
   garde le Renfort une fois ; le nombre affiché est celui des tours encore couverts.
 - `incendie` : ce qu'il détruit revient à la dernière unité qui l'a posé (statistiques, « quand tu détruis un ennemi »).
-- **Surrégime** : à partir du tour 12, au début de chaque tour des joueurs, tous les ennemis gagnent 2 `puissance` et 40 mm de `calibrage`
+- **Surrégime** : à partir du tour 12, au début de chaque tour des joueurs, tous les ennemis gagnent 2 `puissance` et 40 mm de `calibrage`,
+  puis 1, 2, 3… fois ce gain les tours suivants (`overdriveStep`) : il doit dépasser des défenses qui montent à chaque tour
   (événement `overdrive`, mot-clé dans l'aide, annoncé à l'écran deux tours avant). Aucun combat ne peut durer indéfiniment.
 - `vernis` X : annule les X prochaines altérations négatives reçues.
 - Limite de sécurité : 100 cartes jouées par joueur et par tour ; 50 déclenchements imbriqués. Une carte gratuite ne doit pas pouvoir y mener seule :

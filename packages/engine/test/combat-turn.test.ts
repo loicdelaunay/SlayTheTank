@@ -369,6 +369,20 @@ describe('surrégime', () => {
     expect(enemy(endTurn(l)).statuses).toEqual({ puissance: 4, calibrage: 80 });
     expect(previewIntent(l.s, 'e:1').shots).toMatchObject({ dmg: 3, pen: 60 }); // compris dans l'intention affichée
   });
+  it('le gain accélère : 1, 1, 2, 3 fois', () => {
+    let l = fight({ enemies: [foe()], tanks: ['demonteur'] });
+    const power: number[] = [];
+    while (l.s.combat!.turn < 15) { l = endTurn(l); power.push(enemy(l).statuses.puissance ?? 0); }
+    expect(power.slice(-5)).toEqual([0, 2, 4, 8, 14]);
+  });
+  it('des tourelles atelier qui grandissent à chaque tour ne rendent pas intouchable', () => {
+    let l = tweak(fight({ tanks: ['demonteur'], enemies: [gunner({ dmg: 5, pen: 60 })] }), (s) => {
+      s.combat!.players[0]!.turrets = [1, 2, 3, 4].map((n) => ({ uid: `a${n}`, kind: 'treuil' as const, level: 20 }));
+    });
+    let turns = 0;
+    while (!combatOutcome(l.s) && turns++ < 60) l = endTurn(l);
+    expect(combatOutcome(l.s)).toBe('lost');
+  });
   it('un tank imprenable qui ne fait rien finit par tomber', () => {
     let l = tweak(fight({ tanks: ['rempart'], enemies: [gunner({ dmg: 5, pen: 60 })], relics: [relic({ mods: { wear: -20 } }), relic({ hooks: [{ on: 'turnStart', do: [{ op: 'plating', n: 40, to: 'self' }] }] })] }), (s) => {
       s.combat!.players[0]!.unit.armor = 20;
