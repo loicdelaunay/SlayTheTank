@@ -6,7 +6,7 @@ import { assetTrack } from '../art/manifest.ts';
 import { useSettings } from '../store/settings.ts';
 
 export type Sfx =
-  | 'click' | 'hover' | 'card' | 'draw' | 'energy' | 'shot' | 'shotHeavy' | 'enemyShot' | 'pierce' | 'ricochet' | 'wear' | 'tear' | 'plating' | 'blocked' | 'damage' | 'heal'
+  | 'click' | 'hover' | 'card' | 'deal' | 'swish' | 'thud' | 'skid' | 'energy' | 'shot' | 'shotHeavy' | 'enemyShot' | 'pierce' | 'ricochet' | 'wear' | 'tear' | 'plating' | 'blocked' | 'damage' | 'heal'
   | 'buff' | 'debuff' | 'death' | 'relic' | 'coin' | 'paint' | 'turn' | 'ready' | 'signal' | 'victory' | 'defeat' | 'error' | 'fire' | 'summon' | 'exhaust' | 'drive';
 export type Track = 'menu' | 'map-1' | 'map-2' | 'map-3' | 'combat-1' | 'combat-2' | 'combat-3' | 'elite' | 'boss-1' | 'boss-2' | 'boss-3' | 'shop' | 'rest' | 'event' | 'victory' | 'defeat';
 
@@ -77,11 +77,17 @@ const SOUNDS: Record<Sfx, (c: AudioContext, b: AudioNode) => void> = {
   click: (c, b) => { hiss(c, b, { f: 2600, q: 2, dur: 0.045, gain: 0.6 }); tone(c, b, { type: 'triangle', f: 620, to: 420, dur: 0.07, gain: 0.26 }); },
   hover: (c, b) => tone(c, b, { type: 'triangle', f: 900, dur: 0.04, gain: 0.07 }),
   card: (c, b) => { hiss(c, b, { f: 1400, to: 4200, q: 0.8, dur: 0.14, gain: 0.22, attack: 0.03 }); hiss(c, b, { f: 700, q: 2, at: 0.1, dur: 0.05, gain: 0.3 }); },
-  draw: (c, b) => { for (let i = 0; i < 4; i++) hiss(c, b, { f: vary(2800, 0.2), to: 5200, q: 1.2, at: i * 0.055, dur: 0.07, gain: 0.12, attack: 0.015 }); },
+  deal: (c, b) => { hiss(c, b, { f: vary(2600, 0.25), to: 5000, q: 1.1, dur: 0.06, gain: 0.15, attack: 0.012 }); tone(c, b, { type: 'triangle', f: vary(300, 0.15), to: 210, at: 0.03, dur: 0.05, gain: 0.07 }); },
   energy: (c, b) => { tone(c, b, { f: 520, to: 780, dur: 0.12, gain: 0.16 }); tone(c, b, { f: 1040, to: 1560, at: 0.05, dur: 0.18, gain: 0.14 }); hiss(c, b, { f: 900, q: 4, dur: 0.12, gain: 0.18 }); },
   shot: (c, b) => { hiss(c, b, { type: 'lowpass', f: 3800, to: 240, dur: 0.32, gain: 0.75 }); tone(c, b, { f: vary(150), to: 42, dur: 0.3, gain: 0.8 }); hiss(c, b, { type: 'highpass', f: 3000, dur: 0.05, gain: 0.35 }); },
   shotHeavy: (c, b) => { hiss(c, b, { type: 'lowpass', f: 2600, to: 120, dur: 0.6, gain: 0.95 }); tone(c, b, { f: 105, to: 28, dur: 0.55, gain: 1 }); hiss(c, b, { type: 'highpass', f: 2400, dur: 0.06, gain: 0.4 }); },
   enemyShot: (c, b) => { hiss(c, b, { type: 'lowpass', f: 2400, to: 200, dur: 0.28, gain: 0.55 }); tone(c, b, { type: 'triangle', f: vary(118), to: 38, dur: 0.28, gain: 0.7 }); },
+  // Passage d'écran : un souffle, sans note.
+  swish: (c, b) => hiss(c, b, { f: 500, to: 2600, q: 0.7, dur: 0.3, gain: 0.2, attack: 0.12 }),
+  // Grave ajouté aux gros coups : on le sent plus qu'on ne l'entend.
+  thud: (c, b) => { tone(c, b, { f: 88, to: 26, dur: 0.6, gain: 1 }); hiss(c, b, { type: 'lowpass', f: 420, to: 60, dur: 0.42, gain: 0.7 }); clang(c, b, vary(130), 0.5, 0.12, 0.02); },
+  // Obus dévié qui part au loin.
+  skid: (c, b) => tone(c, b, { type: 'sine', f: vary(2500, 0.15), to: 900, at: 0.05, dur: 0.6, gain: 0.05, attack: 0.04 }),
   // Perforation : choc sourd, plastique qui casse, grave plein.
   pierce: (c, b) => { tone(c, b, { type: 'square', f: 210, to: 52, dur: 0.16, gain: 0.3 }); hiss(c, b, { f: 1900, to: 300, q: 0.7, dur: 0.22, gain: 0.8 }); hiss(c, b, { type: 'highpass', f: 4200, at: 0.03, dur: 0.14, gain: 0.25 }); tone(c, b, { f: 70, to: 32, at: 0.01, dur: 0.3, gain: 0.7 }); },
   // Ricochet : métal clair puis sifflement descendant, impossible à confondre avec la perforation.

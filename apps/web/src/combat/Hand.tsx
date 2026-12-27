@@ -4,6 +4,8 @@ import { sfx } from '../audio/audio.ts';
 import { useI18n } from '../i18n/index.ts';
 import { Btn } from '../ui/kit.tsx';
 import { Card, CardGlossary } from '../ui/Card.tsx';
+import { Carry, dealCards, holdSnap, type Fate } from './cardFx.ts';
+import { HandWatch } from './HandWatch.tsx';
 import { needsTwoRows, placeBig, placePop, planHand } from './handLayout.ts';
 
 export interface HandApi {
@@ -24,16 +26,19 @@ interface Props {
   freeX: readonly [number, number] | null;
   /** Une carte est emportée : plus d'explications, place au terrain. */
   dragging: boolean;
+  /** Où part une carte qui quitte la main. */
+  fateOf: (uid: string) => Fate;
 }
 /** Appui en cours. `scrub` : le doigt parcourt la main ; `drag` : il emporte la carte. */
-interface Press { uid: string; x: number; y: number; id: number; el: HTMLElement; touch: boolean; mode: 'press' | 'scrub' | 'drag'; moved?: HTMLElement }
+interface Press { uid: string; x: number; y: number; id: number; el: HTMLElement; touch: boolean; mode: 'press' | 'scrub' | 'drag'; moved?: Carry }
 
 /** Main en éventail. Souris : survol, clic ou glisser. Doigt : toucher agrandit, glisser joue. */
-export const Hand = memo(function Hand({ view, hand, selected, needsTarget, playable, locked, targetId, api, compact, portrait, aiming, freeX, dragging }: Props) {
+export const Hand = memo(function Hand({ view, hand, selected, needsTarget, playable, locked, targetId, api, compact, portrait, aiming, freeX, dragging, fateOf }: Props) {
   const { t } = useI18n();
   const box = useRef<HTMLUListElement>(null), probe = useRef<HTMLLIElement>(null), bigProbe = useRef<HTMLLIElement>(null);
   const [size, setSize] = useState({ x: 0, w: 800, h: 200, card: 150, big: 210 });
   const [hover, setHover] = useState<string | null>(null);
+  const [ready, setReady] = useState(false); // la main est mesurée : ses cartes sont à leur vraie place
   const press = useRef<Press | null>(null);
   const n = hand.length;
 
@@ -55,11 +60,21 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
       setSize((s) => (Object.keys(next).every((k) => s[k as keyof typeof s] === next[k as keyof typeof next]) ? s : next));
     };
     read();
+    setReady(true);
     const ro = new ResizeObserver(read);
     ro.observe(el);
     if (bigProbe.current) ro.observe(bigProbe.current);
     return () => ro.disconnect();
   }, [rows]);
+
+  // Une carte qui entre en main vient de la pioche.
+  const uids = useMemo(() => hand.map((c) => c.uid), [hand]), known = useRef<ReadonlySet<string>>(new Set());
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const fresh = uids.filter((u) => !known.current.has(u));
+    known.current = new Set(uids);
+    if (fresh.length) dealCards(fresh);
+  }, [uids, ready]);
 
   // Seule la carte choisie dépend de la cible : les autres gardent les mêmes valeurs et ne sont pas redessinées.
   const numbers = useMemo(() => new Map(hand.map((c) => [c.uid, cardNumbers(view, view.you, c)])), [view, hand]);
@@ -73,7 +88,8 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
   const release = (): Press | null => {
     const p = press.current;
     press.current = null;
-    if (p?.moved) p.moved.style.translate = '';
+    if (p?.mode === 'drag') holdSnap(p.uid);
+    p?.moved?.drop();
     return p;
   };
   const cancel = (): void => { const p = release(); if (p?.mode === 'drag') api.drag(p.uid, null); };
@@ -117,10 +133,10 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
       if (!held || !playable(held) || locked) { release(); api.select(p.uid); api.deny(p.uid); return; }
       p.mode = 'drag';
       p.el.setPointerCapture(e.pointerId);
-      if (!needsTarget(held)) p.moved = box.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(p.uid)}"]`) ?? p.el;
+      if (!needsTarget(held)) p.moved = new Carry(box.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(p.uid)}"]`) ?? p.el);
       api.select(p.uid);
     }
-    if (p.moved) p.moved.style.translate = `${dx}px ${dy}px`;
+    p.moved?.move(dx, dy);
     api.drag(p.uid, { x: e.clientX, y: e.clientY });
   };
 
@@ -129,7 +145,7 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
   const pop = read ? placePop(placeBig(plan.left(focusIdx), size, free) - (size.big - size.card) / 2, size, innerWidth, portrait, !!free) : null;
 
   return (
-    <ul className={`hand ${selected ? 'has-selection' : ''} ${rows === 2 ? 'two' : ''}`} ref={box} aria-label={t('combat.hand')}>
+    <HandWatch uids={uids} fateOf={fateOf}><ul className={`hand ${selected ? 'has-selection' : ''} ${rows === 2 ? 'two' : ''}`} ref={box} aria-label={t('combat.hand')}>
       <li ref={probe} className="hand-probe" aria-hidden="true" /><li ref={bigProbe} className="hand-probe hand-probe-big" aria-hidden="true" />
       {hand.map((c, i) => {
         const nums = (c.uid === selected && aimed) || numbers.get(c.uid) || cardNumbers(view, view.you, c), ok = playable(c) && !locked;
@@ -178,6 +194,6 @@ export const Hand = memo(function Hand({ view, hand, selected, needsTarget, play
         );
       })}
       {read && pop && <li key="pop" className={`hand-pop sheet ${pop.above ? 'above' : ''}`} style={{ left: pop.x, width: pop.w }} aria-hidden="true"><CardGlossary card={read} flavor={false} /></li>}
-    </ul>
+    </ul></HandWatch>
   );
 });

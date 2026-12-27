@@ -91,20 +91,26 @@ interface Props {
   aimed?: Seat[] | undefined;
   onHover?: (on: boolean, touch: boolean) => void; onPick?: (touch: boolean) => void;
 }
+/** Dégâts visibles sur la caisse, d'après les PV restants. */
+export const wearOf = (hp: number, max: number): number => { const k = hp / Math.max(1, max); return k > 0.75 ? 0 : k > 0.5 ? 1 : k > 0.25 ? 2 : 3; };
+/** Chacun son rythme : les moteurs ne tournent pas à l'unisson. */
+const beatOf = (id: string): string => `-${((Number(id.replace(/\D/g, '')) || 0) * 0.83 + (id.startsWith('e') ? 0.4 : 0)) % 2.9}s`;
+
 export const UnitView = memo(function UnitView(p: Props) {
   const { l, t } = useI18n();
   const def: EnemyDef | TankDef | undefined = p.side === 'enemy' ? ENEMIES[p.def] : TANKS[p.def as TankId];
   if (!def) return null;
-  const { slot, disp, traits } = p;
+  const { slot, disp, traits } = p, wear = wearOf(disp.hp, disp.maxHp);
   const asset = `${p.side === 'enemy' ? 'enemy' : 'tank'}/${p.def}`;
   const img = assetImage(asset);
-  const style = { left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: slot.z, '--room': `${Math.round(slot.room)}px`, ...(img && { '--plate-at': `${(plateAt(slot, img, p.side === 'enemy') * 100).toFixed(1)}%` }) } as CSSProperties;
+  const style = { left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: slot.z, '--room': `${Math.round(slot.room)}px`, '--beat': beatOf(p.id), ...(img && { '--plate-at': `${(plateAt(slot, img, p.side === 'enemy') * 100).toFixed(1)}%` }) } as CSSProperties;
   return (
     <div className={`unit unit-${p.side} ${img ? 'photo' : ''} ${slot.compact ? 'compact' : ''} ${disp.alive ? '' : 'dead'} ${p.targetable ? 'targetable' : ''} ${p.hovered ? 'hovered' : ''} ${p.acting ? 'acting' : ''}`} style={style} data-unit={p.id} data-anchor={p.id}>
       <button type="button" ref={p.spriteRef} className="unit-hit" tabIndex={p.targetable ? 0 : -1} aria-label={p.targetable ? (p.targetLabel ?? p.name) : p.name}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') p.onHover?.(true, false); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') p.onHover?.(false, false); }}
         onFocus={() => p.targetable && p.onHover?.(true, false)} onClick={(e) => p.onPick?.((e.nativeEvent as PointerEvent).pointerType === 'touch')}>
-        <TankSprite look={def.look} asset={asset} flip={p.side === 'enemy'} ground />
+        <TankSprite look={def.look} asset={asset} flip={p.side === 'enemy'} ground wear={wear} />
+        <span className={`fumes fumes-${wear}`} aria-hidden="true"><i /><i /><i /></span>
       </button>
       <TipGroup className="unit-top" onTap={p.targetable && p.onPick ? () => p.onPick?.(true) : undefined}>
         {disp.alive && p.intent}

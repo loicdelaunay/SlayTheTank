@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { CARDS, STATUSES, type RunView } from '@angle-mort/engine';
 import { sfx } from '../audio/audio.ts';
 import type { I18n } from '../i18n/index.ts';
-import { batchDone, useGame, type Batch } from '../store/game.ts';
+import { batchDone, fighting, useGame, type Batch } from '../store/game.ts';
 import { motionReduced, useSettings } from '../store/settings.ts';
 import { FxLayer, type Point } from './fx.ts';
 import { aimOf, applyBeat, applyImpact, dispOf, toBeats, type Beat, type Disp } from './playback.ts';
@@ -33,13 +33,23 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
   const put = useCallback((d: Disp) => { live.current = d; setDisp(d); }, []);
   useEffect(() => { if (fxRoot.current) layer.current = new FxLayer(fxRoot.current); return () => layer.current?.clear(); }, [fxRoot]);
 
+  // Début de combat : chacun roule jusqu'à sa place. Réglé avant le premier affichage, sinon on les verrait sauter.
+  useLayoutEffect(() => {
+    if (!fxRoot.current || !useGame.getState().queue[0]?.events.some((e) => e.e === 'combatStart')) return;
+    const fx = new FxLayer(fxRoot.current);
+    fx.speed = useSettings.getState().speed; fx.calm = motionReduced();
+    Object.keys(live.current).forEach((id, i) => { const foe = id.startsWith('e:'); fx.driveIn(latest.current.bodyOf(id), foe ? -1 : 1, 170 + (foe ? i * 90 : 0)); });
+    if (!fx.calm) sfx('drive');
+  }, [fxRoot]);
+
   useEffect(() => {
     const batch = queue[0];
     if (!batch) {
       running.current = null;
       actor.current = null;
       setFoe(IDLE);
-      put(dispOf(view));
+      // Combat fini : cette vue date d'avant le dernier coup, on garde ce que l'animation a montré.
+      if (fighting(useGame.getState().view)) put(dispOf(view));
       return;
     }
     if (running.current === batch.id) return;
@@ -70,6 +80,8 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
       }
     }
 
+    /** Bas des chenilles, dans le repère du terrain. */
+    function groundOf(el: Element | null): number | null { const r = el?.getBoundingClientRect(), o = fxRoot.current?.getBoundingClientRect(); return r && o ? r.top - o.top + r.height * 0.88 : null; }
     async function show(ev: Beat, fx: FxLayer, you: string, b: Batch, aim: string | null): Promise<void> {
       const { pointOf: at, bodyOf: body, i18n: { t } } = latest.current;
       // Au premier lot, l'affichage part déjà de l'état final : on n'y rejoue pas les gains.
@@ -91,10 +103,14 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
             if (i === 0) { actor.current?.tossed.add(seg.to); sfx(big ? 'shotHeavy' : enemy ? 'enemyShot' : 'shot'); fx.recoil(body(ev.shooter), enemy ? -1 : 1); }
             await fx.shell(from, to, big, i === 0, enemy);
             put(applyImpact(live.current, seg));
+            const dir = to.x >= from.x ? 1 : -1, heavy = big || seg.dmg >= 15, floor = groundOf(body(seg.to));
             const mine = seg.to === you, keep = enemy ? 1250 : 820;
             const detail = t(seg.facing === 'flank' ? 'fx.vsFlank' : 'fx.vsFront', { pen: seg.pen, armor: seg.armor, n: seg.chance });
             if (seg.result === 'pierce') {
-              sfx('pierce'); fx.pierce(to, big); fx.shake(body(seg.to), big ? 1.4 : 1);
+              sfx('pierce'); if (heavy) sfx('thud');
+              fx.pierce(to, heavy); fx.hit(body(seg.to), dir, heavy ? 1.5 : 1); if (floor) fx.litter(to, floor, heavy ? 7 : 4);
+              if (heavy && !mine) fx.shake(fxRoot.current?.parentElement, 0.7);
+              await fx.wait(45); await fx.freeze(heavy ? 95 : 55);
               fx.callout('pierce', to, t(seg.why === 'through' ? 'fx.through' : 'fx.pierce'), detail, keep);
               if (mine && seg.dmg > 0) fx.hurt(seg.dmg >= 15 ? 1.4 : 0.8);
               if (seg.absorbed > 0) { fx.number({ x: to.x - 26, y: to.y }, `${seg.absorbed}`, 'fx-absorb'); sfx('blocked'); }
@@ -102,7 +118,9 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
               if (seg.wear < 0) fx.number({ x: to.x + 30, y: to.y + 18 }, t('fx.armor', { n: seg.wear }), 'fx-wear');
               await fx.wait(enemy ? 430 : 200);
             } else {
-              sfx('ricochet'); fx.ricochet(to);
+              sfx('ricochet'); fx.ricochet(to); fx.hit(body(seg.to), dir, 0.35);
+              if (!ev.segments[i + 1]) { sfx('skid'); fx.deflect(to, dir); }
+              await fx.wait(30); await fx.freeze(30);
               fx.callout('ricochet', to, t(seg.why === 'return' ? 'fx.return' : 'fx.ricochet'), detail, keep);
               if (seg.wear < 0) { fx.number({ x: to.x + 24, y: to.y + 14 }, t('fx.armor', { n: seg.wear }), 'fx-wear'); sfx('wear'); }
               await fx.wait(enemy ? 380 : 150);
@@ -169,7 +187,6 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
           return fx.wait(420);
         }
         case 'cardPlayed': if (ev.player !== b.after.you) { sfx('card'); await fx.wait(120); } return;
-        case 'draw': if (ev.player === b.after.you) sfx('draw'); return;
         case 'energy': if (ev.player === b.after.you && ev.n > 0) sfx('energy'); return;
         case 'exhaust': if (ev.player === b.after.you) sfx('exhaust'); return;
         case 'relicTrigger': {

@@ -99,10 +99,10 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 20px; heigh
 .empty { display: grid; justify-items: center; text-align: center; gap: .8rem; padding: 2rem 1rem; } .empty > div { max-width: 44ch; display: grid; gap: .8rem; justify-items: center; }
 
 /* ── Décor, tank ── */
-.scene { position: absolute; inset: 0; overflow: hidden; background: var(--mat-deep); } .scene > * { width: 100%; height: 100%; object-fit: cover; }
+.scene { position: absolute; inset: 0; overflow: hidden; background: var(--mat-deep); }
 .scene:not(.scene-combat, .scene-title)::after { content: ''; position: absolute; inset: 0; background: rgba(12, 7, 4, .38); }
 @media (max-aspect-ratio: 4/5) { .scene-ruin { display: none; } }
-.tank { display: block; position: relative; width: 100%; aspect-ratio: 340 / 214; } .tank > * { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .tank img { inset: auto 3% 12%; width: 94%; height: 86%; object-fit: contain; object-position: 50% 100%; }
+.tank { display: block; position: relative; width: 100%; aspect-ratio: 340 / 214; } .tank > * { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .tank img.tank-body { inset: auto 3% 12%; width: 94%; height: 86%; object-fit: contain; object-position: 50% 100%; }
 .tank-flip .tank-body { transform: scaleX(-1); }
 .item-pic { width: 100%; aspect-ratio: 1; object-fit: contain; }
 

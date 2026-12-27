@@ -20,6 +20,7 @@ import { PendingPanel } from '../ui/PendingPanel.tsx';
 import { AllyCursors } from '../ui/AllyCursors.tsx';
 import { digitOf, notForUs } from '../ui/optionKeys.tsx';
 import { aimChevrons, CHEVRONS, type Pt } from './aimArrow.ts';
+import { landCard, playCard, type Fate } from './cardFx.ts';
 import type { Rect } from './chips.ts';
 import { Coach } from './Coach.tsx';
 import { hush, newGate, pressEnd } from './endgate.ts';
@@ -62,6 +63,8 @@ export function Combat({ view }: { view: RunView }) {
   const [away, setAway] = useState(false); // la souris a quitté la main pour viser
   const [pointing, setPointing] = useState<SignalId | null>(null); // signal qui attend qu'on désigne un tank
   const gate = useRef(newGate());
+  const [settled, setSettled] = useState(false);
+  useEffect(() => { let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => setSettled(true)); }); return () => cancelAnimationFrame(id); }, []);
 
   useLayoutEffect(() => {
     const el = stage.current;
@@ -112,9 +115,13 @@ export function Combat({ view }: { view: RunView }) {
   const starting = useGame((s) => s.queue.some((b) => b.events.some((e) => e.e === 'turnStart' && e.side === 'players' && e.turn === c.turn)));
   const announcing = starting && !(banner?.side === 'players' && banner.turn >= c.turn);
   const watching = busy && (announcing || over), foesActing = watching && (banner?.side === 'enemies' || (live?.phase === 'defeat' && banner?.side !== 'lost'));
-  const locked = over || waiting || announcing || you.ready || !!pending || !you.unit.alive || c.side !== 'players';
+  // Le geste compte tout de suite : la carte est partie et son Énergie dépensée avant que le serveur ait répondu.
+  const [sent, setSent] = useState<{ uid: string; cost: number } | null>(null), queued = useRef<(() => void) | null>(null);
+  const spent = sent && you.hand.some((h) => h.uid === sent.uid) ? sent : null, energy = you.energy - (spent?.cost ?? 0);
+  /** Rien à jouer pour l'instant. La simple attente du serveur n'en fait pas partie : la main ne doit pas griser à chaque carte. */
+  const barred = over || announcing || you.ready || !!pending || !you.unit.alive || c.side !== 'players', locked = barred || waiting;
   const costOf = (card: CardInst): number | 'X' | 'unplayable' => cardNumbers(view, view.you, card).cost.now;
-  const playable = useCallback((card: CardInst): boolean => { const cost = costOf(card); return cost !== 'unplayable' && (cost === 'X' || cost <= you.energy); }, [view]);
+  const playable = useCallback((card: CardInst): boolean => { const cost = costOf(card); return cost !== 'unplayable' && (cost === 'X' || cost <= energy); }, [view, energy]);
   const targetKind = (s: Sel): TargetKind => (!s ? 'none' : s.k === 'potion' ? potionTarget(meRun.potions[s.slot]) : cardTarget(you.hand.find((h) => h.uid === s.uid)));
   const livingAllies = others.filter((p) => p.unit.alive);
   const targetsFor = (s: Sel): string[] => targetsOf(targetKind(s), c, you);
@@ -131,6 +138,17 @@ export function Combat({ view }: { view: RunView }) {
   useEffect(() => { gate.current.askedAt = null; setAskEnd(false); }, [c.turn, you.energy, you.hand.length]);
   useEffect(() => { sendHover(sel?.k === 'card' ? sel.uid : null, sel ? target : null); }, [sel, target]);
 
+  const you0 = useRef(you);
+  you0.current = you;
+  // Réponse reçue : soit la carte a vraiment quitté la main, soit elle y revient. Le geste mis de côté part alors.
+  useEffect(() => {
+    if (waiting) return;
+    if (sent && !over) { landCard(sent.uid); setSent(null); } // après le coup gagnant, la vue affichée tient encore la carte : on la laisse partie
+    const next = queued.current;
+    queued.current = null;
+    next?.();
+  }, [waiting]);
+
   const clear = (): void => { setSel(null); setHot(null); setArmed(null); setPointing(null); };
   /** « Utiliser » a déjà confirmé : sans cible à choisir, le ravitaillement part tout de suite. */
   const usePotion = (slot: number): void => {
@@ -138,9 +156,15 @@ export function Combat({ view }: { view: RunView }) {
     const s: Sel = { k: 'potion', slot }, ids = targetsFor(s);
     if (mustAim(targetKind(s), ids)) setSel(s); else fire(s, ids[0] ?? null);
   };
+  const fateOf = useCallback((uid: string): Fate => {
+    const def = CARDS[you0.current.hand.find((h) => h.uid === uid)?.id ?? ''];
+    return def?.type === 'system' ? 'power' : def?.exhaust || you0.current.exhaust.some((h) => h.uid === uid) ? 'exhaust' : 'discard';
+  }, []);
   const fire = (s: Sel, to: string | null): void => {
     if (!s) return;
-    if (over || waiting) return;
+    if (over) return;
+    // Un geste fait pendant l'attente part dès la réponse, si sa cible est encore là.
+    if (waiting) { queued.current = () => { const ok = game.current.targetsFor(s); if (!to || ok.includes(to)) game.current.fire(s, to); }; clear(); return; }
     if (s.k === 'card') {
       const card = you.hand.find((h) => h.uid === s.uid);
       if (!card) return;
@@ -149,8 +173,12 @@ export function Combat({ view }: { view: RunView }) {
       if (!playable(card)) { sfx('error'); toast(t(costOf(card) === 'unplayable' ? 'err.unplayable' : 'err.no-energy'), 'bad'); return; }
       const need = targetsFor(s);
       if (need.length && !to && need.length > 1) return;
+      const goal = need.length ? to ?? need[0]! : null, cost = costOf(card);
+      if (!act({ t: 'play', card: s.uid, ...(goal && { target: goal }) })) return;
       sfx('card');
-      act({ t: 'play', card: s.uid, ...(need.length && { target: to ?? need[0]! }) });
+      const spot = bodies.current.get(goal ?? you.unit.id)?.getBoundingClientRect();
+      playCard(s.uid, fateOf(s.uid), spot ? { x: spot.left + spot.width / 2, y: spot.top + spot.height / 2 } : null);
+      setSent({ uid: s.uid, cost: cost === 'X' ? you.energy : Number(cost) || 0 });
     } else {
       if (locked) return;
       const need = targetsFor(s);
@@ -162,10 +190,12 @@ export function Combat({ view }: { view: RunView }) {
   };
 
   // ── flèche de visée ──
-  const mouse = useRef<Pt | null>(null);
+  const mouse = useRef<Pt | null>(null), leaned = useRef<HTMLElement | null>(null);
   /** De la carte (ou du ravitaillement) choisie jusqu'au point visé, en coordonnées d'écran. `null` : rangée. */
   const drawAim = useCallback((uid: string | null, to: Pt | null, lockedOn: string | null): void => {
     const g = aimBox.current, o = stage.current?.getBoundingClientRect();
+    // La carte choisie penche vers ce qu'elle vise.
+    if (leaned.current && leaned.current.dataset.card !== uid) { leaned.current.style.rotate = ''; leaned.current = null; }
     if (!g || !o) return;
     const from = (uid ? document.querySelector(`[data-card="${CSS.escape(uid)}"]`) : document.querySelector('.potion.on'))?.getBoundingClientRect();
     const body = lockedOn ? bodies.current.get(lockedOn)?.getBoundingClientRect() : undefined;
@@ -173,6 +203,8 @@ export function Combat({ view }: { view: RunView }) {
     g.style.display = from && end ? '' : 'none';
     if (!from || !end) return;
     g.classList.toggle('on', !!body);
+    const card = uid ? document.querySelector<HTMLElement>(`[data-card="${CSS.escape(uid)}"]`) : null;
+    if (card) { leaned.current = card; card.style.rotate = `${Math.max(-9, Math.min(9, (end.x - from.left - from.width / 2) / 55)).toFixed(1)}deg`; }
     const start = { x: from.left + from.width / 2 - o.left, y: (uid ? from.top + 14 : from.bottom) - o.top };
     aimChevrons(start, { x: end.x - o.left, y: end.y - o.top }).forEach((k, i) => g.children[i]?.setAttribute('transform', `translate(${k.x.toFixed(1)} ${k.y.toFixed(1)}) rotate(${k.turn.toFixed(1)}) scale(${k.scale.toFixed(2)})`));
   }, []);
@@ -196,8 +228,6 @@ export function Combat({ view }: { view: RunView }) {
     if (you.ready) toast(t('combat.undoReady'));
     else if (card && !locked) toast(t(costOf(card) === 'unplayable' ? 'err.unplayable' : 'err.no-energy'), 'bad');
   };
-  const you0 = useRef(you);
-  you0.current = you;
   const game = useRef({ fire, unitAt, targetsFor, playable, needsTarget, deny });
   game.current = { fire, unitAt, targetsFor, playable, needsTarget, deny };
   const handApi = useMemo<HandApi>(() => ({
@@ -248,15 +278,18 @@ export function Combat({ view }: { view: RunView }) {
 
   // ── fin de tour et clavier ──
   const endTurn = useCallback((): void => {
-    if (over || waiting) return;
+    if (over) return;
+    if (waiting) { queued.current = () => end.current(); return; }
     if (you.ready) { if (performance.now() >= gate.current.quietUntil) { sfx('click'); act({ t: 'ready', on: false }); } return; } // un double clic n'annule pas « Prêt »
     if (locked) return;
-    const said = pressEnd(gate.current, performance.now(), confirmEnd && you.hand.some(playable) && you.energy > 0);
+    const said = pressEnd(gate.current, performance.now(), confirmEnd && you.hand.some(playable) && energy > 0);
     setAskEnd(said === 'ask' || (said === 'wait' && gate.current.askedAt !== null));
     if (said !== 'end') return;
     clear(); sfx('ready');
     act({ t: 'ready', on: true });
   }, [over, waiting, you, locked, announcing, confirmEnd, playable]);
+  const end = useRef(endTurn);
+  end.current = endTurn;
   // Le bouton reste muet un court instant après l'annonce du nouveau tour.
   useEffect(() => { if (banner?.side === 'players') hush(gate.current, performance.now()); }, [banner]);
   useEffect(() => {
@@ -360,15 +393,17 @@ export function Combat({ view }: { view: RunView }) {
   const aimedAt = armed !== null && legal.includes(armed) ? armed : null;
   const aiming = aimedAt !== null || ((dragging || away) && !!sel && mustAim(targetKind(sel), legal));
   const confirmTo = sel && !locked && !over ? aimedAt ?? (sel.k === 'potion' ? sole : null) : null;
+  const shown = useMemo(() => (announcing || (over && (live?.phase === 'defeat' || !busy)) ? [] : spent ? you.hand.filter((h) => h.uid !== spent.uid) : you.hand), [over, busy, live?.phase, announcing, spent, you.hand]);
   // Téléphone couché : une carte agrandie se pose entre les alliés et le premier ennemi.
   const freeX = useMemo(() => (place.compact && !place.portrait && foes.length > 0 ? [Math.max(0, ...place.allies.map((a) => a.x + a.w)) + 4, place.foesLeft - 4] as const : null), [place, foes.length]);
 
   return (
-    <div className={`combat ${place.portrait ? 'portrait' : 'landscape'} ${place.compact ? 'is-compact' : ''} ${place.portrait && foes.length > 3 ? 'crowded' : ''} ${sel || pointing ? 'choosing' : ''} ${dragging ? 'dragging' : ''}`} data-act={view.act} onContextMenu={(e) => { if (sel || pointing) { e.preventDefault(); clear(); } }}>
+    <div className={`combat ${settled ? 'settled' : ''} ${place.portrait ? 'portrait' : 'landscape'} ${place.compact ? 'is-compact' : ''} ${place.portrait && foes.length > 3 ? 'crowded' : ''} ${sel || pointing ? 'choosing' : ''} ${dragging ? 'dragging' : ''}`} data-act={view.act} onContextMenu={(e) => { if (sel || pointing) { e.preventDefault(); clear(); } }}>
       <Scene act={view.act} kind="combat" />
       <RunBar view={view} hp={meDisp?.hp} onPotion={locked ? undefined : usePotion} activePotion={sel?.k === 'potion' ? sel.slot : null} onLog={() => setLog(true)} />
 
       <div className={`stage ${foesActing && foe.unit ? 'foes-act' : ''}`} ref={stage} data-anchor="stage" data-drop-text={t('combat.dropHere')} onClick={(e) => { if (e.target !== e.currentTarget) return; if (busy && !watching) skipAnimations(); clear(); }}>
+        <div className="litter" aria-hidden="true" />
         {others.map((p, i) => {
           const run = view.players.find((x) => x.id === p.playerId), d = disp[p.unit.id], slot: Slot | undefined = place.allies[i], seat = seatOf(p.playerId), net = lobby?.players.find((x) => x.id === p.playerId);
           if (!run || !d || !slot) return null;
@@ -423,22 +458,22 @@ export function Combat({ view }: { view: RunView }) {
       </div>
 
       <div className="deckbar">
-        <div className="energy" role="status" aria-label={t('combat.energyAria', { n: you.energy })}>
-          <EnergyPots n={you.energy} max={TANKS[meRun.tank].energy} />
-          <div className="sheet energy-n"><b className="wide">{you.energy}</b><span>{t('combat.energy')}</span></div>
+        <div className="energy" role="status" aria-label={t('combat.energyAria', { n: energy })}>
+          <EnergyPots n={energy} max={TANKS[meRun.tank].energy} />
+          <div className="sheet energy-n"><b className="wide pop" key={energy}>{energy}</b><span>{t('combat.energy')}</span></div>
         </div>
         <button type="button" className="pile pile-draw" onClick={() => { sfx('click'); setPile('draw'); }} title={`${t('combat.draw')} (A)`} aria-keyshortcuts="A" aria-label={t('combat.drawAria', { n: you.draw.length })}><DrawPile /><span className="sheet pile-n"><i>{t('combat.draw')}</i><b className="wide">{you.draw.length}</b></span></button>
-        <Hand view={view} hand={over || announcing ? [] : you.hand} selected={sel?.k === 'card' ? sel.uid : null} needsTarget={needsTarget} playable={playable} locked={locked} targetId={target} api={handApi} compact={place.compact} portrait={place.portrait} aiming={aiming} freeX={freeX} dragging={dragging} />
+        <Hand view={view} hand={shown} fateOf={fateOf} selected={sel?.k === 'card' ? sel.uid : null} needsTarget={needsTarget} playable={playable} locked={barred && !over} targetId={target} api={handApi} compact={place.compact} portrait={place.portrait} aiming={aiming} freeX={freeX} dragging={dragging} />
         {pointing && <PointBar id={pointing} onSkip={() => signal(pointing, null)} onCancel={() => setPointing(null)} />}
         {!you.unit.alive && !over && !watching && <p className="down-note sheet" role="status">{t('combat.down')}</p>}
-        {watching && <button type="button" className="skip skip-turn" onClick={skipAnimations}>{t(place.compact ? 'combat.skipShort' : 'combat.skip')}</button>}
+        {watching && !shown.length && <button type="button" className="skip skip-turn" onClick={skipAnimations}>{t(place.compact ? 'combat.skipShort' : 'combat.skip')}</button>}
         <div className="end">
           {!over && c.turn >= OVERDRIVE.fromTurn - 2 && <Tip className="overdrive-note sheet" label={overdrive} body={<p>{l(KEYWORDS.surregime!.text)}</p>}>{overdrive}</Tip>}
           {coop && <SignalPad onPoint={over ? undefined : pointSignal} />}
           {confirmTo && sel ? <Btn key="shoot" kind="arrow" className="end-btn confirm-shot" onClick={() => { fire(sel, confirmTo); hush(gate.current, performance.now()); }}>
             {preview?.segments[0] ? t('combat.fireAt', { n: preview.segments[0].chance }) : t(sel.k === 'potion' ? 'run.usePotion' : 'combat.play')}
-          </Btn> : <Btn key="end" kind="arrow" className={`end-btn ${you.ready && you.unit.alive ? 'is-ready' : ''} ${!locked && !you.hand.some(playable) ? 'nudge' : ''}`} disabled={over || !you.unit.alive || (!you.ready && locked)} onClick={endTurn} aria-keyshortcuts="E">
-            {foesActing ? t('combat.enemyTurn') : over ? t('combat.over') : !you.unit.alive ? t('combat.downShort') : you.ready ? t('combat.cancelReady') : askEnd ? t('combat.sureEnd', { n: you.energy }) : coop ? t('combat.readyBtn') : t('combat.end')}
+          </Btn> : <Btn key="end" kind="arrow" className={`end-btn ${you.ready && you.unit.alive ? 'is-ready' : ''} ${!locked && !shown.some(playable) ? 'nudge' : ''}`} disabled={over || !you.unit.alive || (!you.ready && barred)} onClick={endTurn} aria-keyshortcuts="E">
+            {foesActing ? t('combat.enemyTurn') : over && (!busy || live?.phase === 'defeat') ? t('combat.over') : !you.unit.alive ? t('combat.downShort') : you.ready ? t('combat.cancelReady') : askEnd ? t('combat.sureEnd', { n: energy }) : coop ? t('combat.readyBtn') : t('combat.end')}
           </Btn>}
           {coop && <small className="ready-n">{t('combat.readyN', { n: readyCount, max: c.players.length })}</small>}
         </div>
@@ -448,7 +483,8 @@ export function Combat({ view }: { view: RunView }) {
         </div>
       </div>
 
-      {busy && !watching && !place.compact && <button type="button" className="skip" onClick={skipAnimations}>{t('combat.skip')}</button>}
+      <div className="flights" aria-hidden="true" />
+      {busy && !(watching && !shown.length) && !place.compact && <button type="button" className="skip" onClick={skipAnimations}>{t('combat.skip')}</button>}
       {coop && showCursors && <AllyCursors seats={seats} you={view.you} cardName={cardName} />}
       {coop && !place.compact && <AwayBanner />}
       {pending && !busy && !over && <PendingPanel key={pending.id} pending={pending} />}

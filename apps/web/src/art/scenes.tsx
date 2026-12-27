@@ -1,4 +1,5 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, type CSSProperties } from 'react';
+import { startDrift } from './drift.ts';
 import { assetImage } from './manifest.ts';
 import { circle, g, line, p, pick, r1, rand, shade } from './svg.ts';
 
@@ -96,13 +97,19 @@ const sceneMarkup = (act: 1 | 2 | 3): string => {
   return s;
 };
 
+/** Grains de poussière en suspension : place, vitesse et retard, tirés une fois pour toutes. */
+const MOTES: CSSProperties[] = (() => { const rnd = rand('poussiere'); return Array.from({ length: 16 }, () => ({ left: `${r1(rnd() * 100)}%`, top: `${r1(18 + rnd() * 62)}%`, scale: r1(0.5 + rnd() * 1.1), animationDuration: `${r1(10 + rnd() * 12)}s`, animationDelay: `-${r1(rnd() * 20)}s` })); })();
+
 /** Décor plein cadre. L'image générée `bg/<acte>-<scène>` le remplace, à défaut celle du combat. */
 export const Scene = memo(function Scene({ act, kind }: { act: 1 | 2 | 3; kind: SceneKind }) {
   const img = assetImage(`bg/${act}-${kind}`) ?? assetImage(`bg/${act}-combat`);
   const markup = useMemo(() => (img ? '' : sceneMarkup(act)), [img, act]);
+  useEffect(startDrift, []);
   return (
     <div className={`scene scene-${kind}`} aria-hidden="true">
-      {img ? <img src={img.src} alt="" draggable={false} /> : <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" dangerouslySetInnerHTML={{ __html: markup }} />}
+      <div className="scene-pan">{img ? <img src={img.src} alt="" draggable={false} /> : <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" dangerouslySetInnerHTML={{ __html: markup }} />}</div>
+      <div className={`glow glow-${act}`} />
+      <div className="motes">{MOTES.map((s, i) => <i key={i} style={s} />)}</div>
     </div>
   );
 });

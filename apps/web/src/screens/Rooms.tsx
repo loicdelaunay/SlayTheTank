@@ -109,7 +109,7 @@ function CardChoice({ r, index, busy, from }: { r: Reward; index: number; busy: 
   const [sel, setSel] = useState<number | null>(null), phone = useMedia(PHONE);
   if (r.taken) return null;
   const chosen = sel === null ? undefined : r.ids?.[sel];
-  const take = chosen === undefined || sel === null ? null : <Btn kind="red" data-confirm="" busy={busy} icon="cards" onClick={() => { sfx('draw'); act({ t: 'takeReward', index, pick: sel }); }}>{t('reward.takeCard', { name: l(CARDS[chosen]?.name) })}</Btn>;
+  const take = chosen === undefined || sel === null ? null : <Btn kind="red" data-confirm="" busy={busy} icon="cards" onClick={() => { sfx('deal'); act({ t: 'takeReward', index, pick: sel }); }}>{t('reward.takeCard', { name: l(CARDS[chosen]?.name) })}</Btn>;
   return (
     <><section className="reward-cards" aria-label={t('reward.pickCard')}>
       <h2>{t('reward.pickCard')}</h2>

@@ -22,6 +22,7 @@ import { rememberRun, wasPlaying } from './store/lastRun.ts';
 import { useSession } from './store/session.ts';
 import { useSettings } from './store/settings.ts';
 import { toast, useToasts } from './store/toast.ts';
+import { Curtain } from './ui/Curtain.tsx';
 import { Btn, Sheet, Spinner } from './ui/kit.tsx';
 import { Page } from './ui/Page.tsx';
 import { useOptionKeys } from './ui/optionKeys.tsx';
@@ -42,18 +43,26 @@ export function RunScreen() {
   const track = shown ? trackFor(shown) : null;
   useEffect(() => { if (track) playMusic(track); }, [track]);
   useEffect(() => { hideTips(); }, [shown?.phase]);
-  useOptionKeys(shown ? `${shown.phase}-${shown.nodeId}-${!!result}` : null);
-  if (result && !linger) return <End view={view} run={result.run} unlocked={result.unlocked} progress={result.progress} />;
-  if (!shown) return null;
-  switch (shown.phase) {
-    case 'combat': return shown.combat ? <Combat key={`${shown.act}-${shown.nodeId}`} view={shown} /> : null;
-    case 'map': return <MapRoom view={shown} />;
-    case 'reward': return <RewardRoom key={shown.nodeId} view={shown} />;
-    case 'treasure': return <RewardRoom key={shown.nodeId} view={shown} treasure />;
-    case 'shop': return <ShopRoom key={shown.nodeId} view={shown} />;
-    case 'rest': return <RestRoom key={shown.nodeId} view={shown} />;
-    case 'event': return <EventRoom key={shown.nodeId} view={shown} />;
-    case 'victory': case 'defeat': return <End view={shown} run={null} />;
+  // Un nom par écran : quand il change, les bandes passent. Le bilan garde le sien avant et après l'arrivée du résultat.
+  const ended = !linger && (!!result || shown?.phase === 'victory' || shown?.phase === 'defeat');
+  const id = ended ? 'end' : shown ? `${shown.phase}-${shown.act}-${shown.nodeId}` : '';
+  useOptionKeys(id || null);
+  return <Curtain id={id} value={{ shown, view, result: ended ? result : null }}>{(at, screen) => {
+    if (screen === 'end') return at.result ? <End view={at.view} run={at.result.run} unlocked={at.result.unlocked} progress={at.result.progress} /> : at.shown && <End view={at.shown} run={null} />;
+    return at.shown && <Room view={at.shown} />;
+  }}</Curtain>;
+}
+
+function Room({ view }: { view: RunView }) {
+  switch (view.phase) {
+    case 'combat': return view.combat ? <Combat key={`${view.act}-${view.nodeId}`} view={view} /> : null;
+    case 'map': return <MapRoom view={view} />;
+    case 'reward': return <RewardRoom key={view.nodeId} view={view} />;
+    case 'treasure': return <RewardRoom key={view.nodeId} view={view} treasure />;
+    case 'shop': return <ShopRoom key={view.nodeId} view={view} />;
+    case 'rest': return <RestRoom key={view.nodeId} view={view} />;
+    case 'event': return <EventRoom key={view.nodeId} view={view} />;
+    case 'victory': case 'defeat': return null;
   }
 }
 

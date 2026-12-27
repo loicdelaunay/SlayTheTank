@@ -48,7 +48,7 @@
 .compact .plate-hpline { position: relative; } .compact .hpbar { height: 15px; min-width: 24px; } .compact .plate-hp { position: absolute; right: 0; left: 0; text-align: center; font-size: .78rem; line-height: 15px; pointer-events: none; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 2px #000; } .compact .plate-plating { position: absolute; z-index: 2; right: -11px; bottom: -6px; font-size: .84rem; line-height: 1.25; background: #e4efc9; border: 1.4px solid var(--ink); padding: 0 4px 0 2px; } .compact .hpbar-ticks { opacity: .35; }
 .compact .intent { min-height: 25px; font-size: .78rem; gap: 4px; padding: 1px 6px 1px 13px; } .compact .intent { clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%); } .compact .intent::before { clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%); } .compact .status { font-size: .72rem; min-height: 21px; padding: 0 3px 0 1px; } .compact .intent-pct { padding: 0 3px; } .compact .cross-tag { right: -4px; bottom: 100%; } .compact .seat { font-size: .68rem; }
 .aimed-at { display: inline-flex; margin-left: auto; } .aimed-at .seat { margin-left: -4px; min-width: 1.15em; height: 1.2em; font-size: .7rem; } .crowded .intent-pen { display: none; } .portrait .intent { font-size: .74rem; }
-.combat.portrait .scene > * { height: 132%; transform: translateY(-19%); }
+.combat.portrait .scene-pan > * { height: 132%; transform: translateY(-19%); }
 .is-compact .unit-player .plate { width: 126px; } .is-compact .unit-player .unit-foot { left: 0 !important; transform: none; justify-content: flex-start; max-width: 200%; }
 
 /* Alliés */

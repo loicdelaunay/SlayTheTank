@@ -30,6 +30,53 @@ export class FxLayer {
   wait(ms: number): Promise<void> { return new Promise((r) => setTimeout(r, (this.calm ? ms * 0.8 : ms) / this.speed)); }
   clear(): void { this.root.replaceChildren(); }
 
+  /** Arrêt sur l'impact : tout le terrain se fige un instant. C'est ce qui donne son poids au coup. */
+  async freeze(ms: number): Promise<void> {
+    if (this.calm) return;
+    const held = (this.root.parentElement?.getAnimations({ subtree: true }) ?? []).filter((a) => a.playState === 'running');
+    held.forEach((a) => a.pause());
+    await new Promise((r) => setTimeout(r, ms / this.speed));
+    held.forEach((a) => { if (a.playState === 'paused') a.play(); });
+  }
+  /** Tank touché : éclair blanc, caisse chassée dans le sens du tir, puis rebond sur les suspensions. */
+  hit(el: Element | null | undefined, dir: number, k: number): void {
+    if (!el || this.calm) return;
+    const ms = (300 + k * 160) / this.speed, d = dir * k;
+    el.querySelector('.tank-body')?.animate([{ filter: 'brightness(1.65) saturate(.6)' }, { filter: 'brightness(1.2)', offset: 0.4 }, { filter: 'brightness(1)' }], { duration: 130 / this.speed });
+    el.animate([
+      { transform: 'none', easing: 'cubic-bezier(.1,.9,.3,1)' },
+      { transform: `translate(${r1(17 * d)}px,2px) rotate(${r1(2.6 * d)}deg) scale(${r1(1 - 0.07 * k)},${r1(1 + 0.06 * k)})`, offset: 0.2, easing: 'ease-in-out' },
+      { transform: `translate(${r1(-6 * d)}px,0) rotate(${r1(-1.2 * d)}deg) scale(${r1(1 + 0.03 * k)},${r1(1 - 0.03 * k)})`, offset: 0.55, easing: 'ease-in-out' },
+      { transform: `translate(${r1(2 * d)}px,0) rotate(${r1(0.4 * d)}deg)`, offset: 0.8, easing: 'ease-out' }, { transform: 'none' },
+    ], { duration: ms });
+  }
+  /** Obus dévié pour de bon : il part en tournoyant hors du terrain. */
+  deflect(at: Point, dir: number): void {
+    if (this.calm) return;
+    const el = this.add(this.svg(`<g transform="scale(.8)">${SHELL}</g>`, 40), 'fx-shell', at), rise = 150 + (this.seed++ % 4) * 34;
+    void this.life(el, [{ transform: `rotate(${dir > 0 ? 200 : -20}deg)`, opacity: 1 }, { transform: `translate(${-dir * 150}px,${-rise}px) rotate(${-dir * 640}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${-dir * 300}px,${-rise * 1.25}px) rotate(${-dir * 1100}deg)`, opacity: 0 }], 620, 'cubic-bezier(.2,.7,.6,1)');
+  }
+  /** Éclats qui retombent et restent au sol jusqu'à la fin du combat, derrière les tanks. */
+  litter(at: Point, ground: number, n: number): void {
+    const bed = this.root.parentElement?.querySelector<HTMLElement>('.litter'), box = this.root.getBoundingClientRect();
+    if (!bed || !box.width) return;
+    const rnd = rand(this.seed++);
+    for (let i = 0; i < n; i++) {
+      const s = 3 + rnd() * 6, dx = (rnd() - 0.5) * 190, y = ground + rnd() * 26 - 6, tone = ['#93a8b6', '#5c6365', '#2b2521', '#8a7a55', '#c23a0f'][i % 5]!;
+      const el = document.createElement('div');
+      el.innerHTML = this.svg(p(`M${r1(-s)} ${r1(-s * 0.3)}L${r1(s * 0.4)} ${r1(-s * 0.6)}L${r1(s)} ${r1(s * 0.3)}L${r1(-s * 0.4)} ${r1(s * 0.5)}Z`, tone, 'stroke="#0b2c38" stroke-width=".9"'), 12);
+      el.style.cssText = `position:absolute;left:${r1(((at.x + dx) / box.width) * 100)}%;top:${r1((y / box.height) * 100)}%;rotate:${Math.round(rnd() * 360)}deg`;
+      bed.append(el);
+      if (!this.calm) el.animate([{ transform: `translate(${r1(-dx)}px,${r1(at.y - y)}px)`, easing: 'ease-out' }, { transform: `translate(${r1(-dx * 0.45)}px,${r1(at.y - y - 40 - rnd() * 50)}px)`, offset: 0.4, easing: 'ease-in' }, { transform: 'none', offset: 0.85 }, { transform: 'translateY(-5px)', offset: 0.92 }, { transform: 'none' }], { duration: (520 + rnd() * 260) / this.speed });
+    }
+    while (bed.childElementCount > 48) bed.firstElementChild?.remove();
+  }
+  /** Entrée sur le terrain : les tanks roulent jusqu'à leur place et piquent du nez en freinant. */
+  driveIn(el: Element | null | undefined, dir: number, delay: number): void {
+    if (!el || this.calm) return;
+    el.animate([{ transform: `translateX(${-dir * 150}%)`, easing: 'cubic-bezier(.15,.7,.3,1)' }, { transform: `translateX(${dir * 2}%) rotate(${dir * 2.6}deg)`, offset: 0.74, easing: 'ease-in-out' }, { transform: `rotate(${-dir * 1.1}deg)`, offset: 0.88 }, { transform: 'none' }], { duration: 720 / this.speed, delay: delay / this.speed, fill: 'backwards' });
+  }
+
   /** Ligne de tir annoncée avant le départ de l'obus. */
   aimLine(from: Point, to: Point, keep: number): void {
     const dist = Math.hypot(to.x - from.x, to.y - from.y), rot = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
@@ -116,6 +163,9 @@ export class FxLayer {
   }
   recoil(el: Element | null | undefined, dir: number): void {
     if (!el || this.calm) return;
-    el.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-9 * dir}px) rotate(${-1.4 * dir}deg)`, offset: 0.2 }, { transform: 'translateX(0)' }], { duration: 300 / this.speed, easing: 'ease-out' });
+    el.animate([
+      { transform: 'none', easing: 'cubic-bezier(.1,.9,.3,1)' }, { transform: `translateX(${-16 * dir}px) rotate(${-2.6 * dir}deg)`, offset: 0.18, easing: 'ease-in-out' },
+      { transform: `translateX(${4 * dir}px) rotate(${0.9 * dir}deg)`, offset: 0.58, easing: 'ease-in-out' }, { transform: `translateX(${-1 * dir}px) rotate(${-0.3 * dir}deg)`, offset: 0.8 }, { transform: 'none' },
+    ], { duration: 460 / this.speed });
   }
 }

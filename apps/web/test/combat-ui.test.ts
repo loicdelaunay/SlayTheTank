@@ -5,6 +5,7 @@ import { pickSegments, placeChips, shellsEach, type Rect } from '../src/combat/c
 import { nextTip, placeBubble, type CoachScene } from '../src/combat/coach.ts';
 import { END_GATE, hush, newGate, pressEnd } from '../src/combat/endgate.ts';
 import { MIN_TOUCH, needsTwoRows, placeBig, planHand } from '../src/combat/handLayout.ts';
+import { wearOf } from '../src/combat/UnitView.tsx';
 import { layoutStage, plateAt } from '../src/combat/layout.ts';
 import { aimOf, toBeats } from '../src/combat/playback.ts';
 import { logLine } from '../src/combat/Log.tsx';
@@ -243,4 +244,9 @@ describe('tour ennemi à l’écran', () => {
     ] as Parameters<typeof toBeats>[0]);
     expect(beats.map((_, i) => aimOf(beats, i))).toEqual([null, null, null, 'p:a', null, null]);
   });
+});
+
+it('montre les dégâts par paliers, du neuf à la casse', () => {
+  expect([100, 76, 75, 51, 50, 26, 25, 0].map((hp) => wearOf(hp, 100))).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+  expect(wearOf(0, 0)).toBe(3);
 });
