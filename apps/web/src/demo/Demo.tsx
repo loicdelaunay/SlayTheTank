@@ -55,7 +55,14 @@ function setup(kind: string): RunState {
   const tanks = [first, ...ORDER.filter((x) => x !== first)].slice(0, n), seed = q.get('seed') ?? 'demo';
   const make = (sd: string): RunState => createRun({ seed: sd, difficulty: num('diff', 0), players: tanks.map((tank, i) => ({ id: `u${i}`, name: NAMES[i]!, tank })) }).state;
   let s = make(seed);
-  if (kind === 'map' || kind === 'lobby' || kind === 'abandon') return s;
+  // Carte en cours d'acte : `avance` étages déjà parcourus, sans jouer les combats.
+  if (kind === 'map') {
+    const act = num('act', 1) as 1 | 2 | 3;
+    for (let g = 0; s.map.act !== act && g < 400; g++) s = make(`${seed}-${g}`), s = act === 1 ? s : { ...s, act, map: { ...s.map, act } };
+    for (let i = 0; i < num('avance', 0); i++) { const from = s.map.nodes.find((n) => n.id === s.nodeId), id = from ? from.next[i % from.next.length] : s.map.nodes[0]!.id; if (id) { s.nodeId = id; s.visited = [...s.visited, id]; s.floor = i + 1; } }
+    return s;
+  }
+  if (kind === 'lobby' || kind === 'abandon') return s;
   const want: Phase = (['combat', 'elite', 'boss'].includes(kind) ? 'combat' : kind) as Phase, act = Number(q.get('act') ?? 1);
   // On avance avec un joueur automatique invulnérable jusqu'à la salle voulue.
   for (let g = 0; g < 9000; g++) {

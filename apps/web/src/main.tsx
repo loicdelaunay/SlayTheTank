@@ -8,6 +8,7 @@ import './styles/rooms.css';
 import './styles/pages.css';
 import './styles/progress.css';
 import './styles/boite.css';
+import './styles/map.css';
 import './styles/feel.css';
 
 const root = createRoot(document.getElementById('root')!);

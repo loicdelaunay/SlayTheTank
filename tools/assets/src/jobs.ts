@@ -311,7 +311,7 @@ async function onlineImages(ctx: Ctx, plan: Planned[], label: string): Promise<v
 
 export async function upscaleBackgrounds(ctx: Ctx, o: { only?: string; yes: boolean }, match: (key: string) => boolean): Promise<void> {
   if (o.yes) await beforePaying(ctx);
-  const todo = [...ctx.picks.picks].filter(([key, p]) => key.startsWith('bg/') && match(key) && !p.take.startsWith('u')).flatMap(([key, pick]) => {
+  const todo = [...ctx.picks.picks].filter(([key, p]) => /^(bg|terrain)\//.test(key) && match(key) && !p.take.startsWith('u')).flatMap(([key, pick]) => {
     const src = localTakes(ctx, key).find((t) => t.take === pick.take);
     if (!src) ctx.out(`${key} : la prise ${pick.take} manque ici, lancez « fetch --again ».`);
     // L'empreinte d'un agrandissement est sa source : la même image n'est jamais agrandie deux fois.

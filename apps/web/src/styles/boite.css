@@ -27,7 +27,7 @@ a { color: var(--blue-deep); }
 
 /* ── Panneaux : flanc de boîte ── */
 .sheet { background: var(--carton); border: 2px solid var(--canard-f); box-shadow: 0 3px 0 var(--canard-f), 0 7px 10px rgba(4, 16, 20, .35); }
-.title-menu, .form, .spec, .tiers, .crate, .map-room, .modal, .event, .end-card, .end-stats, .end-xp, .coll, .hist, .coop-cols > section, .crew, .page-settings section, .help-page, .legal, .garage-busy, .rest-opt, .reward-boss li, .pending-in {
+.title-menu, .form, .spec, .tiers, .crate, .map-head, .modal, .event, .end-card, .end-stats, .end-xp, .coll, .hist, .coop-cols > section, .crew, .page-settings section, .help-page, .legal, .garage-busy, .rest-opt, .reward-boss li, .pending-in {
   border: 3px solid #fff; background: url(./boite/trame-aqua.svg) 0 100%/11px auto repeat-x, var(--carton); box-shadow: 0 5px 0 var(--soleil), 0 13px 0 var(--canard), 0 15px 0 var(--canard-f), 0 28px 26px rgba(4, 16, 20, .5); }
 
 /* ── Boutons : bandeaux imprimés sur carton ── */
@@ -197,13 +197,7 @@ kbd { border: 2px solid var(--canard-f); box-shadow: 0 3px 0 var(--encre); }
 .rung-in, .rail { --d: #2f5561; --m: #7fa9b3; --l: #d5eaec; }
 
 /* ── Salles ── */
-.map-head { padding: 0 1.1rem 0 0; border-bottom: 3px solid var(--canard); min-height: 52px; } .map-head h1 { font-size: 1.6rem; padding-right: 2.2em; } .first-time { background: var(--aqua); border-bottom: 0; padding: .55rem 1.1rem; }
-.map { background: linear-gradient(101.3deg, transparent 52%, rgba(255, 201, 31, .2) 52% 58%, transparent 58% 60%, rgba(11, 114, 133, .1) 60% 78%, transparent 78%), linear-gradient(#d3e6e6 1px, transparent 1px) 0 0/26px 26px, linear-gradient(90deg, #d3e6e6 1px, transparent 1px) 0 0/26px 26px, var(--carton); } .map-lines path { stroke: #5e8c96; stroke-width: 3; } .map-lines .walked { stroke: var(--mandarine); stroke-width: 6; } .map-lines .open { stroke: var(--encre); }
 /* Une teinte par genre de salle : la carte se lit de loin. */
-.node { --ton: var(--canard); --fond-n: #fff; } .node-elite { --ton: var(--red); --fond-n: #ffe3d2; } .node-rest { --ton: #1b7a4b; --fond-n: #dcefdc; } .node-shop { --ton: var(--soleil-f); --fond-n: #fff0b8; } .node-event { --fond-n: var(--aqua); } .node-treasure { --ton: var(--mandarine-f); --fond-n: #ffe9c9; } .node-boss { --ton: var(--mandarine); --fond-n: #fff; }
-.node button { background: var(--fond-n); box-shadow: 0 0 0 4px var(--ton), 3px 4px 0 4px var(--encre); } .map-dense.map-wide .node:not(.open, .here, .done) button { box-shadow: 0 0 0 3px var(--ton), 2px 3px 0 3px var(--encre); } .node:not(.open, .done, .here) .icon { opacity: 1; }
-.node-boss:not(.open, .here) button { box-shadow: 0 0 0 5px var(--mandarine), 0 0 0 7px var(--encre), 4px 5px 0 7px var(--encre); }
-.map-legend { border-top: 3px solid var(--canard); font-weight: 700; } .room-map .room-main { padding-bottom: calc(26px + var(--sab)); }
 .crate h1 { margin: 0 0 .2rem calc(-1 * var(--pp)); border-bottom: 0; padding: .3em 2.4em .3em var(--pp); justify-self: start; font-size: 1.9rem; } .loot-pic { border: 0; background: var(--aqua); } .loot-text > strong { font-family: var(--lettre); font-weight: 400; font-size: 1.25rem; }
 .reward-cards h2, .reward-boss h2 { padding: .26em 2.2em .3em 1em; font-size: 1.6rem; }
 .shop-sign.sheet, .room-title.sheet { border: 0; box-shadow: none; background: url(./boite/bandeau-mandarine.svg) right 0/auto 100% no-repeat; padding: .3em 2.6em .32em 1.7em; }
@@ -250,12 +244,12 @@ kbd { border: 2px solid var(--canard-f); box-shadow: 0 3px 0 var(--encre); }
   .compact .plate { padding-bottom: 3px; gap: 1px; } .compact .plate-name { line-height: 1.12; } .compact .unit-top { gap: 4px; }
   .pile-n b { font-size: 1.02rem; } .pile-n { padding: 0 6px; } .energy-n b { font-size: 1.26rem; } .energy-n { padding: 0 8px; }
   .page-head h1 { font-size: 1.22rem; padding: 0 1.6em 0 1em; }
-  .modal-head h2, .map-head h1 { font-size: 1.15rem; padding-left: .8rem; }
+  .modal-head h2 { font-size: 1.15rem; padding-left: .8rem; }
   .spec { --pp: 1rem; } .crate { --pp: .8rem; } .crate h1 { font-size: 1.45rem; } .loot-text > strong { font-size: 1rem; } .loot { gap: .6rem; } .loot .btn { font-size: .92rem; } .loot .btn-in { padding: .45em 1.5em .45em .95em; } .reward-cards h2, .reward-boss h2 { font-size: 1.2rem; }
   .event-body { padding: 0 1.1rem 1.2rem; } .event-body h1 { font-size: 1.45rem; margin-left: -1.1rem; padding-left: 1.1rem; } .end-card, .end-stats, .end-xp { --pp: 1.1rem; }
 }
 @media (max-width: 700px) and (min-height: 501px) { .tiers { --pp: .8rem; } .event-pic { border-right: 0; border-bottom: 5px solid var(--soleil); } }
 @media (max-height: 500px) and (min-width: 560px) {
   .compact .plate { padding-bottom: 2px; gap: 0; } .compact .plate-name { font-size: .79rem; line-height: 1.08; padding-top: 0; } .compact .plate-head .armor-pair { font-size: .92rem; line-height: 1.12; padding-top: 0; } .compact .unit-top { gap: 3px; bottom: 87%; } .compact .hpbar { height: 14px; } .compact .plate-hp { line-height: 14px; font-size: .82rem; } .compact .intent { min-height: 24px; font-size: .8rem; }
-  .modal-head { min-height: 46px; } .map-head { min-height: 36px; } .title-menu { padding: 0 .8rem .6rem; } .title-links a, .title-links button { font-size: .98rem; gap: .6rem; } .shop-sign.sheet, .room-title.sheet { padding: .16em 2.4em .2em 1.5em; } .event-pic { border-right: 5px solid var(--soleil); } .title-hello { margin-inline: -.8rem 0; padding: .3em 2em .3em .8rem; width: calc(100% + .8rem); font-size: 1.15rem; } }
+  .modal-head { min-height: 46px; } .title-menu { padding: 0 .8rem .6rem; } .title-links a, .title-links button { font-size: .98rem; gap: .6rem; } .shop-sign.sheet, .room-title.sheet { padding: .16em 2.4em .2em 1.5em; } .event-pic { border-right: 5px solid var(--soleil); } .title-hello { margin-inline: -.8rem 0; padding: .3em 2em .3em .8rem; width: calc(100% + .8rem); font-size: 1.15rem; } }
 @media (max-width: 559px) { .runbar-in > * { padding: 0 .75rem 0 .4rem; } .runbar-in > .rb-potions { padding: 0 6px 0 0; background: none; } .energy-n { padding: 0 9px; } }

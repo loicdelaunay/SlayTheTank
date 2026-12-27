@@ -35,7 +35,7 @@ function Shell({ view, kind, children, next, note, className }: { view: RunView;
   const seats = view.players.map((x, index) => ({ id: x.id, name: x.name, index }));
   return (
     <div className={`room room-${kind} ${className ?? ''}`}>
-      <Scene act={view.act} kind={kind} />
+      <Scene act={view.act} kind={kind === 'map' ? 'rest' : kind} />
       <RunBar view={view} />
       {coop && <AwayBanner />}
       <main className="room-main">{children}{kind !== 'reward' && kind !== 'treasure' && <Waiting p={p} busy={waiting} />}</main>
@@ -71,13 +71,13 @@ export function MapRoom({ view }: { view: RunView }) {
   const p = me(view), coop = view.players.length > 1, voted = view.players.filter((x) => x.vote).length, phone = useMedia(PHONE);
   return (
     <Shell view={view} kind="map">
-      <div className="map-room sheet">
-        <header className="map-head"><h1>{t('map.title', { act: roman(view.act) })}</h1><p>{coop ? (p.vote ? t('map.voted', { n: voted, max: view.players.length }) : t(phone ? 'map.voteShort' : 'map.vote')) : t('map.choose')}</p>
+      <div className="map-room">
+        <header className="map-head sheet"><h1>{t('map.title', { act: roman(view.act) })}<small>{t(`map.place${view.act}`)}</small></h1><p>{coop ? (p.vote ? t('map.voted', { n: voted, max: view.players.length }) : t(phone ? 'map.voteShort' : 'map.vote')) : t('map.choose')}</p>
           {coop && <ul className="map-crew">{view.players.map((x, i) => <li key={x.id}><SeatMark i={i} />{x.name}<span><Icon name="heart" size="1.1em" />{x.hp}<i>/{x.maxHp}</i></span></li>)}</ul>}
-          {coop && <SignalPad />}</header>
-        {view.totalFloors === 0 && <FirstTime />}
+          {coop && <SignalPad />}
+          {view.totalFloors === 0 && <FirstTime />}
+          <MapLegend /></header>
         <RunMap view={view} />
-        <MapLegend />
       </div>
     </Shell>
   );

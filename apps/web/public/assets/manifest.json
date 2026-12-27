@@ -1914,6 +1914,21 @@
    "src": "/assets/tank/rempart.1c92b3f1.webp",
    "w": 900,
    "h": 538
+  },
+  "terrain/1": {
+   "src": "/assets/terrain/1.9567e5ba.webp",
+   "w": 1360,
+   "h": 2418
+  },
+  "terrain/2": {
+   "src": "/assets/terrain/2.e5c63bd0.webp",
+   "w": 1360,
+   "h": 2418
+  },
+  "terrain/3": {
+   "src": "/assets/terrain/3.dbefc132.webp",
+   "w": 1360,
+   "h": 2418
   }
  },
  "music": {

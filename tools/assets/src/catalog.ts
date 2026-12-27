@@ -2,7 +2,7 @@ import { CARDS, ENEMIES, EVENTS, POTIONS, RELICS, TANKS, type EnemyDef, type L10
 import { createHash } from 'node:crypto';
 import { UserError } from './errors.ts';
 import { TRACKS, type TrackDef } from './music.ts';
-import { BACKGROUNDS, FAMILIES, imagePrompt, lookFacts, type Family } from './style.ts';
+import { BACKGROUNDS, TERRAINS, FAMILIES, imagePrompt, lookFacts, type Family } from './style.ts';
 
 /** Une image à produire. `key` est la clé du manifeste : « card/casemate-tir », « bg/1-combat ». */
 export interface Asset { key: string; family: Family; id: string; label: string; subject: string; facts: string; /** Cadrage propre, à la place de celui de la famille. */ framing?: string }
@@ -24,6 +24,7 @@ export function imageAssets(): Asset[] {
     ...of('potion', Object.values(POTIONS)),
     ...of('event', Object.values(EVENTS).map((e) => ({ id: e.id, name: e.title, art: e.art }))),
     ...BACKGROUNDS.map((b): Asset => ({ key: `bg/${b.id}`, family: 'bg', id: b.id, label: `${b.scene === 'title' ? 'Écran-titre' : `Acte ${b.act}, ${b.scene}`}`, subject: b.subject, facts: '', ...(b.framing && { framing: b.framing }) })),
+    ...TERRAINS.map((b): Asset => ({ key: `terrain/${b.act}`, family: 'terrain', id: String(b.act), label: `Carte de l’acte ${b.act}`, subject: b.subject, facts: '' })),
   ];
 }
 export const musicAssets = (): TrackDef[] => TRACKS;
@@ -54,7 +55,7 @@ export function selectTracks(all: TrackDef[], pattern: string | undefined): Trac
   return out;
 }
 
-const SAMPLE: Record<Family, number> = { card: 3, enemy: 3, tank: 2, relic: 1, potion: 1, event: 1, bg: 1 };
+const SAMPLE: Record<Family, number> = { card: 2, enemy: 3, tank: 2, relic: 1, potion: 1, event: 1, bg: 1, terrain: 1 };
 /** Sujets de la maquette validée par le client (docs/da/maquette-reference.png) : on compare à l'identique. */
 const LANDMARKS = ['enemy/moustique', 'enemy/forteresse', 'bg/1-combat'];
 /** Planche test : 12 sujets variés, toujours les mêmes, répartis sur toutes les familles. */

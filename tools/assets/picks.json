@@ -1413,6 +1413,15 @@
   },
   "tank/rempart": {
    "take": "b010-2"
+  },
+  "terrain/1": {
+   "take": "u065-1"
+  },
+  "terrain/2": {
+   "take": "u067-1"
+  },
+  "terrain/3": {
+   "take": "u068-1"
   }
  }
 }

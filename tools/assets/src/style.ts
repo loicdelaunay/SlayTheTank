@@ -5,13 +5,13 @@
  */
 import type { TankLook } from '@angle-mort/engine';
 
-export const FAMILIES = ['card', 'enemy', 'tank', 'relic', 'potion', 'event', 'bg'] as const;
+export const FAMILIES = ['card', 'enemy', 'tank', 'relic', 'potion', 'event', 'bg', 'terrain'] as const;
 export type Family = (typeof FAMILIES)[number];
 
 export interface FamilySpec {
   label: string;
   /** Format demandé au modèle (1K : 4:3 = 1152×864, 3:2 = 1248×832, 16:9 = 1344×756). */
-  aspect: '1:1' | '4:3' | '3:2' | '16:9';
+  aspect: '1:1' | '4:3' | '3:2' | '16:9' | '9:16';
   /** Sujet détouré : PNG à fond transparent, rogné à la publication. */
   cutout: boolean;
   /** Taille publiée. Détouré : boîte maximale ; plein cadre : dimensions exactes. */
@@ -25,17 +25,19 @@ export const SPECS: Record<Family, FamilySpec> = {
   potion: { label: 'Ravitaillements', aspect: '1:1', cutout: true, out: { w: 256, h: 256, quality: 84, square: true } },
   event: { label: 'Événements', aspect: '16:9', cutout: false, out: { w: 1280, h: 720, quality: 80 } },
   bg: { label: 'Décors', aspect: '16:9', cutout: false, out: { w: 1920, h: 1080, quality: 78 } },
+  terrain: { label: 'Terrains de carte', aspect: '9:16', cutout: false, out: { w: 1360, h: 2418, quality: 74 } },
 };
 
 const LENS = '90mm macro lens, warm desk-lamp key light from the upper left, soft cool fill light';
 /** Première ligne de la consigne : prise de vue et lumière, ce que le modèle suit le mieux en tête. */
-const CAMERA: Record<'vehicle' | 'object' | 'scene' | 'place', string> = {
+const CAMERA: Record<'vehicle' | 'object' | 'scene' | 'place' | 'above', string> = {
   vehicle: `Macro photograph of a hand-built 1/35 scale plastic model kit, taken by its maker at eye level with the model. ${LENS}, the whole model in crisp focus.`,
   object: `Macro photograph of a small hobby item from a 1/35 scale modeller's workshop. ${LENS}, the whole item in crisp focus.`,
   scene: `Macro photograph of a handmade 1/35 scale plastic diorama, taken from the height of the tiny models. ${LENS}, crisp focus on the subject, soft blur elsewhere.`,
   place: 'Macro photograph taken from the height of a 1/35 scale model standing on the surface. Wide view, cinematic light, deep soft blur in the distance.',
+  above: 'Overhead photograph of a handmade 1/35 scale diorama board, the camera pointing straight down like a map, no horizon and no sky. Even sharpness from edge to edge, one soft lamp from the upper left giving short gentle shadows.',
 };
-const SHOT: Record<Family, keyof typeof CAMERA> = { card: 'scene', enemy: 'vehicle', tank: 'vehicle', relic: 'object', potion: 'object', event: 'scene', bg: 'place' };
+const SHOT: Record<Family, keyof typeof CAMERA> = { card: 'scene', enemy: 'vehicle', tank: 'vehicle', relic: 'object', potion: 'object', event: 'scene', bg: 'place', terrain: 'above' };
 const MATERIALS = 'Everything is a small handmade object: injection-moulded styrene, raised rivets and panel lines, airbrushed acrylic paint with a fine orange-peel texture, dry-brushed edges, tiny beads of dried glue, sprue-gate scars. Smoke is teased cotton wool, sparks and blasts are painted plastic and torn paper, water and glue are clear resin.';
 const PALETTE = 'Colour palette: cutting-mat green #1f6b55, sand yellow #c9a05a, brick red #c4452c, steel blue #4f6f8a, brass #c98f2e, cream paper #f6f5f0, dark walnut #2a1c12. Rich contrast, slightly saturated, charming and a little mischievous rather than grim.';
 /** Silhouettes : le client veut des engins inventés. On décrit la caricature voulue, mieux suivie qu'un interdit. */
@@ -61,6 +63,7 @@ const FRAMING: Record<Family, string> = {
   potion: `${CUTOUT_OBJECT} It is a small single-use hobby supply.`,
   event: 'Wide cinematic storybook tableau. A model tank is tiny next to ordinary workshop objects that look enormous. Clear focal point near the centre, calm darker edges, shallow depth of field.',
   bg: 'Wide empty stage for a game: scenery only, without any vehicle. The horizon sits at about 40% of the height; the lower 60% is a flat, open, uncluttered surface where models will be placed later. The far background is strongly blurred. Even, slightly dark exposure, soft vignette, no strong focal point.',
+  terrain: 'Tall vertical game board seen exactly from above, filling the whole frame edge to edge. Scenery only: no vehicle, no figure, no tool, no road and no path. Landmarks sit along the left and right edges; the wide central band stays open, calm and low in contrast because playing pieces will be placed on it. The upper sixth is one wide, round, scorched clearing, darker than the rest. Medium-dark exposure.',
 };
 
 /** Autres prises d'un même sujet : une nuance différente, jamais un autre cadrage pour les profils. */
@@ -123,6 +126,13 @@ const TITLE_SCENE = 'The hero shot of the whole game: an empty road of model gra
 const TITLE_PLACE = 'a hobby workbench at night, its far end lost in darkness; under the gravel, a green cutting mat with a pale grid; that lamp is the only light in the room';
 /** L'écran-titre est une affiche, pas une scène vide : le cadrage des décors (« no strong focal point ») l'éteindrait. */
 const TITLE_FRAMING = 'Wide cinematic key art, scenery only, without any vehicle. One strong focal point: the glowing lamp, just above the centre of the frame, with long warm rays and deep shadows reaching towards the viewer. The horizon sits at about 45% of the height. The upper third is calm, dark and open, and the lower corners stay simple.';
+
+/** Plateaux de la carte d'acte, vus du ciel, du départ (en bas) à la clairière du boss (en haut). */
+export const TERRAINS = [
+  { act: 1, subject: 'a summer countryside board: soft green flock grass with sandy patches, tufts of lichen bushes, a shallow stream of clear resin crossing near the middle, tiny ruined foam-board farmhouses with red roofs, matchstick fences, small round trees at the edges' },
+  { act: 2, subject: 'a winter board under blue moonlight: plaster snow with wind ripples and bare brown earth showing through, a frozen stream of cloudy resin crossing near the middle, small dark fir trees dusted white, a snowed-in log cabin, broken crates and matchstick barricades at the edges' },
+  { act: 3, subject: 'an autumn board at night lit by warm shop spotlights: dark earth covered with rust, gold and burgundy crumbled leaves, a black resin canal with brass edges crossing near the middle, ruined grey stone townhouses, bronze street lamps glowing, crimson lichen trees at the edges' },
+] as const;
 
 export interface SceneDef { id: string; act: 1 | 2 | 3; scene: string; subject: string; framing?: string }
 /** Décors attendus par le web sous la clé `bg/<acte>-<scène>`, plus l'écran-titre. */

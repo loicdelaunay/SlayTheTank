@@ -450,5 +450,5 @@ describe('check', () => {
 it('la planche test couvre toutes les familles en 12 images', () => {
   const sample = sampleOf(ALL);
   expect(sample).toHaveLength(12);
-  expect(new Set(sample.map((a) => a.family)).size).toBe(7);
+  expect(new Set(sample.map((a) => a.family)).size).toBe(8);
 });

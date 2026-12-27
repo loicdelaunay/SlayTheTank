@@ -1,7 +1,7 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 25.35528,
+ "committedUsd": 25.81049,
  "entries": [
   {
    "id": "b001",
@@ -1541,6 +1541,126 @@
    "status": "done",
    "items": [
     "bg/3-shop 1 up:b010-1"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "i059",
+   "kind": "online",
+   "at": "2026-12-27T22:04:26.683Z",
+   "label": "terrain/*",
+   "status": "done",
+   "items": [
+    "terrain/1 1 68df3108"
+   ],
+   "reservedUsd": 0.0651,
+   "actualUsd": 0.04361
+  },
+  {
+   "id": "i060",
+   "kind": "online",
+   "at": "2026-12-27T22:04:37.734Z",
+   "label": "terrain/*",
+   "status": "done",
+   "items": [
+    "terrain/1 2 68df3108"
+   ],
+   "reservedUsd": 0.06512,
+   "actualUsd": 0.04594
+  },
+  {
+   "id": "i061",
+   "kind": "online",
+   "at": "2026-12-27T22:04:47.460Z",
+   "label": "terrain/*",
+   "status": "done",
+   "items": [
+    "terrain/2 1 8428dd22"
+   ],
+   "reservedUsd": 0.0651,
+   "actualUsd": 0.04871
+  },
+  {
+   "id": "i062",
+   "kind": "online",
+   "at": "2026-12-27T22:05:34.018Z",
+   "label": "terrain/*",
+   "status": "done",
+   "items": [
+    "terrain/2 2 8428dd22"
+   ],
+   "reservedUsd": 0.06512,
+   "actualUsd": 0.06028
+  },
+  {
+   "id": "i063",
+   "kind": "online",
+   "at": "2026-12-27T22:05:57.600Z",
+   "label": "terrain/*",
+   "status": "done",
+   "items": [
+    "terrain/3 1 164d9ec3"
+   ],
+   "reservedUsd": 0.0651,
+   "actualUsd": 0.05276
+  },
+  {
+   "id": "i064",
+   "kind": "online",
+   "at": "2026-12-27T22:06:27.065Z",
+   "label": "terrain/*",
+   "status": "done",
+   "items": [
+    "terrain/3 2 164d9ec3"
+   ],
+   "reservedUsd": 0.06512,
+   "actualUsd": 0.04767
+  },
+  {
+   "id": "u065",
+   "kind": "upscale",
+   "at": "2026-12-27T22:07:17.412Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "terrain/1 1 up:i059-1"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u066",
+   "kind": "upscale",
+   "at": "2026-12-27T22:07:44.100Z",
+   "label": "agrandissement 2K",
+   "status": "void",
+   "items": [
+    "terrain/2 1 up:i061-1"
+   ],
+   "reservedUsd": 0.05208,
+   "note": "429 RESOURCE_EXHAUSTED : Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more details."
+  },
+  {
+   "id": "u067",
+   "kind": "upscale",
+   "at": "2026-12-27T22:11:02.276Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "terrain/2 1 up:i061-1"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u068",
+   "kind": "upscale",
+   "at": "2026-12-27T22:11:13.017Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "terrain/3 1 up:i063-1"
    ],
    "reservedUsd": 0.05208,
    "actualUsd": 0.05208

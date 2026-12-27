@@ -12,7 +12,7 @@ import { logLine } from '../src/combat/Log.tsx';
 import { enemyName, moveName } from '../src/combat/names.ts';
 import { cardTarget, mustAim, potionTarget, targetsOf } from '../src/combat/targeting.ts';
 import { threatOn } from '../src/combat/threat.ts';
-import { planMap } from '../src/screens/mapLayout.ts';
+import { ahead, onRoad, planMap, spotOf } from '../src/screens/mapLayout.ts';
 import { tipsOn } from '../src/store/settings.ts';
 import { fitClass, guessLevel, LEVELS, ROOMY } from '../src/ui/cardFit.ts';
 import { sameShape } from '../src/ui/RichText.tsx';
@@ -193,18 +193,27 @@ describe('bulles du premier combat', () => {
   });
 });
 
-describe('plan de l’acte', () => {
-  it('tient en entier dans la hauteur d’un téléphone couché, même à plusieurs', () => {
-    for (const h of [243, 274, 292, 330]) {
-      const m = planMap(818, h);
-      expect(m.wide).toBe(true);
-      expect(m.cross).toBeLessThanOrEqual(h);
-      expect(m.pad - m.node / 2).toBeGreaterThan(3); // les salles du bord ne sont pas rognées
-      expect((m.cross - m.pad * 2) / 6).toBeGreaterThan(m.node);
+describe('carte de l’acte', () => {
+  const nodes = createRun({ seed: 'carte', difficulty: 0, players: [{ id: 'a', name: 'A', tank: 'casemate' }] }).state.map.nodes;
+  it('monte du départ au boss, sans salle rognée ni collée à sa voisine, dans tous les formats', () => {
+    for (const w of [320, 374, 560, 818, 1200]) {
+      const m = planMap(w), at = nodes.map((n, i) => ({ n, ...spotOf(n, m, (i * 379) % 1024) }));
+      expect(m.hit).toBeGreaterThanOrEqual(44);
+      for (const p of at) { expect(p.x - m.node / 2).toBeGreaterThan(2); expect(p.x + m.node / 2).toBeLessThan(m.cross - 2); expect(p.y).toBeGreaterThan(20); expect(p.y).toBeLessThan(m.long - 40); }
+      for (const p of at) for (const q of at) if (p.n.id < q.n.id && p.n.kind !== 'boss' && q.n.kind !== 'boss') expect(Math.hypot(p.x - q.x, p.y - q.y), `${w} ${p.n.id} ${q.n.id}`).toBeGreaterThanOrEqual(m.node);
+      for (const p of at) for (const id of p.n.next) expect(at.find((q) => q.n.id === id)!.y).toBeLessThan(p.y);
     }
   });
-  it('donne au doigt des salles d’au moins 44 px, dans tous les formats', () => {
-    for (const [w, h] of [[818, 243], [818, 292], [374, 580], [340, 376], [990, 546], [1400, 640]] as const) expect(planMap(w, h).hit).toBeGreaterThanOrEqual(44);
+  it('ne garde ouvertes que les salles encore atteignables', () => {
+    const first = nodes.find((n) => n.floor === 1)!, left = ahead(nodes, first.id);
+    expect(ahead(nodes, null).size).toBe(nodes.length);
+    expect(left.has(first.id)).toBe(true);
+    expect(left.size).toBeLessThan(nodes.length);
+    expect(nodes.filter((n) => n.kind === 'boss').every((n) => left.has(n.id))).toBe(true);
+  });
+  it('fait suivre la route au tank, d’une salle à l’autre', () => {
+    const a = { x: 10, y: 200 }, b = { x: 90, y: 100 };
+    expect(onRoad(a, b, 0)).toEqual(a); expect(onRoad(a, b, 1)).toEqual(b); expect(onRoad(a, b, 0.5)).toEqual({ x: 50, y: 150 });
   });
 });
 
