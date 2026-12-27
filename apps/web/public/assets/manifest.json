@@ -90,8 +90,8 @@
    "w": 640,
    "h": 480
   },
-  "card/billard-carrosserie-cabossee": {
-   "src": "/assets/card/billard-carrosserie-cabossee.51d63131.webp",
+  "card/billard-chargeur-jumele": {
+   "src": "/assets/card/billard-chargeur-jumele.821de590.webp",
    "w": 640,
    "h": 480
   },
@@ -115,13 +115,13 @@
    "w": 640,
    "h": 480
   },
-  "card/billard-derapage": {
-   "src": "/assets/card/billard-derapage.f98f7b48.webp",
+  "card/billard-effet-retro": {
+   "src": "/assets/card/billard-effet-retro.ccbc17a9.webp",
    "w": 640,
    "h": 480
   },
-  "card/billard-effet-retro": {
-   "src": "/assets/card/billard-effet-retro.ccbc17a9.webp",
+  "card/billard-enfiler-les-perles": {
+   "src": "/assets/card/billard-enfiler-les-perles.6af615bf.webp",
    "w": 640,
    "h": 480
   },
@@ -132,6 +132,11 @@
   },
   "card/billard-etincelles": {
    "src": "/assets/card/billard-etincelles.6e5df512.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/billard-feu-continu": {
+   "src": "/assets/card/billard-feu-continu.8c7244a9.webp",
    "w": 640,
    "h": 480
   },
@@ -147,6 +152,11 @@
   },
   "card/billard-marquer-le-point": {
    "src": "/assets/card/billard-marquer-le-point.2c5ef6fb.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/billard-moteur-rotatif": {
+   "src": "/assets/card/billard-moteur-rotatif.792dea7a.webp",
    "w": 640,
    "h": 480
   },
@@ -170,8 +180,8 @@
    "w": 640,
    "h": 480
   },
-  "card/billard-poudre-aux-yeux": {
-   "src": "/assets/card/billard-poudre-aux-yeux.167336b8.webp",
+  "card/billard-prendre-de-l-elan": {
+   "src": "/assets/card/billard-prendre-de-l-elan.d0559af2.webp",
    "w": 640,
    "h": 480
   },
@@ -230,11 +240,6 @@
    "w": 640,
    "h": 480
   },
-  "card/billard-table-rase": {
-   "src": "/assets/card/billard-table-rase.a094af36.webp",
-   "w": 640,
-   "h": 480
-  },
   "card/billard-table-truquee": {
    "src": "/assets/card/billard-table-truquee.51e5ccbd.webp",
    "w": 640,
@@ -242,11 +247,6 @@
   },
   "card/billard-tir": {
    "src": "/assets/card/billard-tir.52f170b5.webp",
-   "w": 640,
-   "h": 480
-  },
-  "card/billard-tirer-dans-le-tas": {
-   "src": "/assets/card/billard-tirer-dans-le-tas.7e3517dd.webp",
    "w": 640,
    "h": 480
   },
@@ -270,18 +270,13 @@
    "w": 640,
    "h": 480
   },
-  "card/casemate-bache": {
-   "src": "/assets/card/casemate-bache.b052008e.webp",
-   "w": 640,
-   "h": 480
-  },
   "card/casemate-balayer": {
    "src": "/assets/card/casemate-balayer.c6cc798a.webp",
    "w": 640,
    "h": 480
   },
-  "card/casemate-caisse-basse": {
-   "src": "/assets/card/casemate-caisse-basse.ba0d3313.webp",
+  "card/casemate-champ-de-mines": {
+   "src": "/assets/card/casemate-champ-de-mines.d36a332a.webp",
    "w": 640,
    "h": 480
   },
@@ -290,13 +285,8 @@
    "w": 640,
    "h": 480
   },
-  "card/casemate-coup-de-foret": {
-   "src": "/assets/card/casemate-coup-de-foret.522cadce.webp",
-   "w": 640,
-   "h": 480
-  },
-  "card/casemate-cueillir": {
-   "src": "/assets/card/casemate-cueillir.9d076f7d.webp",
+  "card/casemate-detonateur": {
+   "src": "/assets/card/casemate-detonateur.7a9f58ac.webp",
    "w": 640,
    "h": 480
   },
@@ -315,11 +305,6 @@
    "w": 640,
    "h": 480
   },
-  "card/casemate-fente-de-vision": {
-   "src": "/assets/card/casemate-fente-de-vision.c6a4c9a0.webp",
-   "w": 640,
-   "h": 480
-  },
   "card/casemate-filet": {
    "src": "/assets/card/casemate-filet.c2e7a3d2.webp",
    "w": 640,
@@ -332,11 +317,6 @@
   },
   "card/casemate-guet-apens": {
    "src": "/assets/card/casemate-guet-apens.0d9fe6ba.webp",
-   "w": 640,
-   "h": 480
-  },
-  "card/casemate-laisser-venir": {
-   "src": "/assets/card/casemate-laisser-venir.3a68a4f2.webp",
    "w": 640,
    "h": 480
   },
@@ -370,11 +350,6 @@
    "w": 640,
    "h": 480
   },
-  "card/casemate-obus-sous-le-coude": {
-   "src": "/assets/card/casemate-obus-sous-le-coude.729128f2.webp",
-   "w": 640,
-   "h": 480
-  },
   "card/casemate-onde-de-choc": {
    "src": "/assets/card/casemate-onde-de-choc.e8eb2c35.webp",
    "w": 640,
@@ -385,13 +360,28 @@
    "w": 640,
    "h": 480
   },
+  "card/casemate-poser-une-mine": {
+   "src": "/assets/card/casemate-poser-une-mine.ae15de1a.webp",
+   "w": 640,
+   "h": 480
+  },
   "card/casemate-poste-d-affut": {
    "src": "/assets/card/casemate-poste-d-affut.80ed6d1c.webp",
    "w": 640,
    "h": 480
   },
+  "card/casemate-poudre-tassee": {
+   "src": "/assets/card/casemate-poudre-tassee.2ed8b702.webp",
+   "w": 640,
+   "h": 480
+  },
   "card/casemate-premier-tir": {
    "src": "/assets/card/casemate-premier-tir.2084d493.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/casemate-reaction-en-chaine": {
+   "src": "/assets/card/casemate-reaction-en-chaine.012acc4a.webp",
    "w": 640,
    "h": 480
   },
@@ -410,13 +400,13 @@
    "w": 640,
    "h": 480
   },
-  "card/casemate-retenir-son-souffle": {
-   "src": "/assets/card/casemate-retenir-son-souffle.032a4334.webp",
+  "card/casemate-repli-mine": {
+   "src": "/assets/card/casemate-repli-mine.6373f565.webp",
    "w": 640,
    "h": 480
   },
-  "card/casemate-silence-radio": {
-   "src": "/assets/card/casemate-silence-radio.f7272006.webp",
+  "card/casemate-retenir-son-souffle": {
+   "src": "/assets/card/casemate-retenir-son-souffle.032a4334.webp",
    "w": 640,
    "h": 480
   },
@@ -427,6 +417,11 @@
   },
   "card/casemate-special-2": {
    "src": "/assets/card/casemate-special-2.acd7e114.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/casemate-tapis-de-mines": {
+   "src": "/assets/card/casemate-tapis-de-mines.8c95521e.webp",
    "w": 640,
    "h": 480
   },
@@ -442,6 +437,11 @@
   },
   "card/casemate-tir-appuye": {
    "src": "/assets/card/casemate-tir-appuye.a3d5b47b.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/casemate-tir-piege": {
+   "src": "/assets/card/casemate-tir-piege.79d7ebaa.webp",
    "w": 640,
    "h": 480
   },
@@ -480,11 +480,6 @@
    "w": 640,
    "h": 480
   },
-  "card/demonteur-bache-d-atelier": {
-   "src": "/assets/card/demonteur-bache-d-atelier.75d82c75.webp",
-   "w": 640,
-   "h": 480
-  },
   "card/demonteur-bain-de-decapant": {
    "src": "/assets/card/demonteur-bain-de-decapant.ba6c2132.webp",
    "w": 640,
@@ -500,18 +495,8 @@
    "w": 640,
    "h": 480
   },
-  "card/demonteur-boite-a-moitie-vide": {
-   "src": "/assets/card/demonteur-boite-a-moitie-vide.daaa6bb6.webp",
-   "w": 640,
-   "h": 480
-  },
   "card/demonteur-boulon-de-fronde": {
    "src": "/assets/card/demonteur-boulon-de-fronde.7472ce0f.webp",
-   "w": 640,
-   "h": 480
-  },
-  "card/demonteur-bourrage-de-papier": {
-   "src": "/assets/card/demonteur-bourrage-de-papier.2b988ac6.webp",
    "w": 640,
    "h": 480
   },
@@ -522,11 +507,6 @@
   },
   "card/demonteur-canon-a-boulons": {
    "src": "/assets/card/demonteur-canon-a-boulons.4b512f54.webp",
-   "w": 640,
-   "h": 480
-  },
-  "card/demonteur-coup-de-main": {
-   "src": "/assets/card/demonteur-coup-de-main.2dfe83ab.webp",
    "w": 640,
    "h": 480
   },
@@ -545,6 +525,11 @@
    "w": 640,
    "h": 480
   },
+  "card/demonteur-etabli-roulant": {
+   "src": "/assets/card/demonteur-etabli-roulant.46c14266.webp",
+   "w": 640,
+   "h": 480
+  },
   "card/demonteur-etincelle-contagieuse": {
    "src": "/assets/card/demonteur-etincelle-contagieuse.ccf47d9b.webp",
    "w": 640,
@@ -555,18 +540,23 @@
    "w": 640,
    "h": 480
   },
+  "card/demonteur-feu-a-volonte": {
+   "src": "/assets/card/demonteur-feu-a-volonte.d7b6fc90.webp",
+   "w": 640,
+   "h": 480
+  },
   "card/demonteur-fouille-du-bac": {
    "src": "/assets/card/demonteur-fouille-du-bac.849c5a0d.webp",
    "w": 640,
    "h": 480
   },
-  "card/demonteur-garantie-expiree": {
-   "src": "/assets/card/demonteur-garantie-expiree.adc1ef0f.webp",
+  "card/demonteur-grappe-vide": {
+   "src": "/assets/card/demonteur-grappe-vide.d7f1c9eb.webp",
    "w": 640,
    "h": 480
   },
-  "card/demonteur-grappe-vide": {
-   "src": "/assets/card/demonteur-grappe-vide.d7f1c9eb.webp",
+  "card/demonteur-mortier-de-fortune": {
+   "src": "/assets/card/demonteur-mortier-de-fortune.6f3d0d8f.webp",
    "w": 640,
    "h": 480
   },
@@ -605,11 +595,6 @@
    "w": 640,
    "h": 480
   },
-  "card/demonteur-refection-totale": {
-   "src": "/assets/card/demonteur-refection-totale.b2557993.webp",
-   "w": 640,
-   "h": 480
-  },
   "card/demonteur-reflexe-d-atelier": {
    "src": "/assets/card/demonteur-reflexe-d-atelier.27338a4e.webp",
    "w": 640,
@@ -625,6 +610,11 @@
    "w": 640,
    "h": 480
   },
+  "card/demonteur-souffler-braises": {
+   "src": "/assets/card/demonteur-souffler-braises.7b74920f.webp",
+   "w": 640,
+   "h": 480
+  },
   "card/demonteur-special-1": {
    "src": "/assets/card/demonteur-special-1.b17b8105.webp",
    "w": 640,
@@ -632,6 +622,11 @@
   },
   "card/demonteur-special-2": {
    "src": "/assets/card/demonteur-special-2.39312f23.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/demonteur-surmultiplier": {
+   "src": "/assets/card/demonteur-surmultiplier.2532d38c.webp",
    "w": 640,
    "h": 480
   },
@@ -652,6 +647,11 @@
   },
   "card/demonteur-tourelle-de-poche": {
    "src": "/assets/card/demonteur-tourelle-de-poche.0a21e3f5.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/demonteur-tout-flambe": {
+   "src": "/assets/card/demonteur-tout-flambe.b88a5477.webp",
    "w": 640,
    "h": 480
   },
@@ -875,6 +875,11 @@
    "w": 640,
    "h": 480
   },
+  "card/rempart-barbeles": {
+   "src": "/assets/card/rempart-barbeles.c3e698c0.webp",
+   "w": 640,
+   "h": 480
+  },
   "card/rempart-bord-de-tole": {
    "src": "/assets/card/rempart-bord-de-tole.78222663.webp",
    "w": 640,
@@ -925,6 +930,11 @@
    "w": 640,
    "h": 480
   },
+  "card/rempart-coup-de-belier": {
+   "src": "/assets/card/rempart-coup-de-belier.3011a6d5.webp",
+   "w": 640,
+   "h": 480
+  },
   "card/rempart-coup-de-masse": {
    "src": "/assets/card/rempart-coup-de-masse.be4e7921.webp",
    "w": 640,
@@ -940,13 +950,18 @@
    "w": 640,
    "h": 480
   },
-  "card/rempart-detour-pesant": {
-   "src": "/assets/card/rempart-detour-pesant.32840d02.webp",
+  "card/rempart-double-coque": {
+   "src": "/assets/card/rempart-double-coque.2e153d46.webp",
    "w": 640,
    "h": 480
   },
   "card/rempart-double-epaisseur": {
    "src": "/assets/card/rempart-double-epaisseur.1a45dde7.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/rempart-empiler": {
+   "src": "/assets/card/rempart-empiler.67fac809.webp",
    "w": 640,
    "h": 480
   },
@@ -967,11 +982,6 @@
   },
   "card/rempart-mastic-epoxy": {
    "src": "/assets/card/rempart-mastic-epoxy.84712712.webp",
-   "w": 640,
-   "h": 480
-  },
-  "card/rempart-muraille-au-metre": {
-   "src": "/assets/card/rempart-muraille-au-metre.2180d90c.webp",
    "w": 640,
    "h": 480
   },
@@ -1000,11 +1010,6 @@
    "w": 640,
    "h": 480
   },
-  "card/rempart-pose-etudiee": {
-   "src": "/assets/card/rempart-pose-etudiee.ac5efa33.webp",
-   "w": 640,
-   "h": 480
-  },
   "card/rempart-preter-sa-carcasse": {
    "src": "/assets/card/rempart-preter-sa-carcasse.4b80e433.webp",
    "w": 640,
@@ -1017,11 +1022,6 @@
   },
   "card/rempart-riposte": {
    "src": "/assets/card/rempart-riposte.ac35e8a6.webp",
-   "w": 640,
-   "h": 480
-  },
-  "card/rempart-socle-tournant": {
-   "src": "/assets/card/rempart-socle-tournant.428f27b0.webp",
    "w": 640,
    "h": 480
   },
@@ -1612,6 +1612,61 @@
   },
   "relic/evt-tube-de-colle": {
    "src": "/assets/relic/evt-tube-de-colle.043ea016.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-canon-a-braises": {
+   "src": "/assets/relic/gun-canon-a-braises.df1634a0.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-canon-a-lunette": {
+   "src": "/assets/relic/gun-canon-a-lunette.669ebd78.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-canon-courbe": {
+   "src": "/assets/relic/gun-canon-courbe.096ffb8b.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-canon-eperon": {
+   "src": "/assets/relic/gun-canon-eperon.eb179691.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-canon-long": {
+   "src": "/assets/relic/gun-canon-long.0a3740a0.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-canon-raye": {
+   "src": "/assets/relic/gun-canon-raye.263915c9.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-canon-rotatif": {
+   "src": "/assets/relic/gun-canon-rotatif.fb0177ea.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-culasse-automatique": {
+   "src": "/assets/relic/gun-culasse-automatique.68991907.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-gros-calibre": {
+   "src": "/assets/relic/gun-gros-calibre.3ea1b2ea.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-lance-mines": {
+   "src": "/assets/relic/gun-lance-mines.9c7efbce.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/gun-rampe-de-tourelles": {
+   "src": "/assets/relic/gun-rampe-de-tourelles.db26d31f.webp",
    "w": 256,
    "h": 256
   },

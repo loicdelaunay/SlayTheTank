@@ -124,7 +124,7 @@ Exemple de référence (en test) : obus PEN 140, 9 dégâts, sur un blindage 180
 ### 3.4 Les quatre tanks
 | Tank | PV | Blindage | Règle propre |
 |---|---|---|---|
-| **Casemate** (chasseur de chars) | 74 | 100 | **Traversée** : un obus qui perce avec au moins 50 mm de marge continue et frappe l'Avant de l'ennemi suivant (à droite, sinon rien), à pleins dégâts, avec son propre jet. **Affût** : chaque énergie non dépensée en fin de tour donne 40 mm de `visee` |
+| **Casemate** (chasseur de chars) | 74 | 100 | **Traversée** : un obus qui perce avec au moins 100 mm de marge continue et frappe l'Avant de l'ennemi suivant (à droite, sinon rien), à pleins dégâts, avec son propre jet. **Affût** : chaque énergie non dépensée en fin de tour donne 40 mm de `visee` |
 | **Billard** (char léger) | 76 | 90 | **Carambolage** : ses obus gardent 100 % de leurs dégâts en rebondissant, gagnent +4 dégâts et +20 mm par rebond et rebondissent jusqu'à 3 fois. Sans voisin, l'obus revient sur le Flanc de la même cible |
 | **Rempart** (char lourd) | 80 | 120 (160 de face) | **Renvoi** : un obus ennemi qui ricoche sur lui repart vers son tireur avec 50 % de ses dégâts, sur le Flanc, avec un jet (PEN de l'obus). **Postures** : une fois par tour gratuitement, `face` (+40 mm à l'Avant, Flanc à 0) ou `mobile` (+1 carte piochée au début du tour). Commence `mobile`. Lourd : pioche 4 cartes par tour au lieu de 5 |
 | **Démonteur** (char du génie) | 78 | 100 | **Récupération** : chaque tranche de 20 mm arrachée d'un coup à un ennemi, par lui ou un allié, lui donne 1 Pièce. Les Pièces se gardent pendant le combat et se dépensent avec ses cartes |

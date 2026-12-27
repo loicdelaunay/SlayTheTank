@@ -29,3 +29,4 @@
 .landscape.is-compact .unit-player .turrets { right: auto; left: 84%; bottom: 0; flex-direction: row; } .landscape.is-compact .turret { margin: 0 -9px 0 0; }
 .ally .mm { display: none; } .ally .armor-pair { font-size: 1.02rem; gap: .25rem; } .ally .ally-extra { gap: 5px; }
 .ally .armor-pair .flank { display: none; }
+@media (min-width: 901px) { .reward:not(.narrow) { align-items: start; } .reward > section:not(.crate) { grid-column: 2; } .reward > .crate { position: sticky; top: 1rem; } }

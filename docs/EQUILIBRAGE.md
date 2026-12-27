@@ -3,6 +3,33 @@
 Les chiffres d'Angle Mort sont réglés par simulation : un bot joue des milliers de parties complètes avec le vrai moteur, on mesure, on corrige.
 Ce document dit comment, donne les mesures finales, les commandes pour les refaire et ce qu'elles ne prouvent pas.
 
+## 0. Depuis la 0.7.0 : blindage en millimètres et styles de deck
+
+La 0.7.0 change les règles de tir (SPEC § 3.1), les 160 cartes des tanks et les ennemis. Les sections 1 à 3 et leurs tableaux décrivent la version
+d'avant ; la méthode, elle, n'a pas changé.
+
+**Intention.** Le palier 0 est accueillant : premiers combats en 2 à 3 tours, même un seul pour un Casemate bien servi. La durée et la difficulté montent
+avec les actes, puis avec les paliers (PV, blindage, dégâts, PEN).
+
+Mesures, solo, tacticien réduit (2 copies, faisceau 3), 20 à 40 parties par case, donc à ± 15 points près :
+
+| Tank | Palier 0 | Palier 5 | Palier 10 | Tours par combat, actes I / II / III | Boss I / II / III |
+|---|---|---|---|---|---|
+| Casemate | 68 % | 30 à 46 % | 12 % | 1,6 / 2,4 / 3,2 | 5,1 / 7,1 / 8,4 |
+| Billard | 68 % | 17 % | 38 % | 3,0 / 2,7 / 2,2 | 4,7 / 4,4 / 2,6 |
+| Rempart | 75 % | 54 % | 8 % | 3,0 / 4,6 / 5,5 | 8,1 / 8,4 / 10,6 |
+| Démonteur | 63 % | 38 % | 17 % | 2,8 / 4,0 / 5,0 | 4,7 / 7,6 / 9,2 |
+
+Coop à deux, palier 0 : 65 à 80 %. Les PV ennemis y sont multipliés par 2,4 (3,9 à trois, 5,6 à quatre) : les Brèches profitent à toute l'équipe.
+
+**Styles.** `npm run sim:styles -- --tank billard` donne à chaque style un paquet type et le lance contre cinq combats de l'acte III, boss compris.
+Combats gagnés : Carambolage et Enchaînement 100 %, Champ de mines 87 %, Tourelles 83 %, Forteresse et Miroir 80 %, Tir unique et Casse 70 %,
+Mitraille 53 %, Brasier 50 %, Brochette 38 %, Bélier 35 %. Les deux derniers sont faits pour plusieurs ennemis (Brochette) ou pour durer (Bélier) : ce
+sont les premiers à surveiller. Les dégâts par tour grimpent bien, par exemple 20 → 32 → 92 → 148 → 262 pour les Tourelles.
+
+**Ce que ça ne dit pas.** Le bot juge mal la valeur d'un combo encore incomplet : au butin, il boude des cartes qu'un joueur prendrait. Les taux de victoire
+des paliers élevés sont donc sans doute sous-estimés pour quelqu'un qui construit son deck.
+
 ## 1. Où on en est
 
 | Cible | Mesure | Verdict |

@@ -57,7 +57,7 @@ export const TANK_RULE = {
   /** Une Pièce par tranche de mm arrachés d'un coup à un ennemi. */
   demonteur: { mmPerPart: 20 },
   /** Traversée : mm de PEN au-dessus du blindage. */
-  casemate: { throughMargin: 50 },
+  casemate: { throughMargin: 100 },
 } as const;
 
 /** Coop : indice = nombre de joueurs − 1 (SPEC § 3.3). */

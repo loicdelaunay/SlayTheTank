@@ -1,6 +1,7 @@
 /**
  * Mode démo, en développement seulement : le vrai moteur tourne dans le navigateur, sans serveur.
  * ?demo=combat|elite|boss|map|shop|rest|event|treasure|reward|victory|defeat|abandon|lobby|garage|collection|gallery|cards & tank= & players=1..4 & act=1..3 & seed= & enc=
+ * & canon (butin de boss, avec le choix du canon)
  * & potions=id,id & cards=id,id (posées en main) & tuto (bulles du premier combat) & lang=fr|en
  * Progression : xp=640 (le tank choisi, avant la partie) ou xp=casemate:640,billard:90 & open=0..10 (paliers ouverts) & best= & diff= (palier joué)
  * & floors=, elites=, bosses= (fin de partie) & guest (salon vu par un invité) & atelier (ouvre l'atelier)
@@ -66,7 +67,7 @@ function setup(kind: string): RunState {
   const want: Phase = (['combat', 'elite', 'boss'].includes(kind) ? 'combat' : kind) as Phase, act = Number(q.get('act') ?? 1);
   // On avance avec un joueur automatique invulnérable jusqu'à la salle voulue.
   for (let g = 0; g < 9000; g++) {
-    const hit = s.phase === want && s.act >= act && (kind === 'elite' || kind === 'boss' ? s.combat?.kind === kind : true) && (kind !== 'combat' || s.floor >= Number(q.get('floor') ?? 1)) && (!q.get('enc') || s.combat?.encounter === q.get('enc'));
+    const hit = s.phase === want && s.act >= act && (kind === 'elite' || kind === 'boss' ? s.combat?.kind === kind : true) && (kind !== 'combat' || s.floor >= Number(q.get('floor') ?? 1)) && (!q.get('enc') || s.combat?.encounter === q.get('enc')) && (!q.has('canon') || !!s.players[0]?.rewards?.some((r) => r.kind === 'gun'));
     if (hit) break;
     if (s.phase === 'victory' || s.phase === 'defeat') { s = make(`${seed}${g}`); continue; }
     for (const p of s.players) { p.hp = p.maxHp; const seat = s.combat?.players.find((c) => c.playerId === p.id); if (seat) { seat.unit.hp = seat.unit.maxHp; seat.unit.alive = true; } }

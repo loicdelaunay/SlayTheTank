@@ -8,13 +8,13 @@ const blank = card([]);
 
 describe('Casemate', () => {
   const sure = shotCard({ dmg: 9, pen: 200 });
-  it('Traversée : avec 50 mm de marge, l’obus continue sur l’Avant de l’ennemi suivant à droite, à pleins dégâts', () => {
+  it('Traversée : avec 100 mm de marge, l’obus continue sur l’Avant de l’ennemi suivant à droite, à pleins dégâts', () => {
     const l = play(fight({ enemies: [foe({ armor: 20 }), foe({ armor: 100 }), foe()], deck: [sure] }), sure, 'e:1');
     expect(segments(l).map((x) => [x.from, x.to, x.why, x.facing, x.armor, x.dmg])).toEqual([
       ['p:j1', 'e:1', 'aimed', 'front', 20, 9], ['e:1', 'e:2', 'through', 'front', 100, 9], ['e:2', 'e:3', 'through', 'front', 0, 9],
     ]);
   });
-  it('rien à droite : l’obus s’arrête ; sous 50 mm de marge, il ne traverse pas', () => {
+  it('rien à droite : l’obus s’arrête ; sous 100 mm de marge, il ne traverse pas', () => {
     expect(segments(play(fight({ enemies: [foe(), foe()], deck: [sure] }), sure, 'e:2'))).toHaveLength(1);
     const risky = shotCard({ dmg: 9, pen: 80 });
     const l = withSeed((seed) => play(fight({ enemies: [foe({ armor: 50 }), foe()], deck: [risky], seed }), risky, 'e:1'), (x) => segments(x)[0]!.result === 'pierce');

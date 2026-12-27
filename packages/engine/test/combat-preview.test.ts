@@ -29,7 +29,7 @@ describe('previewShot', () => {
       { from: 'e:2', to: 'e:1', facing: 'flank', pen: 140, armor: 30, chance: 100, dmg: 4, reach: 80, why: 'bounce', ammo: 'apcr' },
     ] });
   });
-  it('Traversée avec 50 mm de marge, through à chance partielle : les deux branches', () => {
+  it('Traversée avec 100 mm de marge, through à chance partielle : les deux branches', () => {
     const l = fight({ enemies: [foe(), foe({ armor: 180 })], deck: [shell] });
     expect(brief(look(l, shell, 'e:1'))).toEqual([['e:1', 'aimed', 'front', 100, 9, 100], ['e:2', 'through', 'front', 20, 9, 100], ['e:1', 'bounce', 'flank', 100, 4, 80], ['e:2', 'through', 'front', 60, 4, 80]]);
     expect(look(l, shell, 'e:1')!.segments.map((x) => x.from)).toEqual(['p:j1', 'e:1', 'e:2', 'e:1']);

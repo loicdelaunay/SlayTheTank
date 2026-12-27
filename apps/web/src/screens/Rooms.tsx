@@ -130,7 +130,7 @@ function BossRelics({ r, index, busy, from }: { r: Reward; index: number; busy: 
   if (r.taken) return null;
   return (
     <section className="reward-boss" aria-label={t(r.kind === 'gun' ? 'reward.pickGun' : 'reward.pickRelic')}><h2>{t(r.kind === 'gun' ? 'reward.pickGun' : 'reward.pickRelic')}</h2>
-      <ul>{(r.ids ?? []).map((id, i) => <li key={id} className="sheet"><RelicPic id={id} /><ItemInfo kind="relic" id={id} /><Btn kind="red" small data-key={from + i + 1} busy={busy} onClick={() => { sfx('relic'); act({ t: 'takeReward', index, pick: i }); }}>{t('reward.choose')}</Btn><Key n={from + i + 1} /></li>)}</ul>
+      <ul>{(r.ids ?? []).map((id, i) => <li key={id} className="sheet"><RelicPic id={id} /><ItemInfo kind="relic" id={id} glossary={false} /><Btn kind="red" small data-key={from + i + 1} busy={busy} onClick={() => { sfx('relic'); act({ t: 'takeReward', index, pick: i }); }}>{t('reward.choose')}</Btn><Key n={from + i + 1} /></li>)}</ul>
     </section>
   );
 }

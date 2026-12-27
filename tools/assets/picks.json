@@ -66,6 +66,9 @@
   "card/billard-carrosserie-cabossee": {
    "take": "b010-2"
   },
+  "card/billard-chargeur-jumele": {
+   "take": "b069-1"
+  },
   "card/billard-contourner": {
    "take": "b010-2"
   },
@@ -84,11 +87,17 @@
   "card/billard-effet-retro": {
    "take": "b010-1"
   },
+  "card/billard-enfiler-les-perles": {
+   "take": "b069-1"
+  },
   "card/billard-eparpiller": {
    "take": "b010-1"
   },
   "card/billard-etincelles": {
    "take": "b010-2"
+  },
+  "card/billard-feu-continu": {
+   "take": "b069-2"
   },
   "card/billard-gratter": {
    "take": "b010-2"
@@ -98,6 +107,9 @@
   },
   "card/billard-marquer-le-point": {
    "take": "b010-2"
+  },
+  "card/billard-moteur-rotatif": {
+   "take": "b069-2"
   },
   "card/billard-passe-passe": {
    "take": "b010-1"
@@ -113,6 +125,9 @@
   },
   "card/billard-poudre-aux-yeux": {
    "take": "b010-2"
+  },
+  "card/billard-prendre-de-l-elan": {
+   "take": "b069-1"
   },
   "card/billard-rebond-amorti": {
    "take": "b010-2"
@@ -208,6 +223,9 @@
   "card/casemate-caisse-basse": {
    "take": "b010-2"
   },
+  "card/casemate-champ-de-mines": {
+   "take": "b069-2"
+  },
   "card/casemate-compter-les-trous": {
    "take": "b010-1"
   },
@@ -216,6 +234,9 @@
   },
   "card/casemate-cueillir": {
    "take": "b010-2"
+  },
+  "card/casemate-detonateur": {
+   "take": "b069-1"
   },
   "card/casemate-ecrouteuse": {
    "take": "b010-2"
@@ -268,6 +289,9 @@
   "card/casemate-plein-fouet": {
    "take": "b010-1"
   },
+  "card/casemate-poser-une-mine": {
+   "take": "b069-1"
+  },
   "card/casemate-poste-d-affut": {
    "take": "b010-1",
    "patch": [
@@ -279,8 +303,14 @@
     ]
    ]
   },
+  "card/casemate-poudre-tassee": {
+   "take": "b069-2"
+  },
   "card/casemate-premier-tir": {
    "take": "b010-1"
+  },
+  "card/casemate-reaction-en-chaine": {
+   "take": "b069-1"
   },
   "card/casemate-recul": {
    "take": "b010-2"
@@ -290,6 +320,9 @@
   },
   "card/casemate-renfort": {
    "take": "b045-1"
+  },
+  "card/casemate-repli-mine": {
+   "take": "b069-1"
   },
   "card/casemate-retenir-son-souffle": {
    "take": "b010-2"
@@ -303,6 +336,9 @@
   "card/casemate-special-2": {
    "take": "b010-1"
   },
+  "card/casemate-tapis-de-mines": {
+   "take": "b069-2"
+  },
   "card/casemate-telemetre": {
    "take": "b010-2"
   },
@@ -311,6 +347,9 @@
   },
   "card/casemate-tir-appuye": {
    "take": "b010-1"
+  },
+  "card/casemate-tir-piege": {
+   "take": "b069-2"
   },
   "card/casemate-tout-le-convoi": {
    "take": "b010-2"
@@ -372,6 +411,9 @@
   "card/demonteur-desossage-integral": {
    "take": "b010-2"
   },
+  "card/demonteur-etabli-roulant": {
+   "take": "b069-2"
+  },
   "card/demonteur-etincelle-contagieuse": {
    "take": "b010-2",
    "patch": [
@@ -392,6 +434,9 @@
   "card/demonteur-fer-trop-chaud": {
    "take": "b010-2"
   },
+  "card/demonteur-feu-a-volonte": {
+   "take": "b069-2"
+  },
   "card/demonteur-fouille-du-bac": {
    "take": "b010-2"
   },
@@ -408,6 +453,9 @@
   },
   "card/demonteur-grappe-vide": {
    "take": "b010-1"
+  },
+  "card/demonteur-mortier-de-fortune": {
+   "take": "b069-1"
   },
   "card/demonteur-moteur-deux-temps": {
    "take": "b010-2"
@@ -442,11 +490,17 @@
   "card/demonteur-scie-a-ruban": {
    "take": "b010-2"
   },
+  "card/demonteur-souffler-braises": {
+   "take": "b069-1"
+  },
   "card/demonteur-special-1": {
    "take": "b010-2"
   },
   "card/demonteur-special-2": {
    "take": "b010-2"
+  },
+  "card/demonteur-surmultiplier": {
+   "take": "b069-1"
   },
   "card/demonteur-tapis-roulant": {
    "take": "b010-2"
@@ -459,6 +513,9 @@
   },
   "card/demonteur-tourelle-de-poche": {
    "take": "b010-2"
+  },
+  "card/demonteur-tout-flambe": {
+   "take": "b069-2"
   },
   "card/demonteur-troc-de-pieces": {
    "take": "b010-2"
@@ -654,6 +711,9 @@
   "card/rempart-avalanche-de-tole": {
    "take": "b010-2"
   },
+  "card/rempart-barbeles": {
+   "take": "b069-2"
+  },
   "card/rempart-bord-de-tole": {
    "take": "b010-2"
   },
@@ -692,6 +752,9 @@
   "card/rempart-coup-d-oeil": {
    "take": "b010-1"
   },
+  "card/rempart-coup-de-belier": {
+   "take": "b069-1"
+  },
   "card/rempart-coup-de-masse": {
    "take": "b010-2"
   },
@@ -704,8 +767,14 @@
   "card/rempart-detour-pesant": {
    "take": "b010-2"
   },
+  "card/rempart-double-coque": {
+   "take": "b069-1"
+  },
   "card/rempart-double-epaisseur": {
    "take": "b010-1"
+  },
+  "card/rempart-empiler": {
+   "take": "b069-1"
   },
   "card/rempart-epaule-contre-epaule": {
    "take": "b010-2",
@@ -1233,6 +1302,39 @@
   },
   "relic/evt-tube-de-colle": {
    "take": "b045-1"
+  },
+  "relic/gun-canon-a-braises": {
+   "take": "b069-1"
+  },
+  "relic/gun-canon-a-lunette": {
+   "take": "b069-1"
+  },
+  "relic/gun-canon-courbe": {
+   "take": "b069-1"
+  },
+  "relic/gun-canon-eperon": {
+   "take": "b069-1"
+  },
+  "relic/gun-canon-long": {
+   "take": "b069-1"
+  },
+  "relic/gun-canon-raye": {
+   "take": "b069-1"
+  },
+  "relic/gun-canon-rotatif": {
+   "take": "b069-1"
+  },
+  "relic/gun-culasse-automatique": {
+   "take": "b069-1"
+  },
+  "relic/gun-gros-calibre": {
+   "take": "b069-1"
+  },
+  "relic/gun-lance-mines": {
+   "take": "b069-1"
+  },
+  "relic/gun-rampe-de-tourelles": {
+   "take": "b069-1"
   },
   "relic/relic-aimant-de-poche": {
    "take": "b010-2"

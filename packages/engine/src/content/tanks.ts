@@ -24,8 +24,8 @@ const tanks: TankDef[] = [
       en: 'One huge gun and no turret to change its mind. It aims for a long time, fires once, and counts the holes.',
     },
     signature: {
-      fr: '**Traversée** : quand un obus perce avec au moins 50 mm de marge, il continue et frappe l’**Avant** de l’ennemi suivant, à droite, à pleins dégâts, avec son propre jet. **Affût** : à la fin de ton tour, chaque Énergie non dépensée te donne 40 mm de **Visée**.',
-      en: '**Overpenetration**: when a shell pierces with at least 50 mm to spare, it carries on and hits the **Front** of the next enemy to the right, at full damage, with its own roll. **Ambush**: at the end of your turn, each unspent Energy grants you 40 mm of **Aim**.',
+      fr: '**Traversée** : quand un obus perce avec au moins 100 mm de marge, il continue et frappe l’**Avant** de l’ennemi suivant, à droite, à pleins dégâts, avec son propre jet. **Affût** : à la fin de ton tour, chaque Énergie non dépensée te donne 40 mm de **Visée**.',
+      en: '**Overpenetration**: when a shell pierces with at least 100 mm to spare, it carries on and hits the **Front** of the next enemy to the right, at full damage, with its own roll. **Ambush**: at the end of your turn, each unspent Energy grants you 40 mm of **Aim**.',
     },
     maxHp: 74, armor: 100, energy: 3,
     mods: {},

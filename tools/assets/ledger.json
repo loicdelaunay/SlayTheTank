@@ -1,7 +1,7 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 28.02439,
+ "committedUsd": 27.57909,
  "entries": [
   {
    "id": "b001",
@@ -1670,7 +1670,7 @@
    "kind": "batch",
    "at": "2026-12-27T23:27:18.833Z",
    "label": "card/casemate-tir-piege,card/casemate-poser-une-mine,card/casemate-repli-mine,card/casemate-detonateur,card/casemate-tapis-de-mines,card/casemate-poudre-tassee,card/casemate-reaction-en-chaine,card/casemate-champ-de-mines,card/billard-prendre-de-l-elan,card/billard-feu-continu,card/billard-chargeur-jumele,card/billard-enfiler-les-perles,card/billard-moteur-rotatif,card/rempart-barbeles,card/rempart-empiler,card/rempart-double-coque,card/rempart-coup-de-belier,card/demonteur-etabli-roulant,card/demonteur-mortier-de-fortune,card/demonteur-feu-a-volonte,card/demonteur-souffler-braises,card/demonteur-tout-flambe,card/demonteur-surmultiplier,relic/gun-canon-long,relic/gun-gros-calibre,relic/gun-canon-rotatif,relic/gun-canon-a-braises,relic/gun-canon-raye,relic/gun-culasse-automatique,relic/gun-canon-a-lunette,relic/gun-lance-mines,relic/gun-canon-courbe,relic/gun-rampe-de-tourelles,relic/gun-canon-eperon",
-   "status": "sent",
+   "status": "done",
    "dir": "angle-mort/batch/2026-12-27-ce02ae7b",
    "items": [
     "card/casemate-tir-piege 1 14fedf7d",
@@ -1743,7 +1743,8 @@
     "relic/gun-canon-eperon 2 4f296d1c"
    ],
    "reservedUsd": 2.2139,
-   "job": "5660554003189071872"
+   "job": "5660554003189071872",
+   "actualUsd": 1.7686
   }
  ]
 }

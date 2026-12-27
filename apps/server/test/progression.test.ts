@@ -248,7 +248,7 @@ it('redémarré au moment de la fin, crédite chacun une fois et montre le même
   }
 });
 
-it('met à niveau une base d’avant l’expérience sans rien perdre, partie en cours comprise', async () => {
+it('met à niveau une base d’avant l’expérience sans rien perdre, sauf la partie en cours, d’une autre échelle', async () => {
   const db = await openTestDb();
   try {
     await migrate(db, MIGRATIONS.filter((m) => m.id <= 3));
@@ -277,17 +277,14 @@ it('met à niveau une base d’avant l’expérience sans rien perdre, partie en
       expect(await db.query('SELECT id FROM schema_migrations ORDER BY id')).toEqual(MIGRATIONS.map((m) => ({ id: m.id })));
       const c = new Client(own);
       c.me = (await c.post<{ me: Me }>('/auth/login', { email: 'ancien@example.test', password: PASSWORD })).body.me;
-      expect(c.me).toMatchObject({ unlocked: { casemate: 3, billard: 0 }, xp: { casemate: 0, billard: 0 }, lobby: 'BCDFGH' });
+      expect(c.me).toMatchObject({ unlocked: { casemate: 3, billard: 0 }, xp: { casemate: 0, billard: 0 }, lobby: null });
       expect((await c.get<{ runs: HistoryRun[] }>('/me/history')).body.runs).toMatchObject([{ won: true, difficulty: 2, floor: 16 }]);
 
-      await c.attach('BCDFGH');
-      expect(seat(await c.view(), c)).not.toHaveProperty('locked'); // elle finit comme elle a commencé, tout ouvert
-      await winSolo(c);
-      expect(await c.next('result')).toMatchObject({ run: { won: true }, progress: { xpBefore: 0, xpAfter: winXp() } });
-      expect((await c.get<Collection>('/me/collection')).body.tanks.casemate).toEqual({ runs: 8, wins: 4, best: 2 });
-      expect(await meOf(c)).toMatchObject({ unlocked: { casemate: 3 }, best: { casemate: 2 }, xp: { casemate: winXp() } });
+      // La partie en cours comptait le blindage en points : elle est fermée, le reste du compte est intact.
+      expect(await db.query('SELECT code FROM lobbies')).toEqual([]);
+      expect((await c.get<Collection>('/me/collection')).body.tanks.casemate).toEqual({ runs: 7, wins: 3, best: 2 });
       const { history } = (await c.get<{ history: object[] }>('/me/export')).body;
-      expect(history.map((h) => 'progress' in h)).toEqual([true, false]);
+      expect(history.map((h) => 'progress' in h)).toEqual([false]);
     } finally {
       await own.stop();
     }
