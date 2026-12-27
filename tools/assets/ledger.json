@@ -1,7 +1,7 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 25.13248,
+ "committedUsd": 25.80952,
  "entries": [
   {
    "id": "b001",
@@ -1387,6 +1387,162 @@
    ],
    "reservedUsd": 1.75867,
    "job": "1177202981955698688"
+  },
+  {
+   "id": "u046",
+   "kind": "upscale",
+   "at": "2026-12-27T01:39:12.308Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/1-combat 1 up:b010-2"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u047",
+   "kind": "upscale",
+   "at": "2026-12-27T01:39:24.969Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/1-map 1 up:b010-1"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u048",
+   "kind": "upscale",
+   "at": "2026-12-27T01:39:35.813Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/1-rest 1 up:b010-1"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u049",
+   "kind": "upscale",
+   "at": "2026-12-27T01:39:46.278Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/1-shop 1 up:b010-1"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u050",
+   "kind": "upscale",
+   "at": "2026-12-27T01:39:58.477Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/1-title 1 up:b010-2"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u051",
+   "kind": "upscale",
+   "at": "2026-12-27T01:40:09.227Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/2-combat 1 up:b010-2"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u052",
+   "kind": "upscale",
+   "at": "2026-12-27T01:40:20.073Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/2-map 1 up:b010-2"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u053",
+   "kind": "upscale",
+   "at": "2026-12-27T01:40:31.449Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/2-rest 1 up:b010-2"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u054",
+   "kind": "upscale",
+   "at": "2026-12-27T01:40:52.364Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/2-shop 1 up:b010-2"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u055",
+   "kind": "upscale",
+   "at": "2026-12-27T01:41:37.735Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/3-combat 1 up:b010-1"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u056",
+   "kind": "upscale",
+   "at": "2026-12-27T01:41:48.330Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/3-map 1 up:b010-2"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u057",
+   "kind": "upscale",
+   "at": "2026-12-27T01:41:58.758Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/3-rest 1 up:b010-2"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
+  },
+  {
+   "id": "u058",
+   "kind": "upscale",
+   "at": "2026-12-27T01:42:09.942Z",
+   "label": "agrandissement 2K",
+   "status": "done",
+   "items": [
+    "bg/3-shop 1 up:b010-1"
+   ],
+   "reservedUsd": 0.05208,
+   "actualUsd": 0.05208
   }
  ]
 }

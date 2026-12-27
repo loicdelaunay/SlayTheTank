@@ -2,43 +2,43 @@
  "refs": {},
  "picks": {
   "bg/1-combat": {
-   "take": "b010-2"
+   "take": "u046-1"
   },
   "bg/1-map": {
-   "take": "b010-1"
+   "take": "u047-1"
   },
   "bg/1-rest": {
-   "take": "b010-1"
+   "take": "u048-1"
   },
   "bg/1-shop": {
-   "take": "b010-1"
+   "take": "u049-1"
   },
   "bg/1-title": {
-   "take": "b010-2"
+   "take": "u050-1"
   },
   "bg/2-combat": {
-   "take": "b010-2"
+   "take": "u051-1"
   },
   "bg/2-map": {
-   "take": "b010-2"
+   "take": "u052-1"
   },
   "bg/2-rest": {
-   "take": "b010-2"
+   "take": "u053-1"
   },
   "bg/2-shop": {
-   "take": "b010-2"
+   "take": "u054-1"
   },
   "bg/3-combat": {
-   "take": "b010-1"
+   "take": "u055-1"
   },
   "bg/3-map": {
-   "take": "b010-2"
+   "take": "u056-1"
   },
   "bg/3-rest": {
-   "take": "b010-2"
+   "take": "u057-1"
   },
   "bg/3-shop": {
-   "take": "b010-1"
+   "take": "u058-1"
   },
   "card/billard-angle-ouvert": {
    "take": "b010-2"
@@ -47,7 +47,7 @@
    "take": "b010-2",
    "patch": [
     [
-     0.0,
+     0,
      0.4292,
      0.0328,
      0.0771
@@ -484,7 +484,7 @@
    "take": "b010-1",
    "patch": [
     [
-     0.0,
+     0,
      0.2542,
      0.0938,
      0.0792
@@ -624,7 +624,7 @@
    "take": "b010-1",
    "patch": [
     [
-     0.0,
+     0,
      0.15,
      0.0141,
      0.0833
