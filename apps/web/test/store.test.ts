@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyAction, createRun, viewFor, type GameEvent, type RunState } from '@angle-mort/engine';
 import type { ClientMsg, HistoryRun, LobbyState, RunProgress } from '@angle-mort/server/protocol';
-import { act, attach, batchDone, detach, onSocket, playAgain, receive, sendHover, setTransport, SLOW_MS, useGame } from '../src/store/game.ts';
+import { act, attach, batchDone, detach, fighting, onSocket, playAgain, receive, sendHover, setTransport, SLOW_MS, useGame } from '../src/store/game.ts';
 
 let sent: ClientMsg[] = [], checks = 0;
 const run = (): RunState => createRun({ seed: 'store', difficulty: 0, players: [{ id: 'a', name: 'A', tank: 'casemate' }] }).state;
@@ -15,6 +15,22 @@ beforeEach(() => {
 });
 
 describe('réception des états', () => {
+  it('montre le coup fatal avant la fin : la défaite garde le terrain jusqu’à la dernière animation', () => {
+    const s = run(), r = applyAction(s, 'a', { t: 'vote', node: s.map.nodes.find((n) => n.floor === 1)!.id });
+    push(r.state, 1, [], true);
+    r.state.combat!.players[0]!.unit.hp = 1;
+    r.state.combat!.players[0]!.unit.armor = 0;
+    let lost = r.state, events: GameEvent[] = [], rev = 1;
+    for (let i = 0; i < 20 && lost.phase === 'combat'; i++) { const x = applyAction(lost, 'a', { t: 'ready', on: true }); lost = x.state; events = x.events; push(lost, ++rev, events); if (lost.phase === 'combat') useGame.getState().queue.forEach((b) => batchDone(b.id)); }
+    expect(lost.phase).toBe('defeat');
+    expect(lost.combat).toBeDefined(); // le moteur garde la rencontre fatale : elle ne veut pas dire « combat en cours »
+    const g = useGame.getState();
+    expect(fighting(g.view)).toBe(false);
+    expect(fighting(g.stage)).toBe(true);
+    expect(g.queue).toHaveLength(1);
+    batchDone(g.queue[0]!.id);
+    expect(useGame.getState().stage).toBeNull();
+  });
   it('redemande tout si une révision manque, et ignore les anciennes', () => {
     const s = run();
     push(s, 4, [], true);

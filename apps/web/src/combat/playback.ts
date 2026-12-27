@@ -36,6 +36,17 @@ export function toBeats(events: readonly GameEvent[]): Beat[] {
   return out;
 }
 
+/** Qui l'action annoncée en `i` va viser avec son premier obus, pour montrer la ligne de tir avant le départ. */
+export function aimOf(beats: readonly Beat[], i: number): string | null {
+  const move = beats[i];
+  if (move?.e !== 'enemyMove') return null;
+  for (const ev of beats.slice(i + 1)) {
+    if (ev.e === 'enemyMove' || ev.e === 'turnStart') return null;
+    if (ev.e === 'shot' && ev.shooter === move.unit) return ev.segments[0]?.to ?? null;
+  }
+  return null;
+}
+
 const patch = (d: Disp, id: string, f: (u: UnitDisp) => Partial<UnitDisp>): Disp => {
   const u = d[id];
   return u ? { ...d, [id]: { ...u, ...f(u) } } : d;

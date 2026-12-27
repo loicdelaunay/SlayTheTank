@@ -76,6 +76,8 @@ export function onSocket(socket: SocketStatus): void {
 }
 
 const hasCombat = (v: RunView | null): boolean => !!v?.combat;
+/** Un combat est en cours. Après une défaite, `combat` reste dans la vue : seule la phase fait foi. */
+export const fighting = (v: RunView | null): boolean => !!v?.combat && v.phase === 'combat';
 
 export function receive(m: ServerMsg): void {
   const s = get();
@@ -100,7 +102,7 @@ export function receive(m: ServerMsg): void {
       const lines = m.view.combat || hasCombat(s.view) ? m.events.map((ev): LogLine => ({ key: nextKey++, turn: ev.e === 'turnStart' ? ev.turn : turn, ev })) : [];
       set({
         view: m.view, rev: m.rev,
-        stage: m.view.combat ? m.view : animate ? s.stage : null,
+        stage: fighting(m.view) ? m.view : animate ? s.stage : null,
         queue: fresh ? [] : animate ? [...s.queue, { id: nextKey++, events: m.events, after: m.view, ...(m.by !== undefined && { by: m.by }) }] : s.queue,
         log: [...(newCombat || (fresh && !m.view.combat) ? [] : s.log), ...lines].slice(-MAX_LOG),
         unitDefs: defs,
@@ -163,10 +165,10 @@ export function act(action: Action): boolean {
 export function batchDone(id: number): void {
   set((s) => {
     const queue = s.queue.filter((b) => b.id !== id);
-    return { queue, ...(queue.length === 0 && !s.view?.combat && { stage: null }) };
+    return { queue, ...(queue.length === 0 && !fighting(s.view) && { stage: null }) };
   });
 }
-export const skipAnimations = (): void => set((s) => ({ queue: [], ...(!s.view?.combat && { stage: null }) }));
+export const skipAnimations = (): void => set((s) => ({ queue: [], ...(!fighting(s.view) && { stage: null }) }));
 
 let hoverTimer: ReturnType<typeof setTimeout> | undefined;
 let lastHover = '';

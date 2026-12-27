@@ -6,6 +6,7 @@ import { nextTip, placeBubble, type CoachScene } from '../src/combat/coach.ts';
 import { END_GATE, hush, newGate, pressEnd } from '../src/combat/endgate.ts';
 import { MIN_TOUCH, needsTwoRows, placeBig, planHand } from '../src/combat/handLayout.ts';
 import { layoutStage, plateAt } from '../src/combat/layout.ts';
+import { aimOf, toBeats } from '../src/combat/playback.ts';
 import { logLine } from '../src/combat/Log.tsx';
 import { enemyName, moveName } from '../src/combat/names.ts';
 import { cardTarget, mustAim, potionTarget, targetsOf } from '../src/combat/targeting.ts';
@@ -230,5 +231,16 @@ describe('plaque au-dessus des images détourées', () => {
   it('reste sous la barre du haut quand le terrain est bas', () => {
     expect(plateAt({ y: 104, h: 200, compact: false }, { w: 640, h: 640 }, true)).toBeCloseTo(0.87);
     expect(plateAt(slot, { w: 640, h: 640 }, false)).toBeCloseTo(0.87);
+  });
+});
+
+describe('tour ennemi à l’écran', () => {
+  const seg = { from: 'e:1', to: 'p:a', facing: 'front', pen: 6, armor: 6, chance: 50, result: 'pierce', dmg: 9, absorbed: 0, why: 'aimed' } as const;
+  it('annonce la cible du premier obus, sans déborder sur l’ennemi suivant', () => {
+    const beats = toBeats([
+      { e: 'turnStart', turn: 1, side: 'enemies' }, { e: 'enemyMove', unit: 'e:2', move: 'x' }, { e: 'plating', unit: 'e:2', n: 6 },
+      { e: 'enemyMove', unit: 'e:1', move: 'y' }, { e: 'shot', shooter: 'e:1', segments: [seg] }, { e: 'turnStart', turn: 2, side: 'players' },
+    ] as Parameters<typeof toBeats>[0]);
+    expect(beats.map((_, i) => aimOf(beats, i))).toEqual([null, null, null, 'p:a', null, null]);
   });
 });

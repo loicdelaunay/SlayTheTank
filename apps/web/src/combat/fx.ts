@@ -26,13 +26,42 @@ export class FxLayer {
     const a = el.animate(frames, { duration: ms / this.speed, easing, fill: 'forwards' });
     return a.finished.then(() => undefined, () => undefined).then(() => el.remove());
   }
-  wait(ms: number): Promise<void> { return new Promise((r) => setTimeout(r, (this.calm ? ms * 0.45 : ms) / this.speed)); }
+  /** Sans mouvement, les pauses restent presque entières : c'est le temps de lire. */
+  wait(ms: number): Promise<void> { return new Promise((r) => setTimeout(r, (this.calm ? ms * 0.8 : ms) / this.speed)); }
   clear(): void { this.root.replaceChildren(); }
 
-  /** Vol d'un obus ; résout à l'impact. */
-  async shell(from: Point, to: Point, big: boolean, flash = true): Promise<void> {
-    if (this.calm) return this.wait(140);
-    const dx = to.x - from.x, dy = to.y - from.y, dist = Math.hypot(dx, dy), rot = (Math.atan2(dy, dx) * 180) / Math.PI, k = big ? 1.25 : 0.9;
+  /** Ligne de tir annoncée avant le départ de l'obus. */
+  aimLine(from: Point, to: Point, keep: number): void {
+    const dist = Math.hypot(to.x - from.x, to.y - from.y), rot = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+    const line2 = this.add(this.svg(`<g transform="rotate(${r1(rot)})">${line(`M0 0H${r1(dist)}`, '#fff', 8, 'stroke-dasharray="16 9" opacity=".9"')}${line(`M0 0H${r1(dist)}`, '#ff7a24', 5, 'stroke-dasharray="16 9"')}</g>`, 10), 'fx-aim', from);
+    const mark = this.add(this.svg('<g fill="none" stroke-linecap="round"><path d="M-30 -14V-30H-14M14 -30H30V-14M30 14V30H14M-14 30H-30V14" stroke="#fff" stroke-width="9"/><path d="M-30 -14V-30H-14M14 -30H30V-14M30 14V30H14M-14 30H-30V14" stroke="#d43f12" stroke-width="5"/></g>', 40), 'fx-lock', to);
+    void this.life(line2, [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], keep);
+    void this.life(mark, this.calm ? [{ opacity: 1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }] : [{ transform: 'scale(2.1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.35 }, { transform: 'scale(1)', opacity: 1, offset: 0.88 }, { transform: 'scale(.8)', opacity: 0 }], keep);
+  }
+  /** Projection (colle, gêne, panne) d'un tank vers un autre, en cloche. */
+  async toss(from: Point, to: Point, tone: string): Promise<void> {
+    if (this.calm) { this.aimLine(from, to, 420); return this.wait(260); }
+    const dx = to.x - from.x, dy = to.y - from.y, up = Math.min(120, 40 + Math.abs(dx) * 0.14);
+    const el = this.add(this.svg(circle(0, 0, 15, tone, 'stroke="#0b2c38" stroke-width="2.5"') + circle(-5, -5, 4, '#fff', 'opacity=".7"'), 30), 'fx-toss', from);
+    const at = (k: number): Keyframe => ({ transform: `translate(${r1(dx * k)}px,${r1(dy * k - up * 4 * k * (1 - k))}px) scale(${r1(0.7 + k * 0.5)})` });
+    await this.life(el, [0, 0.2, 0.4, 0.6, 0.8, 1].map(at), 420, 'linear');
+    const rnd = rand(this.seed++); let s = '';
+    for (let i = 0; i < 9; i++) s += circle(rnd() * 70 - 35, rnd() * 56 - 28, 5 + rnd() * 9, tone, 'stroke="#0b2c38" stroke-width="2"');
+    void this.life(this.add(this.svg(s, 60), 'fx-splat', to), [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.35 }, { transform: 'translateY(12px) scale(1.1)', opacity: 0 }], 620);
+  }
+  /** Tu viens d'encaisser : le bord du terrain rougit et tout tremble. */
+  hurt(k: number): void {
+    const el = document.createElement('div');
+    el.className = 'fx-hurt';
+    this.root.append(el);
+    void this.life(el, [{ opacity: Math.min(1, 0.55 + k * 0.3) }, { opacity: 0 }], 520 + k * 160);
+    this.shake(this.root.parentElement, k);
+  }
+
+  /** Vol d'un obus ; résout à l'impact. `slow` : tir ennemi, qu'on doit voir venir. */
+  async shell(from: Point, to: Point, big: boolean, flash = true, slow = false): Promise<void> {
+    if (this.calm) { this.aimLine(from, to, 420); return this.wait(260); }
+    const dx = to.x - from.x, dy = to.y - from.y, dist = Math.hypot(dx, dy), rot = (Math.atan2(dy, dx) * 180) / Math.PI, k = (big ? 1.25 : 0.9) * (slow ? 1.45 : 1);
     const trace = this.add(this.svg(`<g transform="rotate(${r1(rot)})">${line(`M0 0H${r1(dist)}`, '#f3f8f5', 6, 'stroke-dasharray="11 6"')}${line(`M0 0H${r1(dist)}`, '#d43f12', 3.6, 'stroke-dasharray="11 6"')}</g>`, 10), 'fx-trace', from);
     void this.life(trace, [{ opacity: 0.95 }, { opacity: 0.95, offset: 0.55 }, { opacity: 0 }], 760);
     if (flash) {
@@ -42,12 +71,12 @@ export class FxLayer {
       void this.life(this.add(this.svg(puff, 50), 'fx-smoke', from), [{ transform: 'scale(.5)', opacity: 0.9 }, { transform: 'translate(8px,-22px) scale(1.7)', opacity: 0 }], 900);
     }
     const el = this.add(this.svg(`<g transform="rotate(${r1(rot)}) scale(${k})">${SHELL}</g>`, 40), 'fx-shell', from);
-    await this.life(el, [{ transform: 'translate(0,0)' }, { transform: `translate(${r1(dx)}px,${r1(dy)}px)` }], Math.min(360, 120 + dist * 0.42), 'cubic-bezier(.4,0,.9,.9)');
+    await this.life(el, [{ transform: 'translate(0,0)' }, { transform: `translate(${r1(dx)}px,${r1(dy)}px)` }], slow ? Math.min(520, 240 + dist * 0.4) : Math.min(360, 120 + dist * 0.42), 'cubic-bezier(.4,0,.9,.9)');
   }
   pierce(at: Point, big: boolean): void {
-    if (this.calm) return;
-    const rnd = rand(this.seed++), n = big ? 16 : 11;
-    void this.life(this.add(this.svg(explosion(0, 0, big ? 62 : 44, this.seed++) + circle(0, 0, big ? 12 : 9, '#14100c'), 90), 'fx-burst', at), [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.3 }, { transform: 'scale(1)', opacity: 0 }], 460);
+    const rnd = rand(this.seed++), n = big ? 16 : 11, burst = this.add(this.svg(explosion(0, 0, big ? 62 : 44, this.seed++) + circle(0, 0, big ? 12 : 9, '#14100c'), 90), 'fx-burst', at);
+    if (this.calm) { void this.life(burst, [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], 460); return; }
+    void this.life(burst, [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.3 }, { transform: 'scale(1)', opacity: 0 }], 460);
     for (let i = 0; i < n; i++) {
       const a = rnd() * Math.PI * 2, d = 46 + rnd() * 80, s = 4 + rnd() * 8, tone = ['#93a8b6', '#5c6365', '#c9cecf', '#d43f12', '#8a7a55'][i % 5] ?? '#93a8b6';
       void this.life(this.add(this.svg(p(`M${r1(-s)} ${r1(-s * 0.4)}L${r1(s * 0.5)} ${r1(-s)}L${r1(s)} ${r1(s * 0.6)}L${r1(-s * 0.3)} ${r1(s)}Z`, tone, 'stroke="#0b2c38" stroke-width=".8"'), 16), 'fx-bit', at),

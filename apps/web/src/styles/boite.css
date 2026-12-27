@@ -141,6 +141,7 @@ input[type='range']::-moz-range-track { border: 2px solid var(--canard-f); backg
 .fx-num b { font-family: var(--lettre); font-weight: 400; } .fx-dmg b { color: #ffd23a; }
 .turn-banner span { font-family: var(--lettre); font-weight: 400; font-stretch: normal; width: 100%; text-align: center; border: 0; padding: .24em 1.6em .3em; font-size: clamp(1.8rem, 4.6vw, 3.1rem); transform: skewY(-3deg); box-shadow: 0 0 0 3px #fff, 0 10px 0 3px var(--soleil), 0 20px 0 3px var(--mandarine), 0 34px 30px rgba(4, 16, 20, .5); background: url(./boite/trame-canard.svg) 0 100%/12px auto repeat-x, var(--canard); }
 .turn-enemies span { background: url(./boite/trame-mandarine.svg) 0 100%/12px auto repeat-x, var(--mandarine); box-shadow: 0 0 0 3px #fff, 0 10px 0 3px var(--soleil), 0 20px 0 3px var(--canard), 0 34px 30px rgba(4, 16, 20, .5); }
+.turn-lost span { background: var(--red); color: #fff; box-shadow: 0 0 0 3px #fff, 0 10px 0 3px var(--encre), 0 34px 30px rgba(4, 16, 20, .5); }
 .bubble { box-shadow: 3px 4px 0 var(--encre); } .coach { border: 3px solid #fff; border-top: 9px solid var(--soleil); box-shadow: 0 0 0 2px var(--encre), 5px 6px 0 2px var(--encre); } .coach-mark { border-color: var(--soleil); } .skip { background: var(--canard-f); font-family: var(--lettre); font-weight: 400; }
 
 /* ── Bas d'écran ── */

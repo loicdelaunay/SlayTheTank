@@ -83,7 +83,7 @@ interface Props {
   id: string; side: 'player' | 'enemy'; def: string; name: string; slot: Slot; disp: UnitDisp; baseArmor: number;
   /** Particularités d'un ennemi, chiffres du moment compris. */
   traits?: string;
-  faceStance?: boolean; intent?: ReactNode; targetable?: boolean; hovered?: boolean; tag?: ReactNode; under?: ReactNode;
+  faceStance?: boolean; intent?: ReactNode; targetable?: boolean; hovered?: boolean; /** C'est à lui d'agir, pendant le tour ennemi. */ acting?: boolean; tag?: ReactNode; under?: ReactNode;
   /** Largeur libre pour les altérations du joueur, à côté de ses autres repères. */
   footRoom?: number | undefined;
   spriteRef: Ref<HTMLButtonElement>; targetLabel?: string; seat?: number | undefined;
@@ -100,7 +100,7 @@ export const UnitView = memo(function UnitView(p: Props) {
   const img = assetImage(asset);
   const style = { left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: slot.z, '--room': `${Math.round(slot.room)}px`, ...(img && { '--plate-at': `${(plateAt(slot, img, p.side === 'enemy') * 100).toFixed(1)}%` }) } as CSSProperties;
   return (
-    <div className={`unit unit-${p.side} ${img ? 'photo' : ''} ${slot.compact ? 'compact' : ''} ${disp.alive ? '' : 'dead'} ${p.targetable ? 'targetable' : ''} ${p.hovered ? 'hovered' : ''}`} style={style} data-unit={p.id} data-anchor={p.id}>
+    <div className={`unit unit-${p.side} ${img ? 'photo' : ''} ${slot.compact ? 'compact' : ''} ${disp.alive ? '' : 'dead'} ${p.targetable ? 'targetable' : ''} ${p.hovered ? 'hovered' : ''} ${p.acting ? 'acting' : ''}`} style={style} data-unit={p.id} data-anchor={p.id}>
       <button type="button" ref={p.spriteRef} className="unit-hit" tabIndex={p.targetable ? 0 : -1} aria-label={p.targetable ? (p.targetLabel ?? p.name) : p.name}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') p.onHover?.(true, false); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') p.onHover?.(false, false); }}
         onFocus={() => p.targetable && p.onHover?.(true, false)} onClick={(e) => p.onPick?.((e.nativeEvent as PointerEvent).pointerType === 'touch')}>

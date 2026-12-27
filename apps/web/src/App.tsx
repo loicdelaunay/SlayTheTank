@@ -17,7 +17,7 @@ import { LegalPage } from './screens/Legal.tsx';
 import { EventRoom, MapRoom, RestRoom, RewardRoom, ShopRoom } from './screens/Rooms.tsx';
 import { SettingsPage } from './screens/Settings.tsx';
 import { Title } from './screens/Title.tsx';
-import { attach, detach, useGame } from './store/game.ts';
+import { attach, detach, fighting, useGame } from './store/game.ts';
 import { rememberRun, wasPlaying } from './store/lastRun.ts';
 import { useSession } from './store/session.ts';
 import { useSettings } from './store/settings.ts';
@@ -37,7 +37,7 @@ export function trackFor(v: RunView): Track {
 /** Écran de la partie. Le combat reste affiché le temps que ses dernières animations se terminent. */
 export function RunScreen() {
   const view = useGame((s) => s.view), stage = useGame((s) => s.stage), busy = useGame((s) => s.queue.length > 0), result = useGame((s) => s.result);
-  const linger = !!view && !view.combat && busy && !!stage;
+  const linger = !!view && !fighting(view) && busy && !!stage;
   const shown = linger ? stage : view;
   const track = shown ? trackFor(shown) : null;
   useEffect(() => { if (track) playMusic(track); }, [track]);
