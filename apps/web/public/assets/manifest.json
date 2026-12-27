@@ -405,8 +405,18 @@
    "w": 640,
    "h": 480
   },
+  "card/casemate-renfort": {
+   "src": "/assets/card/casemate-renfort.71ee9bd6.webp",
+   "w": 640,
+   "h": 480
+  },
   "card/casemate-retenir-son-souffle": {
    "src": "/assets/card/casemate-retenir-son-souffle.032a4334.webp",
+   "w": 640,
+   "h": 480
+  },
+  "card/casemate-silence-radio": {
+   "src": "/assets/card/casemate-silence-radio.f7272006.webp",
    "w": 640,
    "h": 480
   },
@@ -1305,6 +1315,11 @@
    "w": 1280,
    "h": 720
   },
+  "event/ev-figurine": {
+   "src": "/assets/event/ev-figurine.7b420de8.webp",
+   "w": 1280,
+   "h": 720
+  },
   "event/ev-gants-blancs": {
    "src": "/assets/event/ev-gants-blancs.1c6d0304.webp",
    "w": 1280,
@@ -1400,6 +1415,11 @@
    "w": 256,
    "h": 256
   },
+  "potion/potion-colis-postal": {
+   "src": "/assets/potion/potion-colis-postal.d0efd98d.webp",
+   "w": 256,
+   "h": 256
+  },
   "potion/potion-colle-rapide": {
    "src": "/assets/potion/potion-colle-rapide.ba1aa7ee.webp",
    "w": 256,
@@ -1407,6 +1427,16 @@
   },
   "potion/potion-dissolvant": {
    "src": "/assets/potion/potion-dissolvant.4c681536.webp",
+   "w": 256,
+   "h": 256
+  },
+  "potion/potion-durcisseur": {
+   "src": "/assets/potion/potion-durcisseur.0d5a048e.webp",
+   "w": 256,
+   "h": 256
+  },
+  "potion/potion-essence-a-briquet": {
+   "src": "/assets/potion/potion-essence-a-briquet.9697c9da.webp",
    "w": 256,
    "h": 256
   },
@@ -1420,6 +1450,11 @@
    "w": 256,
    "h": 256
   },
+  "potion/potion-kit-complet": {
+   "src": "/assets/potion/potion-kit-complet.d3e12c29.webp",
+   "w": 256,
+   "h": 256
+  },
   "potion/potion-medaille-d-expo": {
    "src": "/assets/potion/potion-medaille-d-expo.65217502.webp",
    "w": 256,
@@ -1427,6 +1462,11 @@
   },
   "potion/potion-obus-de-secours": {
    "src": "/assets/potion/potion-obus-de-secours.0e38ebab.webp",
+   "w": 256,
+   "h": 256
+  },
+  "potion/potion-pansement": {
+   "src": "/assets/potion/potion-pansement.9d5f0cf4.webp",
    "w": 256,
    "h": 256
   },
@@ -1475,6 +1515,11 @@
    "w": 256,
    "h": 256
   },
+  "relic/boss-carapace-de-plomb": {
+   "src": "/assets/relic/boss-carapace-de-plomb.5574ca17.webp",
+   "w": 256,
+   "h": 256
+  },
   "relic/boss-carnet-de-commandes": {
    "src": "/assets/relic/boss-carnet-de-commandes.ffa0ea6e.webp",
    "w": 256,
@@ -1495,8 +1540,38 @@
    "w": 256,
    "h": 256
   },
+  "relic/boss-moteur-gonfle": {
+   "src": "/assets/relic/boss-moteur-gonfle.9ab114fd.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/boss-plateau-tournant": {
+   "src": "/assets/relic/boss-plateau-tournant.37a2956d.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/boss-rechaud-a-alcool": {
+   "src": "/assets/relic/boss-rechaud-a-alcool.cde8b263.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/boss-tourelle-bloquee": {
+   "src": "/assets/relic/boss-tourelle-bloquee.b2d368df.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/casemate-bipied": {
+   "src": "/assets/relic/casemate-bipied.fdffa5be.webp",
+   "w": 256,
+   "h": 256
+  },
   "relic/casemate-lunette": {
    "src": "/assets/relic/casemate-lunette.db71b658.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/casemate-table-de-tir": {
+   "src": "/assets/relic/casemate-table-de-tir.b8d0e0d8.webp",
    "w": 256,
    "h": 256
   },
@@ -1520,6 +1595,11 @@
    "w": 256,
    "h": 256
   },
+  "relic/evt-figurine-chef": {
+   "src": "/assets/relic/evt-figurine-chef.a5e152d5.webp",
+   "w": 256,
+   "h": 256
+  },
   "relic/evt-loupe-felee": {
    "src": "/assets/relic/evt-loupe-felee.93bd5a80.webp",
    "w": 256,
@@ -1527,6 +1607,11 @@
   },
   "relic/evt-notice-manquante": {
    "src": "/assets/relic/evt-notice-manquante.b9d354ac.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/evt-tube-de-colle": {
+   "src": "/assets/relic/evt-tube-de-colle.043ea016.webp",
    "w": 256,
    "h": 256
   },
@@ -1590,6 +1675,11 @@
    "w": 256,
    "h": 256
   },
+  "relic/relic-chiffon-d-atelier": {
+   "src": "/assets/relic/relic-chiffon-d-atelier.e4f10166.webp",
+   "w": 256,
+   "h": 256
+  },
   "relic/relic-classeur-a-decalques": {
    "src": "/assets/relic/relic-classeur-a-decalques.13a054f3.webp",
    "w": 256,
@@ -1600,8 +1690,18 @@
    "w": 256,
    "h": 256
   },
+  "relic/relic-coque-doublee": {
+   "src": "/assets/relic/relic-coque-doublee.3eebd95e.webp",
+   "w": 256,
+   "h": 256
+  },
   "relic/relic-couches-fines": {
    "src": "/assets/relic/relic-couches-fines.f0a8bd2f.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/relic-cure-dent": {
+   "src": "/assets/relic/relic-cure-dent.5092a9be.webp",
    "w": 256,
    "h": 256
   },
@@ -1635,6 +1735,11 @@
    "w": 256,
    "h": 256
   },
+  "relic/relic-lampe-d-etabli": {
+   "src": "/assets/relic/relic-lampe-d-etabli.e1686b75.webp",
+   "w": 256,
+   "h": 256
+  },
   "relic/relic-lime-aiguille": {
    "src": "/assets/relic/relic-lime-aiguille.662111a5.webp",
    "w": 256,
@@ -1647,6 +1752,11 @@
   },
   "relic/relic-obus-porte-bonheur": {
    "src": "/assets/relic/relic-obus-porte-bonheur.f06b7fe8.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/relic-petards-de-fete": {
+   "src": "/assets/relic/relic-petards-de-fete.65e5ad2c.webp",
    "w": 256,
    "h": 256
   },
@@ -1690,6 +1800,11 @@
    "w": 256,
    "h": 256
   },
+  "relic/relic-seringue-de-resine": {
+   "src": "/assets/relic/relic-seringue-de-resine.f4e1e13e.webp",
+   "w": 256,
+   "h": 256
+  },
   "relic/relic-support-en-liege": {
    "src": "/assets/relic/relic-support-en-liege.51aadd34.webp",
    "w": 256,
@@ -1727,6 +1842,21 @@
   },
   "relic/relic-vernis-craqueleur": {
    "src": "/assets/relic/relic-vernis-craqueleur.f0757e39.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/rempart-jupes": {
+   "src": "/assets/relic/rempart-jupes.9d9f8e3a.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/rempart-miroir": {
+   "src": "/assets/relic/rempart-miroir.49a6376f.webp",
+   "w": 256,
+   "h": 256
+  },
+  "relic/rempart-plaque": {
+   "src": "/assets/relic/rempart-plaque.521a8d62.webp",
    "w": 256,
    "h": 256
   },
@@ -1769,6 +1899,11 @@
    "src": "/assets/tank/billard.52fbc222.webp",
    "w": 900,
    "h": 602
+  },
+  "tank/casemate": {
+   "src": "/assets/tank/casemate.02a0a0bd.webp",
+   "w": 900,
+   "h": 468
   },
   "tank/demonteur": {
    "src": "/assets/tank/demonteur.7e2680e8.webp",
