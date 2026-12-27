@@ -61,7 +61,7 @@ export async function publish(ctx: Ctx): Promise<Manifest> {
     } else if (asset) {
       const spec = SPECS[asset.family], check = await inspect(take.path, spec);
       if (check.blocking) { problems.push(`${key} : ${check.issues.join(', ')}, non publiée (le dessin provisoire reste affiché)`); continue; }
-      const img = await render(take.path, spec, !!pick.flip);
+      const img = await render(take.path, spec, !!pick.flip, pick.patch);
       next.images[key] = { src: put(`${key}.${digest(img.data)}.webp`, img.data), w: img.w, h: img.h };
       bytes += img.data.length;
     }

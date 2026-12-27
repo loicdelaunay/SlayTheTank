@@ -35,7 +35,7 @@ const potions: PotionDef[] = [
     id: 'potion-pansement', name: { fr: 'Pansement adhésif', en: 'Sticking Plaster' }, rarity: 'common', target: 'none',
     effects: [{ op: 'heal', n: 10, to: 'self' }],
     anytime: [{ op: 'heal', n: 10 }],
-    art: 'A beige adhesive bandage stuck over a ragged hole in the side of a small green model tank, edges slightly wrinkled',
+    art: 'A beige adhesive bandage stuck over a ragged hole in the side of a small round green toy tank with big button-like wheels, edges slightly wrinkled',
   },
   {
     id: 'potion-essence-a-briquet', name: { fr: 'Essence à briquet', en: 'Lighter Fluid' }, rarity: 'common', target: 'enemy',

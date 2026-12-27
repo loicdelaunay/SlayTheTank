@@ -33,7 +33,7 @@ const tanks: TankDef[] = [
     deck: starterDeck('casemate'),
     relic: 'casemate-lunette',
     look: { size: 'l', hull: 'sloped', turret: 'casemate', gun: 'huge', paint: '#C8A45C', accent: '#7A5B2E', camo: 'stripes', extras: ['tarp', 'tools', 'antenna'] },
-    art: 'A low wide turretless tank destroyer scale model, sloped sand-yellow hull with brown airbrushed stripes, one enormous long gun in a thick round mantlet, small owl decal on the side',
+    art: 'A low turretless tank hunter model like a crouching beetle: smooth domed sand-yellow shell, brown stripes, brass periscope, three huge spoked wheels per side, one enormous long gun from a ball mount, small owl decal',
   },
   {
     id: 'billard',

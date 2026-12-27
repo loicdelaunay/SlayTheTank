@@ -236,7 +236,7 @@ const act1: EventDef[] = [
         t("Il reste bras tendu, ému. En partant, tu trouves quelques pièces posées dans ta trappe. Tu n'en parleras à personne.", 'He stands there, arm out, moved. As you leave you find a few coins tucked in your hatch. You will tell no one.'),
         [scrap(25)]),
     ],
-    art: 'a tiny painted commander figurine standing proudly on a worn pink eraser, one arm pointing forward, long shadow stretching across the workbench toward the viewer',
+    art: 'a comical round-bellied toy captain with a white moustache, yellow raincoat and sewing thimble for a helmet, standing proudly on a pink eraser with a toy telescope, long shadow across the workbench',
   },
   {
     id: 'ev-pinces', acts: [1], title: t('Pinces coincées', 'Stuck Tweezers'),

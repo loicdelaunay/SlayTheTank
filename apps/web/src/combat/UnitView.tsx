@@ -8,7 +8,7 @@ import { TEXT_SCALE, useSettings } from '../store/settings.ts';
 import { HpBar } from '../ui/kit.tsx';
 import { RichText } from '../ui/RichText.tsx';
 import { Tip, TipGroup } from '../ui/tip.tsx';
-import type { Slot } from './layout.ts';
+import { plateAt, type Slot } from './layout.ts';
 import type { UnitDisp } from './playback.ts';
 
 /** Repère d'un joueur : couleur ET numéro. */
@@ -97,9 +97,10 @@ export const UnitView = memo(function UnitView(p: Props) {
   if (!def) return null;
   const { slot, disp, traits } = p;
   const asset = `${p.side === 'enemy' ? 'enemy' : 'tank'}/${p.def}`;
-  const style = { left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: slot.z, '--room': `${Math.round(slot.room)}px` } as CSSProperties;
+  const img = assetImage(asset);
+  const style = { left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: slot.z, '--room': `${Math.round(slot.room)}px`, ...(img && { '--plate-at': `${(plateAt(slot, img, p.side === 'enemy') * 100).toFixed(1)}%` }) } as CSSProperties;
   return (
-    <div className={`unit unit-${p.side} ${assetImage(asset) ? 'photo' : ''} ${slot.compact ? 'compact' : ''} ${disp.alive ? '' : 'dead'} ${p.targetable ? 'targetable' : ''} ${p.hovered ? 'hovered' : ''}`} style={style} data-unit={p.id} data-anchor={p.id}>
+    <div className={`unit unit-${p.side} ${img ? 'photo' : ''} ${slot.compact ? 'compact' : ''} ${disp.alive ? '' : 'dead'} ${p.targetable ? 'targetable' : ''} ${p.hovered ? 'hovered' : ''}`} style={style} data-unit={p.id} data-anchor={p.id}>
       <button type="button" ref={p.spriteRef} className="unit-hit" tabIndex={p.targetable ? 0 : -1} aria-label={p.targetable ? (p.targetLabel ?? p.name) : p.name}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') p.onHover?.(true, false); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') p.onHover?.(false, false); }}
         onFocus={() => p.targetable && p.onHover?.(true, false)} onClick={(e) => p.onPick?.((e.nativeEvent as PointerEvent).pointerType === 'touch')}>

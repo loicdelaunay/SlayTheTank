@@ -9,6 +9,19 @@ const RATIO = 214 / 340;
 export const HULL_X = 0.61;
 export const PLATE = { full: 104, compact: 82, foot: 30, footCompact: 24 } as const;
 
+/** Hauteur, en fraction du cadre, où s'accroche la plaque d'un dessin provisoire. */
+const PLATE_AT = 0.87;
+/**
+ * Où accrocher la plaque d'une image détourée : juste au-dessus de l'engin, qu'il soit trapu ou tout en hauteur.
+ * L'image tient dans 94 % × 86 % du cadre, posée à 12 % du bas (`.tank img` dans base.css). La plaque ne monte
+ * jamais plus haut que la place prévue pour elle au-dessus du terrain.
+ */
+export function plateAt(slot: Pick<Slot, 'y' | 'h' | 'compact'>, img: { w: number; h: number }, enemy: boolean): number {
+  const top = 0.12 + Math.min(0.86, 0.94 / RATIO / (img.w / img.h)), gap = (slot.compact ? 3 : 10) / slot.h;
+  const spare = enemy ? Math.max(0, slot.y - (slot.compact ? PLATE.compact : PLATE.full)) / slot.h : 0;
+  return Math.min(top + gap, PLATE_AT + spare);
+}
+
 /** Largeur sous laquelle combat.css passe au format « téléphone debout ». */
 export const PHONE_W = 560;
 /** `photo` : images détourées, où le tank occupe toute la largeur du cadre. */

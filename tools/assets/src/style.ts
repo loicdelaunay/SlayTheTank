@@ -44,9 +44,9 @@ const DESIGN = 'an original, slightly caricatured invention of the modeller, kit
 const FANCIFUL = 'Any tank in the scene is a whimsical invented miniature: a plump rounded hull like a bread loaf, a smooth dome turret like a bottle cap or a thimble, a plain brass-tube gun, a single row of three or four big identical button-like road wheels under wide smooth mudguards.';
 const DESIGNS: Partial<Record<Family, string>> = {
   enemy: `The vehicle is ${DESIGN}.`, tank: `The vehicle is ${DESIGN}.`,
-  card: FANCIFUL, event: FANCIFUL,
+  card: FANCIFUL, event: FANCIFUL, relic: FANCIFUL, potion: FANCIFUL,
 };
-const EXCLUSIONS = 'Paint jars, tubes, boxes and tools are completely plain: solid-colour lids, bare glass, unprinted cardboard, never a brand. Every surface is blank and unmarked: no letters, words, numbers, logos, labels, captions or watermarks anywhere. All vehicles are invented toy designs, never a real-world tank. Decals are only small animals or simple geometric shapes: no national insignia, flags, crosses or stars. People appear only if the subject mentions them, as plastic figurines or as the hands of the hobbyist. No blood.';
+const EXCLUSIONS = 'Paint jars, tubes, boxes and tools are completely plain: solid-colour lids, bare glass, unprinted cardboard, never a brand. Every surface is blank and unmarked: no letters, words, numbers, logos, labels, captions or watermarks anywhere. All vehicles are invented toy designs, never a real-world tank. Decals are only small animals or simple geometric shapes: no national insignia, flags, crosses or stars. People appear only if the subject mentions them, as whimsical civilian-looking toy figurines without any military uniform or peaked cap, or as the hands of the hobbyist. No blood.';
 
 const CUTOUT_VEHICLE = (side: 'left' | 'right'): string =>
   `Isolated subject, studio product cutout on a transparent background: exactly one complete model vehicle in strict side profile, its front and its gun pointing to the ${side} edge of the image. The whole vehicle is visible, tracks or wheels level, centred, filling about 85% of the width with a small empty margin on all four sides, the gun barrel fully inside the frame. ` +

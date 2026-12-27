@@ -41,9 +41,37 @@ export async function inspect(input: Buffer | string, spec: FamilySpec): Promise
   return { w, h, issues, blocking };
 }
 
+type Zone = readonly [x: number, y: number, w: number, h: number];
+/**
+ * Repeint de petites zones (logo sur un pot...) : chaque colonne devient un dégradé entre ce qu'il y a juste au-dessus
+ * et juste au-dessous. Sur une étiquette floue, le raccord ne se voit pas, même contre le bord du pot.
+ */
+async function patchZones(input: Buffer | string, zones: readonly Zone[]): Promise<Buffer> {
+  const { data, info: { width, height, channels } } = await sharp(input).raw().toBuffer({ resolveWithObject: true });
+  for (const [zx, zy, zw, zh] of zones) {
+    const x0 = Math.round(zx * width), y0 = Math.round(zy * height), x1 = Math.min(width, Math.round((zx + zw) * width)), y1 = Math.min(height, Math.round((zy + zh) * height));
+    const r = Math.max(1, Math.round((x1 - x0) * 0.06)), edge = (cx: number, y: number, c: number): number => {
+      let sum = 0, n = 0;
+      for (let x = Math.max(0, cx - r); x <= Math.min(width - 1, cx + r); x++) for (let dy = 0; dy < 3; dy++) {
+        const yy = Math.min(height - 1, Math.max(0, y < y0 ? y - dy : y + dy));
+        sum += data[(yy * width + x) * channels + c] ?? 0; n++;
+      }
+      return sum / n;
+    };
+    for (let x = x0; x < x1; x++) {
+      const top = [0, 1, 2].map((c) => edge(x, y0 - 1, c)), bottom = [0, 1, 2].map((c) => edge(x, y1, c)), light = (p: number[]): number => (p[0]! + p[1]! + p[2]!) / 3;
+      // Un des deux bords touche le bouchon ou l'ombre : on ne garde que l'autre, celui de l'étiquette claire.
+      const gap = light(top) - light(bottom), from = gap < -14 ? bottom : top, to = gap > 14 ? top : bottom;
+      for (let y = y0; y < y1; y++) for (let c = 0; c < 3; c++) data[(y * width + x) * channels + c] = Math.round(from[c]! + (to[c]! - from[c]!) * (y - y0 + 1) / (y1 - y0 + 1));
+    }
+  }
+  return sharp(data, { raw: { width, height, channels } }).png().toBuffer();
+}
+
 export interface Rendered { data: Buffer; w: number; h: number }
 /** Image finale : plein cadre recadré au format exact, ou sujet détouré rogné au plus près. */
-export async function render(input: Buffer | string, spec: FamilySpec, flip: boolean): Promise<Rendered> {
+export async function render(source: Buffer | string, spec: FamilySpec, flip: boolean, patch?: readonly Zone[]): Promise<Rendered> {
+  const input = patch?.length ? await patchZones(source, patch) : source;
   const { out } = spec;
   let img = sharp(input).toColourspace('srgb');
   if (spec.cutout) {

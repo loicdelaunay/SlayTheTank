@@ -5,7 +5,7 @@ import { pickSegments, placeChips, shellsEach, type Rect } from '../src/combat/c
 import { nextTip, placeBubble, type CoachScene } from '../src/combat/coach.ts';
 import { END_GATE, hush, newGate, pressEnd } from '../src/combat/endgate.ts';
 import { MIN_TOUCH, needsTwoRows, placeBig, planHand } from '../src/combat/handLayout.ts';
-import { layoutStage } from '../src/combat/layout.ts';
+import { layoutStage, plateAt } from '../src/combat/layout.ts';
 import { logLine } from '../src/combat/Log.tsx';
 import { enemyName, moveName } from '../src/combat/names.ts';
 import { cardTarget, mustAim, potionTarget, targetsOf } from '../src/combat/targeting.ts';
@@ -217,5 +217,18 @@ describe('texte des cartes', () => {
   it('ne compare deux versions que si leurs valeurs se correspondent', () => {
     expect(sameShape('Inflige {dmg:9}, PEN {pen:5}.', 'Inflige {dmg:11}, PEN {pen:7}. **Épuise**.')).toBe(true);
     expect(sameShape('Gagne {plating:5}.', 'Pioche 1. Inflige {dmg:5}.')).toBe(false);
+  });
+});
+
+describe('plaque au-dessus des images détourées', () => {
+  const slot = { y: 200, h: 200, compact: false };
+  it('suit la hauteur réelle de l’engin', () => {
+    const low = plateAt(slot, { w: 900, h: 320 }, true), tall = plateAt(slot, { w: 640, h: 640 }, true);
+    expect(low).toBeLessThan(0.75);
+    expect(tall).toBeGreaterThan(0.98);
+  });
+  it('reste sous la barre du haut quand le terrain est bas', () => {
+    expect(plateAt({ y: 104, h: 200, compact: false }, { w: 640, h: 640 }, true)).toBeCloseTo(0.87);
+    expect(plateAt(slot, { w: 640, h: 640 }, false)).toBeCloseTo(0.87);
   });
 });

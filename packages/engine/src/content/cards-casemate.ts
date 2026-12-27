@@ -30,7 +30,7 @@ const cards: CardDef[] = [
     cost: 1, target: 'none',
     effects: [{ op: 'plating', n: 5, to: 'self' }],
     up: { effects: [{ op: 'plating', n: 8, to: 'self' }] },
-    art: 'Three real twigs cut like tiny logs, tied with brown sewing thread against the flank of a sand-yellow tank destroyer model, bark texture in close-up',
+    art: 'Three real twigs cut like tiny logs, tied with brown sewing thread against the flank of a plump sand-yellow toy tank with button-like wheels, bark texture in close-up',
   },
   {
     id: 'casemate-special-1', pool: 'casemate', rarity: 'starter', type: 'maneuver',
@@ -374,7 +374,7 @@ const cards: CardDef[] = [
         { op: 'power', hook: { on: 'turnStart', perCombat: 1, do: [{ op: 'energy', n: 2 }] } },
       ],
     },
-    art: 'A plastic radio operator figurine with oversized headphones, finger pressed to its lips, unplugged cable dangling from a tiny scratch-built radio set',
+    art: 'A comical toy radio operator in a striped jumper, orange bobble hat and enormous headphones, finger pressed to its lips, unplugged cable dangling from a tiny scratch-built radio set',
   },
   {
     id: 'casemate-onde-de-choc', pool: 'casemate', rarity: 'rare', type: 'system',

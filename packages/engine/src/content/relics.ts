@@ -511,7 +511,7 @@ const events: RelicDef[] = [
     id: 'evt-figurine-chef', name: { fr: 'Figurine du chef', en: 'Commander Figure' }, rarity: 'event',
     hooks: [{ on: 'combatStart', do: [{ op: 'status', id: 'puissance', n: 1, to: 'self' }, { op: 'status', id: 'calibrage', n: 1, to: 'self' }] }],
     flavor: { fr: 'Le bras levé, personne ne sait vers quoi.', en: 'Arm raised, nobody knows at what.' },
-    art: 'A tiny painted plastic tank commander standing in an open hatch, one arm pointing forward and binoculars hanging on his chest',
+    art: 'A comical round-bellied toy captain with a white moustache, yellow raincoat and sewing thimble for a helmet, popping out of a round brass hatch with a toy telescope',
   },
   {
     id: 'evt-tube-de-colle', name: { fr: 'Tube de colle géant', en: 'Giant Glue Tube' }, rarity: 'event',

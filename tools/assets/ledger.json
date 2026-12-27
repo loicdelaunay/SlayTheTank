@@ -1,7 +1,7 @@
 {
  "note": "Écrit par tools/assets. Dépenses Google en dollars. Ne pas modifier à la main.",
  "capUsd": 100,
- "committedUsd": 28.24783,
+ "committedUsd": 25.13248,
  "entries": [
   {
    "id": "b001",
@@ -129,7 +129,7 @@
    "kind": "batch",
    "at": "2026-12-26T11:34:56.620Z",
    "label": "toutes les images",
-   "status": "sent",
+   "status": "done",
    "dir": "angle-mort/batch/2026-12-26-bfc80db2",
    "items": [
     "tank/casemate 2 ac5b58a9",
@@ -893,7 +893,11 @@
     "bg/1-title 2 d102d024"
    ],
    "reservedUsd": 24.69725,
-   "job": "9159334143190892544"
+   "job": "9159334143190892544",
+   "actualUsd": 19.82323,
+   "failed": {
+    "relic/evt-figurine-chef 2": "refusée par le filtre de sécurité"
+   }
   },
   {
    "id": "m011",
@@ -1317,6 +1321,72 @@
    ],
    "reservedUsd": 0.08,
    "actualUsd": 0.08
+  },
+  {
+   "id": "b045",
+   "kind": "batch",
+   "at": "2026-12-27T01:34:39.690Z",
+   "label": "tank/casemate,event/ev-figurine,card/casemate-silence-radio,card/casemate-renfort,relic/evt-figurine-chef,relic/boss-carapace-de-plomb,relic/boss-moteur-gonfle,relic/boss-plateau-tournant,relic/boss-rechaud-a-alcool,relic/boss-tourelle-bloquee,relic/casemate-bipied,relic/casemate-table-de-tir,relic/evt-tube-de-colle,relic/relic-chiffon-d-atelier,relic/relic-coque-doublee,relic/relic-cure-dent,relic/relic-lampe-d-etabli,relic/relic-petards-de-fete,relic/relic-seringue-de-resine,relic/rempart-jupes,relic/rempart-miroir,relic/rempart-plaque,potion/potion-pansement,potion/potion-durcisseur,potion/potion-essence-a-briquet,potion/potion-kit-complet,potion/potion-colis-postal",
+   "status": "sent",
+   "dir": "angle-mort/batch/2026-12-27-40fab7bd",
+   "items": [
+    "tank/casemate 1 4cd6d38b",
+    "tank/casemate 2 4cd6d38b",
+    "card/casemate-renfort 1 d7425613",
+    "card/casemate-renfort 2 d7425613",
+    "card/casemate-silence-radio 1 4c940cc2",
+    "card/casemate-silence-radio 2 4c940cc2",
+    "relic/rempart-plaque 1 f4724235",
+    "relic/rempart-plaque 2 f4724235",
+    "relic/relic-cure-dent 1 65cb0b5e",
+    "relic/relic-cure-dent 2 65cb0b5e",
+    "relic/relic-chiffon-d-atelier 1 75224720",
+    "relic/relic-chiffon-d-atelier 2 75224720",
+    "relic/relic-lampe-d-etabli 1 d5c4ed26",
+    "relic/relic-lampe-d-etabli 2 d5c4ed26",
+    "relic/relic-petards-de-fete 1 7ced467d",
+    "relic/relic-petards-de-fete 2 7ced467d",
+    "relic/casemate-bipied 1 3214c3c5",
+    "relic/casemate-bipied 2 3214c3c5",
+    "relic/rempart-jupes 1 7f0122fd",
+    "relic/rempart-jupes 2 7f0122fd",
+    "relic/relic-seringue-de-resine 1 c6d34006",
+    "relic/relic-seringue-de-resine 2 c6d34006",
+    "relic/casemate-table-de-tir 1 6c1ad602",
+    "relic/casemate-table-de-tir 2 6c1ad602",
+    "relic/rempart-miroir 1 0fbf30e4",
+    "relic/rempart-miroir 2 0fbf30e4",
+    "relic/relic-coque-doublee 1 6d6a01f7",
+    "relic/relic-coque-doublee 2 6d6a01f7",
+    "relic/boss-moteur-gonfle 1 79d2731d",
+    "relic/boss-moteur-gonfle 2 79d2731d",
+    "relic/boss-rechaud-a-alcool 1 7c155744",
+    "relic/boss-rechaud-a-alcool 2 7c155744",
+    "relic/boss-carapace-de-plomb 1 f1703ecf",
+    "relic/boss-carapace-de-plomb 2 f1703ecf",
+    "relic/boss-tourelle-bloquee 1 2f0dfb6f",
+    "relic/boss-tourelle-bloquee 2 2f0dfb6f",
+    "relic/boss-plateau-tournant 1 b2d5de68",
+    "relic/boss-plateau-tournant 2 b2d5de68",
+    "relic/evt-figurine-chef 1 966d7b4c",
+    "relic/evt-figurine-chef 2 966d7b4c",
+    "relic/evt-tube-de-colle 1 f3199cb1",
+    "relic/evt-tube-de-colle 2 f3199cb1",
+    "potion/potion-pansement 1 f80702b6",
+    "potion/potion-pansement 2 f80702b6",
+    "potion/potion-essence-a-briquet 1 75416fed",
+    "potion/potion-essence-a-briquet 2 75416fed",
+    "potion/potion-colis-postal 1 b30dd83f",
+    "potion/potion-colis-postal 2 b30dd83f",
+    "potion/potion-durcisseur 1 61214dc5",
+    "potion/potion-durcisseur 2 61214dc5",
+    "potion/potion-kit-complet 1 b831c81b",
+    "potion/potion-kit-complet 2 b831c81b",
+    "event/ev-figurine 1 15fe5f39",
+    "event/ev-figurine 2 15fe5f39"
+   ],
+   "reservedUsd": 1.75867,
+   "job": "1177202981955698688"
   }
  ]
 }

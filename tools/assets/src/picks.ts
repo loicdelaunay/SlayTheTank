@@ -4,7 +4,11 @@ import { writeJson } from './files.ts';
 import { isRecord, str } from './json.ts';
 
 /** Choix retenu pour un élément : la prise, et ses retouches de publication. */
-export interface Choice { take: string; flip?: true; loop?: [number, number] }
+export interface Choice {
+  take: string; flip?: true; loop?: [number, number];
+  /** Petites zones à repeindre avant publication (logo sur un pot...) : gauche, haut, largeur, hauteur, en fraction de l'image. S'écrit à la main dans picks.json. */
+  patch?: [number, number, number, number][];
+}
 /** Image de référence d'une famille, rangée dans le seau. */
 export interface Reference { object: string; mime: string; from: string }
 

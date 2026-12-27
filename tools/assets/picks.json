@@ -1,6 +1,1003 @@
 {
  "refs": {},
  "picks": {
+  "bg/1-combat": {
+   "take": "b010-2"
+  },
+  "bg/1-map": {
+   "take": "b010-1"
+  },
+  "bg/1-rest": {
+   "take": "b010-1"
+  },
+  "bg/1-shop": {
+   "take": "b010-1"
+  },
+  "bg/1-title": {
+   "take": "b010-2"
+  },
+  "bg/2-combat": {
+   "take": "b010-2"
+  },
+  "bg/2-map": {
+   "take": "b010-2"
+  },
+  "bg/2-rest": {
+   "take": "b010-2"
+  },
+  "bg/2-shop": {
+   "take": "b010-2"
+  },
+  "bg/3-combat": {
+   "take": "b010-1"
+  },
+  "bg/3-map": {
+   "take": "b010-2"
+  },
+  "bg/3-rest": {
+   "take": "b010-2"
+  },
+  "bg/3-shop": {
+   "take": "b010-1"
+  },
+  "card/billard-angle-ouvert": {
+   "take": "b010-2"
+  },
+  "card/billard-bande-de-velours": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.0,
+     0.4292,
+     0.0328,
+     0.0771
+    ]
+   ]
+  },
+  "card/billard-bille-en-tete": {
+   "take": "b010-2"
+  },
+  "card/billard-bille-fetiche": {
+   "take": "b010-2"
+  },
+  "card/billard-cadence-folle": {
+   "take": "b010-2"
+  },
+  "card/billard-carrosserie-cabossee": {
+   "take": "b010-2"
+  },
+  "card/billard-contourner": {
+   "take": "b010-2"
+  },
+  "card/billard-coup-de-procede": {
+   "take": "b010-2"
+  },
+  "card/billard-coup-du-siecle": {
+   "take": "b010-1"
+  },
+  "card/billard-craie-grasse": {
+   "take": "b010-1"
+  },
+  "card/billard-derapage": {
+   "take": "b010-2"
+  },
+  "card/billard-effet-retro": {
+   "take": "b010-1"
+  },
+  "card/billard-eparpiller": {
+   "take": "b010-1"
+  },
+  "card/billard-etincelles": {
+   "take": "b010-2"
+  },
+  "card/billard-gratter": {
+   "take": "b010-2"
+  },
+  "card/billard-grele-de-plombs": {
+   "take": "b010-2"
+  },
+  "card/billard-marquer-le-point": {
+   "take": "b010-2"
+  },
+  "card/billard-passe-passe": {
+   "take": "b010-1"
+  },
+  "card/billard-pichenette": {
+   "take": "b010-2"
+  },
+  "card/billard-pied-au-plancher": {
+   "take": "b010-2"
+  },
+  "card/billard-poignee-de-billes": {
+   "take": "b010-2"
+  },
+  "card/billard-poudre-aux-yeux": {
+   "take": "b010-2"
+  },
+  "card/billard-rebond-amorti": {
+   "take": "b010-2"
+  },
+  "card/billard-recharger-en-roulant": {
+   "take": "b010-2"
+  },
+  "card/billard-remettre-en-triangle": {
+   "take": "b010-2"
+  },
+  "card/billard-renfort": {
+   "take": "b010-2"
+  },
+  "card/billard-repolir": {
+   "take": "b010-1"
+  },
+  "card/billard-ricochet-d-ecole": {
+   "take": "b010-2"
+  },
+  "card/billard-rustine": {
+   "take": "b010-1"
+  },
+  "card/billard-serie-en-cours": {
+   "take": "b010-2"
+  },
+  "card/billard-slalom": {
+   "take": "b010-2"
+  },
+  "card/billard-special-1": {
+   "take": "b010-2"
+  },
+  "card/billard-special-2": {
+   "take": "b010-2"
+  },
+  "card/billard-table-rase": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.4828,
+     0.1792,
+     0.0281,
+     0.0208
+    ],
+    [
+     0.5687,
+     0.1729,
+     0.0312,
+     0.0271
+    ],
+    [
+     0.6031,
+     0.1781,
+     0.0266,
+     0.024
+    ]
+   ]
+  },
+  "card/billard-table-truquee": {
+   "take": "b010-2"
+  },
+  "card/billard-tir": {
+   "take": "b010-2"
+  },
+  "card/billard-tirer-dans-le-tas": {
+   "take": "b010-2"
+  },
+  "card/billard-toile-emeri": {
+   "take": "b010-2"
+  },
+  "card/billard-trois-bandes": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.4031,
+     0.2437,
+     0.0406,
+     0.0333
+    ]
+   ]
+  },
+  "card/billard-vitesse-de-pointe": {
+   "take": "b010-1"
+  },
+  "card/casemate-aligner-les-figurines": {
+   "take": "b010-2"
+  },
+  "card/casemate-bache": {
+   "take": "b010-2"
+  },
+  "card/casemate-balayer": {
+   "take": "b010-2"
+  },
+  "card/casemate-caisse-basse": {
+   "take": "b010-2"
+  },
+  "card/casemate-compter-les-trous": {
+   "take": "b010-1"
+  },
+  "card/casemate-coup-de-foret": {
+   "take": "b010-2"
+  },
+  "card/casemate-cueillir": {
+   "take": "b010-2"
+  },
+  "card/casemate-ecrouteuse": {
+   "take": "b010-2"
+  },
+  "card/casemate-embrocher": {
+   "take": "b010-1"
+  },
+  "card/casemate-enfilade": {
+   "take": "b010-2"
+  },
+  "card/casemate-fente-de-vision": {
+   "take": "b010-1"
+  },
+  "card/casemate-filet": {
+   "take": "b010-1"
+  },
+  "card/casemate-grosse-piece": {
+   "take": "b010-2"
+  },
+  "card/casemate-guet-apens": {
+   "take": "b010-2"
+  },
+  "card/casemate-laisser-venir": {
+   "take": "b010-2"
+  },
+  "card/casemate-ligne-de-mire": {
+   "take": "b010-2"
+  },
+  "card/casemate-longue-patience": {
+   "take": "b010-2"
+  },
+  "card/casemate-moteur-coupe": {
+   "take": "b010-1"
+  },
+  "card/casemate-munition-choisie": {
+   "take": "b010-2"
+  },
+  "card/casemate-obus-long": {
+   "take": "b010-2"
+  },
+  "card/casemate-obus-lourd": {
+   "take": "b010-2"
+  },
+  "card/casemate-obus-sous-le-coude": {
+   "take": "b010-2"
+  },
+  "card/casemate-onde-de-choc": {
+   "take": "b010-2"
+  },
+  "card/casemate-plein-fouet": {
+   "take": "b010-1"
+  },
+  "card/casemate-poste-d-affut": {
+   "take": "b010-1",
+   "patch": [
+    [
+     0.0891,
+     0.4437,
+     0.0266,
+     0.0771
+    ]
+   ]
+  },
+  "card/casemate-premier-tir": {
+   "take": "b010-1"
+  },
+  "card/casemate-recul": {
+   "take": "b010-2"
+  },
+  "card/casemate-regler-la-hausse": {
+   "take": "b010-2"
+  },
+  "card/casemate-renfort": {
+   "take": "b010-2"
+  },
+  "card/casemate-retenir-son-souffle": {
+   "take": "b010-2"
+  },
+  "card/casemate-silence-radio": {
+   "take": "b010-2"
+  },
+  "card/casemate-special-1": {
+   "take": "b010-2"
+  },
+  "card/casemate-special-2": {
+   "take": "b010-1"
+  },
+  "card/casemate-telemetre": {
+   "take": "b010-2"
+  },
+  "card/casemate-tir": {
+   "take": "b010-2"
+  },
+  "card/casemate-tir-appuye": {
+   "take": "b010-1"
+  },
+  "card/casemate-tout-le-convoi": {
+   "take": "b010-2"
+  },
+  "card/casemate-tracante": {
+   "take": "b010-2"
+  },
+  "card/casemate-tube-en-laiton": {
+   "take": "b010-2"
+  },
+  "card/casemate-un-seul-obus": {
+   "take": "b010-1"
+  },
+  "card/demonteur-aimant-de-recup": {
+   "take": "b010-1"
+  },
+  "card/demonteur-allumette-longue": {
+   "take": "b010-2"
+  },
+  "card/demonteur-bac-de-recyclage": {
+   "take": "b010-2"
+  },
+  "card/demonteur-bache-d-atelier": {
+   "take": "b010-2"
+  },
+  "card/demonteur-bain-de-decapant": {
+   "take": "b010-2"
+  },
+  "card/demonteur-banc-de-reglage": {
+   "take": "b010-2"
+  },
+  "card/demonteur-batterie-sur-ressorts": {
+   "take": "b010-1"
+  },
+  "card/demonteur-boite-a-moitie-vide": {
+   "take": "b010-2"
+  },
+  "card/demonteur-boulon-de-fronde": {
+   "take": "b010-2"
+  },
+  "card/demonteur-bourrage-de-papier": {
+   "take": "b010-2"
+  },
+  "card/demonteur-caisse-de-vrac": {
+   "take": "b010-2"
+  },
+  "card/demonteur-canon-a-boulons": {
+   "take": "b010-2"
+  },
+  "card/demonteur-coup-de-main": {
+   "take": "b010-1"
+  },
+  "card/demonteur-court-circuit": {
+   "take": "b010-2"
+  },
+  "card/demonteur-demontage-a-chaud": {
+   "take": "b010-2"
+  },
+  "card/demonteur-desossage-integral": {
+   "take": "b010-2"
+  },
+  "card/demonteur-etincelle-contagieuse": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.1812,
+     0.2646,
+     0.0375,
+     0.0479
+    ],
+    [
+     0.2719,
+     0.2385,
+     0.0281,
+     0.0385
+    ]
+   ]
+  },
+  "card/demonteur-fer-trop-chaud": {
+   "take": "b010-2"
+  },
+  "card/demonteur-fouille-du-bac": {
+   "take": "b010-2"
+  },
+  "card/demonteur-garantie-expiree": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.0391,
+     0.2417,
+     0.0266,
+     0.0396
+    ]
+   ]
+  },
+  "card/demonteur-grappe-vide": {
+   "take": "b010-1"
+  },
+  "card/demonteur-moteur-deux-temps": {
+   "take": "b010-2"
+  },
+  "card/demonteur-obus-devisseur": {
+   "take": "b010-2"
+  },
+  "card/demonteur-obus-lime-main": {
+   "take": "b010-2"
+  },
+  "card/demonteur-obus-ramasseur": {
+   "take": "b010-2"
+  },
+  "card/demonteur-pansement-de-ruban": {
+   "take": "b010-1"
+  },
+  "card/demonteur-pied-de-biche": {
+   "take": "b010-2"
+  },
+  "card/demonteur-rafale-de-rivets": {
+   "take": "b010-2"
+  },
+  "card/demonteur-refection-totale": {
+   "take": "b010-2"
+  },
+  "card/demonteur-reflexe-d-atelier": {
+   "take": "b010-2"
+  },
+  "card/demonteur-renfort": {
+   "take": "b010-1"
+  },
+  "card/demonteur-scie-a-ruban": {
+   "take": "b010-2"
+  },
+  "card/demonteur-special-1": {
+   "take": "b010-2"
+  },
+  "card/demonteur-special-2": {
+   "take": "b010-2"
+  },
+  "card/demonteur-tapis-roulant": {
+   "take": "b010-2"
+  },
+  "card/demonteur-tir": {
+   "take": "b010-2"
+  },
+  "card/demonteur-tourelle-chalumeau": {
+   "take": "b010-2"
+  },
+  "card/demonteur-tourelle-de-poche": {
+   "take": "b010-2"
+  },
+  "card/demonteur-troc-de-pieces": {
+   "take": "b010-2"
+  },
+  "card/demonteur-trophee-demonte": {
+   "take": "b010-1"
+  },
+  "card/malus-antenne-tordue": {
+   "take": "b010-2"
+  },
+  "card/malus-bavure": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.2969,
+     0.225,
+     0.0437,
+     0.0708
+    ]
+   ]
+  },
+  "card/malus-eclat": {
+   "take": "b010-1",
+   "patch": [
+    [
+     0.0,
+     0.2542,
+     0.0938,
+     0.0792
+    ]
+   ]
+  },
+  "card/malus-enrayage": {
+   "take": "b010-1"
+  },
+  "card/malus-fissure-cachee": {
+   "take": "b010-2"
+  },
+  "card/malus-notice-dechiree": {
+   "take": "b010-1"
+  },
+  "card/malus-peinture-cloquee": {
+   "take": "b010-2"
+  },
+  "card/malus-piece-manquante": {
+   "take": "b010-1"
+  },
+  "card/malus-rivet-branlant": {
+   "take": "b010-2"
+  },
+  "card/malus-rouille": {
+   "take": "b010-2"
+  },
+  "card/malus-soudure-froide": {
+   "take": "b010-2"
+  },
+  "card/malus-surchauffe": {
+   "take": "b010-1"
+  },
+  "card/neutral-angle-mort": {
+   "take": "b010-2"
+  },
+  "card/neutral-boite-a-rabiot": {
+   "take": "b010-1"
+  },
+  "card/neutral-carnet-d-angles": {
+   "take": "b010-2"
+  },
+  "card/neutral-coup-de-tournevis": {
+   "take": "b010-2"
+  },
+  "card/neutral-etabli-commun": {
+   "take": "b010-2"
+  },
+  "card/neutral-fil-de-laiton": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.0516,
+     0.5896,
+     0.0344,
+     0.0479
+    ],
+    [
+     0.1609,
+     0.5896,
+     0.0375,
+     0.0479
+    ]
+   ]
+  },
+  "card/neutral-fond-de-tiroir": {
+   "take": "b010-2"
+  },
+  "card/neutral-fumee-de-coton": {
+   "take": "b010-2"
+  },
+  "card/neutral-goutte-d-huile": {
+   "take": "b010-2"
+  },
+  "card/neutral-lame-neuve": {
+   "take": "b010-2"
+  },
+  "card/neutral-main-sure": {
+   "take": "b010-2"
+  },
+  "card/neutral-moulage-en-resine": {
+   "take": "b010-2"
+  },
+  "card/neutral-obus-marqueur": {
+   "take": "b010-2"
+  },
+  "card/neutral-papier-de-verre": {
+   "take": "b010-2"
+  },
+  "card/neutral-passe-la-colle": {
+   "take": "b010-1"
+  },
+  "card/neutral-pot-partage": {
+   "take": "b010-2"
+  },
+  "card/neutral-prise-en-tenaille": {
+   "take": "b010-2"
+  },
+  "card/neutral-rafale-de-billes": {
+   "take": "b010-2"
+  },
+  "card/neutral-relire-la-notice": {
+   "take": "b010-2"
+  },
+  "card/neutral-ruban-cache": {
+   "take": "b010-2"
+  },
+  "card/neutral-sacs-de-sable": {
+   "take": "b010-2"
+  },
+  "card/neutral-seche-cheveux": {
+   "take": "b010-2"
+  },
+  "card/neutral-sous-couche": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.0938,
+     0.5021,
+     0.0297,
+     0.0604
+    ]
+   ]
+  },
+  "card/neutral-theoreme-du-rebond": {
+   "take": "b010-1",
+   "patch": [
+    [
+     0.6859,
+     0.2479,
+     0.0391,
+     0.0417
+    ]
+   ]
+  },
+  "card/neutral-tir-de-biais": {
+   "take": "b010-1",
+   "patch": [
+    [
+     0.0,
+     0.15,
+     0.0141,
+     0.0833
+    ]
+   ]
+  },
+  "card/neutral-tir-de-reglage": {
+   "take": "b010-2"
+  },
+  "card/neutral-vider-le-pot": {
+   "take": "b010-1"
+  },
+  "card/neutral-voile-aerographe": {
+   "take": "b010-1"
+  },
+  "card/rempart-arracher-sa-plaque": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.2188,
+     0.6271,
+     0.0406,
+     0.0417
+    ]
+   ]
+  },
+  "card/rempart-avalanche-de-tole": {
+   "take": "b010-2"
+  },
+  "card/rempart-bord-de-tole": {
+   "take": "b010-2"
+  },
+  "card/rempart-bordee": {
+   "take": "b010-2"
+  },
+  "card/rempart-briques-de-pate": {
+   "take": "b010-2"
+  },
+  "card/rempart-cale-en-carton": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.0406,
+     0.4521,
+     0.0297,
+     0.0437
+    ]
+   ]
+  },
+  "card/rempart-canon-court": {
+   "take": "b010-2"
+  },
+  "card/rempart-chrome-miroir": {
+   "take": "b010-2"
+  },
+  "card/rempart-cloche-de-verre": {
+   "take": "b010-2"
+  },
+  "card/rempart-colle-lente": {
+   "take": "b010-2"
+  },
+  "card/rempart-contrepoids": {
+   "take": "b010-1"
+  },
+  "card/rempart-coup-d-oeil": {
+   "take": "b010-1"
+  },
+  "card/rempart-coup-de-masse": {
+   "take": "b010-2"
+  },
+  "card/rempart-crever-optique": {
+   "take": "b010-2"
+  },
+  "card/rempart-demi-tour": {
+   "take": "b010-2"
+  },
+  "card/rempart-detour-pesant": {
+   "take": "b010-2"
+  },
+  "card/rempart-double-epaisseur": {
+   "take": "b010-1"
+  },
+  "card/rempart-epaule-contre-epaule": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.7578,
+     0.2062,
+     0.0187,
+     0.0479
+    ]
+   ]
+  },
+  "card/rempart-jupes-laterales": {
+   "take": "b010-2"
+  },
+  "card/rempart-larguer-du-lest": {
+   "take": "b010-2"
+  },
+  "card/rempart-mastic-epoxy": {
+   "take": "b010-2"
+  },
+  "card/rempart-muraille-au-metre": {
+   "take": "b010-2"
+  },
+  "card/rempart-paravent": {
+   "take": "b010-2"
+  },
+  "card/rempart-pare-chocs": {
+   "take": "b010-2"
+  },
+  "card/rempart-plaque-sur-grappe": {
+   "take": "b010-2"
+  },
+  "card/rempart-point-de-soudure": {
+   "take": "b010-2"
+  },
+  "card/rempart-pointe-de-proue": {
+   "take": "b010-1"
+  },
+  "card/rempart-pose-etudiee": {
+   "take": "b010-2"
+  },
+  "card/rempart-preter-sa-carcasse": {
+   "take": "b010-2"
+  },
+  "card/rempart-renfort": {
+   "take": "b010-2"
+  },
+  "card/rempart-riposte": {
+   "take": "b010-1",
+   "patch": [
+    [
+     0.2781,
+     0.2938,
+     0.0266,
+     0.0729
+    ]
+   ]
+  },
+  "card/rempart-socle-tournant": {
+   "take": "b010-2"
+  },
+  "card/rempart-special-1": {
+   "take": "b010-2",
+   "patch": [
+    [
+     0.9172,
+     0.5458,
+     0.025,
+     0.0625
+    ]
+   ]
+  },
+  "card/rempart-special-2": {
+   "take": "b010-2"
+  },
+  "card/rempart-stratifie-maison": {
+   "take": "b010-2"
+  },
+  "card/rempart-tir": {
+   "take": "b010-2"
+  },
+  "card/rempart-tir-amorti": {
+   "take": "b010-2"
+  },
+  "card/rempart-tir-en-roulant": {
+   "take": "b010-2"
+  },
+  "card/rempart-tole-a-renvoi": {
+   "take": "b010-2"
+  },
+  "card/rempart-vitrine": {
+   "take": "b010-2"
+  },
+  "enemy/aimant": {
+   "take": "b010-2"
+  },
+  "enemy/ballerine": {
+   "take": "b010-1"
+  },
+  "enemy/boite-a-diable": {
+   "take": "b010-2"
+  },
+  "enemy/boule-de-noel": {
+   "take": "b010-2"
+  },
+  "enemy/briquet": {
+   "take": "b010-2"
+  },
+  "enemy/capsule": {
+   "take": "b010-2"
+  },
+  "enemy/carton-pate": {
+   "take": "b010-1"
+  },
+  "enemy/casse-noix": {
+   "take": "b010-1"
+  },
+  "enemy/chef-d-oeuvre": {
+   "take": "b010-1"
+  },
+  "enemy/chrome": {
+   "take": "b010-2"
+  },
+  "enemy/collectionneur": {
+   "take": "b010-1"
+  },
+  "enemy/compresseur": {
+   "take": "b010-2"
+  },
+  "enemy/contrefacon": {
+   "take": "b010-2"
+  },
+  "enemy/contremaitre": {
+   "take": "b010-2"
+  },
+  "enemy/coucou": {
+   "take": "b010-2"
+  },
+  "enemy/englueur": {
+   "take": "b010-1"
+  },
+  "enemy/etau": {
+   "take": "b010-2"
+  },
+  "enemy/forteresse": {
+   "take": "b010-2"
+  },
+  "enemy/gigogne": {
+   "take": "b010-2"
+  },
+  "enemy/gramophone": {
+   "take": "b010-2"
+  },
+  "enemy/grand-circuit": {
+   "take": "b010-1"
+  },
+  "enemy/guetteur": {
+   "take": "b010-2"
+  },
+  "enemy/herisson": {
+   "take": "b010-1"
+  },
+  "enemy/juge": {
+   "take": "b010-2"
+  },
+  "enemy/locotracteur": {
+   "take": "b010-2"
+  },
+  "enemy/mite": {
+   "take": "b010-2"
+  },
+  "enemy/moustique": {
+   "take": "b010-2"
+  },
+  "enemy/nez-de-laiton": {
+   "take": "b010-1"
+  },
+  "enemy/petard": {
+   "take": "b010-2"
+  },
+  "enemy/piece-unique": {
+   "take": "b010-2"
+  },
+  "enemy/plumeau": {
+   "take": "b010-1"
+  },
+  "enemy/ponceuse": {
+   "take": "b010-1"
+  },
+  "enemy/presse": {
+   "take": "b010-1"
+  },
+  "enemy/projecteur": {
+   "take": "b010-2"
+  },
+  "enemy/rebut": {
+   "take": "b010-1"
+  },
+  "enemy/repasseuse": {
+   "take": "b010-2"
+  },
+  "enemy/serie-limitee": {
+   "take": "b010-2"
+  },
+  "enemy/socle": {
+   "take": "b010-2"
+  },
+  "enemy/souris": {
+   "take": "b010-2"
+  },
+  "enemy/tambour-major": {
+   "take": "b010-1"
+  },
+  "enemy/tesson": {
+   "take": "b010-1"
+  },
+  "enemy/vitrier": {
+   "take": "b010-2"
+  },
+  "event/ev-apres-fermeture": {
+   "take": "b010-1"
+  },
+  "event/ev-bain-d-appret": {
+   "take": "b010-2"
+  },
+  "event/ev-boite-scellee": {
+   "take": "b010-2"
+  },
+  "event/ev-chat": {
+   "take": "b010-2"
+  },
+  "event/ev-concours": {
+   "take": "b010-2"
+  },
+  "event/ev-decalques": {
+   "take": "b010-1"
+  },
+  "event/ev-double": {
+   "take": "b010-1"
+  },
+  "event/ev-etiquette": {
+   "take": "b010-1"
+  },
+  "event/ev-figurine": {
+   "take": "b010-2"
+  },
+  "event/ev-gants-blancs": {
+   "take": "b010-2"
+  },
+  "event/ev-grappe-intacte": {
+   "take": "b010-2"
+  },
+  "event/ev-lampe": {
+   "take": "b010-1"
+  },
+  "event/ev-loupe": {
+   "take": "b010-2"
+  },
+  "event/ev-maison-de-poupee": {
+   "take": "b010-2"
+  },
+  "event/ev-malle": {
+   "take": "b010-2"
+  },
+  "event/ev-notice": {
+   "take": "b010-2"
+  },
+  "event/ev-pinces": {
+   "take": "b010-1"
+  },
+  "event/ev-pot-renverse": {
+   "take": "b010-1"
+  },
+  "event/ev-tiroir": {
+   "take": "b010-2"
+  },
+  "event/ev-train": {
+   "take": "b010-2"
+  },
+  "event/ev-troc": {
+   "take": "b010-1"
+  },
+  "event/ev-tube-de-colle": {
+   "take": "b010-2"
+  },
+  "event/ev-veteran": {
+   "take": "b010-2"
+  },
+  "event/ev-vitre-fendue": {
+   "take": "b010-1"
+  },
   "music/boss-1": {
    "take": "m029-1",
    "loop": [
@@ -104,6 +1101,318 @@
   },
   "music/victory": {
    "take": "m042-2"
+  },
+  "potion/potion-bague-de-visee": {
+   "take": "b010-2"
+  },
+  "potion/potion-bille-folle": {
+   "take": "b010-2"
+  },
+  "potion/potion-bombe-noire": {
+   "take": "b010-2"
+  },
+  "potion/potion-cafe-froid": {
+   "take": "b010-2"
+  },
+  "potion/potion-colis-postal": {
+   "take": "b010-2"
+  },
+  "potion/potion-colle-rapide": {
+   "take": "b010-2"
+  },
+  "potion/potion-dissolvant": {
+   "take": "b010-2"
+  },
+  "potion/potion-durcisseur": {
+   "take": "b010-2"
+  },
+  "potion/potion-essence-a-briquet": {
+   "take": "b010-2"
+  },
+  "potion/potion-fumigene-de-poche": {
+   "take": "b010-2"
+  },
+  "potion/potion-godet-de-peinture": {
+   "take": "b010-2"
+  },
+  "potion/potion-kit-complet": {
+   "take": "b010-2"
+  },
+  "potion/potion-medaille-d-expo": {
+   "take": "b010-1"
+  },
+  "potion/potion-obus-de-secours": {
+   "take": "b010-2"
+  },
+  "potion/potion-pansement": {
+   "take": "b010-2"
+  },
+  "potion/potion-pate-a-combler": {
+   "take": "b010-1"
+  },
+  "potion/potion-planche-de-decalques": {
+   "take": "b010-2"
+  },
+  "potion/potion-poignee-de-gravier": {
+   "take": "b010-2"
+  },
+  "potion/potion-resine-bi-composant": {
+   "take": "b010-2"
+  },
+  "potion/potion-vernis-satine": {
+   "take": "b010-2"
+  },
+  "relic/billard-bande": {
+   "take": "b010-1"
+  },
+  "relic/billard-craie": {
+   "take": "b010-1"
+  },
+  "relic/billard-triangle": {
+   "take": "b010-1"
+  },
+  "relic/boss-canon-fendu": {
+   "take": "b010-2"
+  },
+  "relic/boss-carapace-de-plomb": {
+   "take": "b010-2"
+  },
+  "relic/boss-carnet-de-commandes": {
+   "take": "b010-2"
+  },
+  "relic/boss-colle-instantanee": {
+   "take": "b010-2"
+  },
+  "relic/boss-colle-perimee": {
+   "take": "b010-2"
+  },
+  "relic/boss-dossier-de-concours": {
+   "take": "b010-2"
+  },
+  "relic/boss-moteur-gonfle": {
+   "take": "b010-1"
+  },
+  "relic/boss-plateau-tournant": {
+   "take": "b010-2"
+  },
+  "relic/boss-rechaud-a-alcool": {
+   "take": "b010-2"
+  },
+  "relic/boss-tourelle-bloquee": {
+   "take": "b010-2"
+  },
+  "relic/casemate-bipied": {
+   "take": "b010-2"
+  },
+  "relic/casemate-lunette": {
+   "take": "b010-2"
+  },
+  "relic/casemate-table-de-tir": {
+   "take": "b010-2"
+  },
+  "relic/demonteur-bac": {
+   "take": "b010-2"
+  },
+  "relic/demonteur-etau": {
+   "take": "b010-2"
+  },
+  "relic/demonteur-pince": {
+   "take": "b010-1"
+  },
+  "relic/evt-decalque-rare": {
+   "take": "b010-1"
+  },
+  "relic/evt-figurine-chef": {
+   "take": "b010-1"
+  },
+  "relic/evt-loupe-felee": {
+   "take": "b010-2"
+  },
+  "relic/evt-notice-manquante": {
+   "take": "b010-2"
+  },
+  "relic/evt-tube-de-colle": {
+   "take": "b010-2"
+  },
+  "relic/relic-aimant-de-poche": {
+   "take": "b010-2"
+  },
+  "relic/relic-album-photo": {
+   "take": "b010-2"
+  },
+  "relic/relic-bille-d-acier": {
+   "take": "b010-2"
+  },
+  "relic/relic-boite-d-allumettes": {
+   "take": "b010-2"
+  },
+  "relic/relic-boite-d-echange": {
+   "take": "b010-2"
+  },
+  "relic/relic-boite-de-vis": {
+   "take": "b010-2"
+  },
+  "relic/relic-boite-sous-blister": {
+   "take": "b010-2"
+  },
+  "relic/relic-brancard-miniature": {
+   "take": "b010-2"
+  },
+  "relic/relic-cale-a-poncer": {
+   "take": "b010-2"
+  },
+  "relic/relic-canif-trois-lames": {
+   "take": "b010-2"
+  },
+  "relic/relic-carnet-balistique": {
+   "take": "b010-2"
+  },
+  "relic/relic-chatterton": {
+   "take": "b010-2"
+  },
+  "relic/relic-chiffon-d-atelier": {
+   "take": "b010-2"
+  },
+  "relic/relic-classeur-a-decalques": {
+   "take": "b010-2"
+  },
+  "relic/relic-compas-a-pointes": {
+   "take": "b010-2"
+  },
+  "relic/relic-coque-doublee": {
+   "take": "b010-2"
+  },
+  "relic/relic-couches-fines": {
+   "take": "b010-2"
+  },
+  "relic/relic-cure-dent": {
+   "take": "b010-2"
+  },
+  "relic/relic-diorama-geant": {
+   "take": "b010-1"
+  },
+  "relic/relic-electro-aimant": {
+   "take": "b010-2"
+  },
+  "relic/relic-enclume-de-poche": {
+   "take": "b010-2"
+  },
+  "relic/relic-equerre-commune": {
+   "take": "b010-2"
+  },
+  "relic/relic-fer-a-souder": {
+   "take": "b010-2"
+  },
+  "relic/relic-fiole-graduee": {
+   "take": "b010-1"
+  },
+  "relic/relic-lampe-d-etabli": {
+   "take": "b010-2"
+  },
+  "relic/relic-lime-aiguille": {
+   "take": "b010-2"
+  },
+  "relic/relic-loupe-frontale": {
+   "take": "b010-2"
+  },
+  "relic/relic-obus-porte-bonheur": {
+   "take": "b010-1"
+  },
+  "relic/relic-petards-de-fete": {
+   "take": "b010-2"
+  },
+  "relic/relic-petit-ventilateur": {
+   "take": "b010-2"
+  },
+  "relic/relic-photogravure": {
+   "take": "b010-2"
+  },
+  "relic/relic-pinceau-triple-zero": {
+   "take": "b010-2"
+  },
+  "relic/relic-pistolet-a-colle": {
+   "take": "b010-2"
+  },
+  "relic/relic-pointe-diamant": {
+   "take": "b010-2"
+  },
+  "relic/relic-pot-entame": {
+   "take": "b010-2"
+  },
+  "relic/relic-rangee-de-dominos": {
+   "take": "b010-1"
+  },
+  "relic/relic-sac-a-chutes": {
+   "take": "b010-2"
+  },
+  "relic/relic-seringue-de-resine": {
+   "take": "b010-2"
+  },
+  "relic/relic-support-en-liege": {
+   "take": "b010-2"
+  },
+  "relic/relic-tampon-amortisseur": {
+   "take": "b010-1"
+  },
+  "relic/relic-tapis-de-decoupe": {
+   "take": "b010-2"
+  },
+  "relic/relic-telephone-a-ficelle": {
+   "take": "b010-2"
+  },
+  "relic/relic-toupie-lestee": {
+   "take": "b010-2"
+  },
+  "relic/relic-troisieme-main": {
+   "take": "b010-2"
+  },
+  "relic/relic-valise-en-mousse": {
+   "take": "b010-2"
+  },
+  "relic/relic-vernis-craqueleur": {
+   "take": "b010-2"
+  },
+  "relic/rempart-jupes": {
+   "take": "b010-2"
+  },
+  "relic/rempart-miroir": {
+   "take": "b010-2"
+  },
+  "relic/rempart-plaque": {
+   "take": "b010-1"
+  },
+  "relic/shop-bain-decapant": {
+   "take": "b010-2"
+  },
+  "relic/shop-bombe-de-couleur": {
+   "take": "b010-2"
+  },
+  "relic/shop-carte-de-fidelite": {
+   "take": "b010-2"
+  },
+  "relic/shop-compresseur-muet": {
+   "take": "b010-2"
+  },
+  "relic/shop-huile-de-rodage": {
+   "take": "b010-2"
+  },
+  "relic/shop-lot-en-vrac": {
+   "take": "b010-2"
+  },
+  "relic/shop-pince-de-precision": {
+   "take": "b010-1"
+  },
+  "tank/billard": {
+   "take": "b010-2"
+  },
+  "tank/casemate": {
+   "take": "b010-2"
+  },
+  "tank/demonteur": {
+   "take": "b010-1"
+  },
+  "tank/rempart": {
+   "take": "b010-2"
   }
  }
 }
