@@ -4,9 +4,10 @@ import type { Exec, Frame } from './combat-types.ts';
 import { announceAll, lockTargets, moveOf } from './ai.ts';
 import { OVERDRIVE, PLAYER } from './balance.ts';
 import { combatOf, enemyById, livingEnemies, livingPlayers, modOf, statusOf, tankById, TURN_TALLIES, unitById, unitId } from './combat-read.ts';
-import { addStatus, draw, exhaustCard, gainPlating, heal, loseHp, newCtx, runApart, settled } from './effects.ts';
+import { addStatus, blowMines, draw, exhaustCard, gainPlating, heal, loseHp, newCtx, runApart, settled } from './effects.ts';
 import type { HookFilter } from './hooks.ts';
 import { cardBody, tankDef } from './registry.ts';
+import { fireTurrets } from './turrets.ts';
 import { STATUS_IDS, STATUSES } from './statuses.ts';
 
 const step = (name: Extract<Frame, { t: 'step' }>['step'], unit = ''): Frame => ({ t: 'step', step: name, unit });
@@ -17,7 +18,7 @@ export const triggerFrame = (on: Trigger, unit: Unit, targets: string[] = [], on
 export function playersEndFrames(s: RunState): Frame[] {
   const tanks = livingPlayers(combatOf(s)).map((p) => p.unit);
   return [
-    ...tanks.flatMap((u) => [triggerFrame('turnEnd', u, [], 'gear'), step('upkeep', u.id), step('endHand', u.id), step('endClean', u.id)]),
+    ...tanks.flatMap((u) => [triggerFrame('turnEnd', u, [], 'gear'), step('upkeep', u.id), step('turrets', u.id), step('endHand', u.id), step('endClean', u.id)]),
     ...tanks.map((u) => step('decay', u.id)), // toute l'équipe à la fois : l'ordre des joueurs ne change pas les durées
   ];
 }
@@ -47,6 +48,7 @@ export function runStep(x: Exec, f: Extract<Frame, { t: 'step' }>): void {
     case 'refresh': if (p) refresh(x, p); break;
     case 'draw': if (p) drawHand(x, p); break;
     case 'upkeep': upkeep(x, unit); break;
+    case 'turrets': if (p) fireTurrets(x, p, undefined, true); break;
     case 'endHand': x.after.push(triggerFrame('turnEnd', unit, [], 'hand')); break;
     case 'endClean': if (p) clean(x, p); break;
     case 'decay': decay(x, unit); break;
@@ -58,6 +60,8 @@ export function runStep(x: Exec, f: Extract<Frame, { t: 'step' }>): void {
       break;
     case 'enemyMove': {
       if (!enemy) break;
+      // Il roule sur ce qu'on a posé devant lui avant d'agir.
+      if (statusOf(unit, 'mine') > 0) { blowMines(x, unit); if (unit.alive) x.after.push(step('enemyMove', unit.id)); break; }
       const move = moveOf(enemy);
       x.ev.push({ e: 'enemyMove', unit: enemy.id, move: move.id });
       if (move.effects.length > 0) x.after.push({ t: 'fx', fx: move.effects, c: newCtx(enemy.id, enemy.def, { targets: lockTargets(x.s, enemy) }) });
@@ -94,7 +98,8 @@ function burn(x: Exec, u: Unit): void {
   const fire = statusOf(u, 'incendie');
   if (fire > 0) {
     loseHp(x, u, fire, 'incendie', newCtx(u.burnedBy ?? u.id, 'incendie')); // ce que le feu détruit revient à qui l'a mis
-    addStatus(x, u, 'incendie', -1);
+    const kept = u.side === 'enemy' && combatOf(x.s).players.some((p) => modOf(x.s, p.unit, 'keepFire') > 0);
+    if (!kept) addStatus(x, u, 'incendie', -1);
   }
 }
 /** Soudure puis Réparation, à la fin du tour. */
@@ -110,6 +115,7 @@ const TIMED: readonly StatusId[] = STATUS_IDS.filter((id) => STATUSES[id].decays
 /** Fin du tour : une charge de moins aux altérations à durée, sauf Fumigène et Arc-boutement, décomptés au début du tour suivant. */
 function decay(x: Exec, u: Unit): void {
   for (const id of TIMED) wane(x, u, id);
+  if (statusOf(u, 'elan') > 0) addStatus(x, u, 'elan', -statusOf(u, 'elan'));
 }
 
 function refresh(x: Exec, p: CombatPlayer): void {

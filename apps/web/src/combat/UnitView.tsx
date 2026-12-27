@@ -1,7 +1,8 @@
 import { memo, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { describeMove, describeStatus, ENEMIES, STATUSES, TANKS, type EnemyDef, type IntentPreview, type StatusId, type TankDef, type TankId } from '@angle-mort/engine';
+import { describeMove, describeStatus, ENEMIES, KEYWORDS, STATUSES, TANKS, type EnemyDef, type HpForecast, type IntentPreview, type StatusId, type TankDef, type TankId } from '@angle-mort/engine';
 import { Icon, StatusIcon, type IconName } from '../art/icons.tsx';
 import { assetImage } from '../art/manifest.ts';
+import { MineArt, TurretArt } from '../art/turrets.tsx';
 import { TankSprite } from '../art/TankSprite.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { TEXT_SCALE, useSettings } from '../store/settings.ts';
@@ -20,9 +21,9 @@ export const flankOf = (armor: number, faceStance: boolean): number => (faceStan
 export function ArmorPair({ front, flank, base }: { front: number; flank: number; base?: number }) {
   const { t } = useI18n();
   return (
-    <Tip className="armor-pair" label={t('combat.armorAria', { front, flank })} body={<div className="item-info"><strong>{t('combat.front')} {front}, {t('combat.flank')} {flank}</strong><p>{t('combat.armorTip')}</p>{base !== undefined && base !== front && <p>{t('combat.armorWas', { n: base })}</p>}</div>}>
+    <Tip className="armor-pair" label={t('combat.armorAria', { front, flank })} body={<div className="item-info"><strong>{t('combat.front')} {front}{'\u00a0'}mm, {t('combat.flank')} {flank}{'\u00a0'}mm</strong><p>{t('combat.armorTip')}</p>{base !== undefined && base !== front && <p>{t('combat.armorWas', { n: base })}</p>}</div>}>
       <span className={base !== undefined && front < base ? 'worn' : base !== undefined && front > base ? 'raised' : ''}><Icon name="armor" size="1.15em" />{front}</span>
-      <span className="flank"><Icon name="flank" size=".95em" />{flank}</span>
+      <span className="flank"><Icon name="flank" size=".95em" />{flank}<i className="mm">mm</i></span>
     </Tip>
   );
 }
@@ -69,13 +70,33 @@ export function Intent({ intent, moveId, def, you, seats, compact }: { intent: I
     <Tip as="div" className={`intent intent-${shots ? 'shot' : intent.kind} ${coop && !mine && shots ? 'elsewhere' : ''}`} label={text} body={body}>
       {shots ? <>
         <b className="intent-dmg">{shots.dmg}{shots.hits > 1 && <i>×{shots.hits}</i>}</b>
-        <span className="intent-pen"><Icon name="pen" size="1em" />{shots.pen}</span>
+        <span className="intent-pen"><Icon name="pen" size="1em" />{shots.pen}{!compact && <i className="mm">mm</i>}</span>
         {chance !== undefined && <span className="intent-pct">{chance}{compact ? '%' : ' %'}</span>}
         {!!direct && <span className="intent-pen">+<Icon name="dmg" size="1em" />{direct}</span>}
         {intent.plating ? <Icon name="plating" size="1.1em" /> : intent.kind === 'attackDebuff' ? <Icon name="debuff" size="1em" /> : null}
       </> : <><Icon name={INTENT_ICON[intent.kind]} size="1.3em" />{!!intent.plating && <b>{intent.plating}</b>}{!compact && <span className="intent-name">{t(`intent.short.${intent.kind}`)}</span>}</>}
       {coop && !compact && aimed.length > 0 && <span className="intent-seats">{aimed.map((s) => <SeatMark key={s.id} i={s.index} />)}</span>}
     </Tip>
+  );
+}
+
+/** « Il lui restera 12 PV », et le sort de l'obus s'il ne perce pas. */
+function Forecast({ f, hp, compact }: { f: HpForecast; hp: number; compact: boolean }) {
+  const { t } = useI18n(), hit = f.pierce < hp, kill = f.pierce === 0, other = f.miss;
+  return (
+    <div className="fore" role="status">
+      {hit && <span className={kill ? 'fore-kill' : 'fore-hit'}><Icon name={kill ? 'exhaust' : 'heart'} size="1.05em" />{kill ? t('fore.kill') : compact ? f.pierce : t('fore.left', { n: f.pierce })}</span>}
+      {other !== undefined && (hit || other < hp) && <span className="fore-miss"><Icon name="bounce" size="1em" />{compact ? (other === 0 ? '0' : other) : t(hit ? 'fore.miss' : 'fore.onlyMiss', { n: other })}</span>}
+    </div>
+  );
+}
+/** Tourelles du joueur, posées derrière son tank. */
+export function Turrets({ list }: { list: NonNullable<UnitDisp['turrets']> }) {
+  const { l, t } = useI18n();
+  return (
+    <TipGroup className="turrets">
+      {list.map((x) => { const k = KEYWORDS[`t-${x.kind}`]; return <Tip key={x.uid} className="turret" data-turret={x.uid} label={`${l(k?.name)}, ${t('turret.level', { n: x.level })}`} body={<div className="item-info"><strong>{l(k?.name)}</strong><small>{t('turret.level', { n: x.level })}</small><p>{l(k?.text)}</p></div>}><TurretArt kind={x.kind} /><b>{x.level}</b></Tip>; })}
+    </TipGroup>
   );
 }
 
@@ -89,6 +110,8 @@ interface Props {
   spriteRef: Ref<HTMLButtonElement>; targetLabel?: string; seat?: number | undefined;
   /** Joueurs visés, dans la plaque quand l'intention n'a pas la place de les montrer. */
   aimed?: Seat[] | undefined;
+  /** Ce qu'il lui restera après le tir en préparation. */
+  forecast?: HpForecast | undefined;
   onHover?: (on: boolean, touch: boolean) => void; onPick?: (touch: boolean) => void;
 }
 /** Dégâts visibles sur la caisse, d'après les PV restants. */
@@ -101,6 +124,7 @@ export const UnitView = memo(function UnitView(p: Props) {
   const def: EnemyDef | TankDef | undefined = p.side === 'enemy' ? ENEMIES[p.def] : TANKS[p.def as TankId];
   if (!def) return null;
   const { slot, disp, traits } = p, wear = wearOf(disp.hp, disp.maxHp);
+  const fore = disp.alive ? p.forecast : undefined, after = fore?.pierce, mines = p.side === 'enemy' ? Math.min(5, disp.statuses.mine ?? 0) : 0;
   const asset = `${p.side === 'enemy' ? 'enemy' : 'tank'}/${p.def}`;
   const img = assetImage(asset);
   const style = { left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: slot.z, '--room': `${Math.round(slot.room)}px`, '--beat': beatOf(p.id), ...(img && { '--plate-at': `${(plateAt(slot, img, p.side === 'enemy') * 100).toFixed(1)}%` }) } as CSSProperties;
@@ -110,8 +134,10 @@ export const UnitView = memo(function UnitView(p: Props) {
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') p.onHover?.(true, false); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') p.onHover?.(false, false); }}
         onFocus={() => p.targetable && p.onHover?.(true, false)} onClick={(e) => p.onPick?.((e.nativeEvent as PointerEvent).pointerType === 'touch')}>
         <TankSprite look={def.look} asset={asset} flip={p.side === 'enemy'} ground wear={wear} />
+        {mines > 0 && disp.alive && <span className="mines" aria-hidden="true">{Array.from({ length: mines }, (_, i) => <MineArt key={i} />)}</span>}
         <span className={`fumes fumes-${wear}`} aria-hidden="true"><i /><i /><i /></span>
       </button>
+      {!!disp.turrets?.length && <Turrets list={disp.turrets} />}
       <TipGroup className="unit-top" onTap={p.targetable && p.onPick ? () => p.onPick?.(true) : undefined}>
         {disp.alive && p.intent}
         <div className="plate sheet">
@@ -122,9 +148,10 @@ export const UnitView = memo(function UnitView(p: Props) {
           </div>
           <div className="plate-row plate-hpline">
             {disp.plating > 0 && <span className="plate-plating" title={t('combat.plating', { n: disp.plating })}><Icon name="plating" size="1.25em" title={t('combat.platingWord')} />{disp.plating}</span>}
-            <HpBar hp={disp.hp} max={disp.maxHp} plating={disp.plating} label={t('combat.hpOf', { name: p.name })} />
+            <HpBar hp={disp.hp} max={disp.maxHp} plating={disp.plating} label={t('combat.hpOf', { name: p.name })} after={after} />
             <span className="plate-hp">{disp.hp}{slot.compact ? '' : `/${disp.maxHp}`}</span>
           </div>
+          {fore && <Forecast f={fore} hp={disp.hp} compact={slot.compact} />}
         </div>
         {p.tag}
       </TipGroup>

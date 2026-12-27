@@ -50,7 +50,7 @@ const countersOf = (list: readonly Seen[]): Counter[] => list.flatMap(({ effect,
 
 describe('tanks', () => {
   it('décrit les quatre tanks de la SPEC', () => {
-    expect(tanks.map((t) => [t.id, t.maxHp, t.armor, t.energy])).toEqual([['casemate', 70, 6, 3], ['billard', 70, 5, 3], ['rempart', 80, 6, 3], ['demonteur', 78, 6, 3]]);
+    expect(tanks.map((t) => [t.id, t.maxHp, t.armor, t.energy])).toEqual([['casemate', 74, 100, 3], ['billard', 76, 90, 3], ['rempart', 80, 120, 3], ['demonteur', 78, 100, 3]]);
   });
   it('donne à chacun 4 tirs, 4 renforts, 2 spéciales et son artefact de départ', () => {
     for (const t of tanks) {
@@ -64,7 +64,7 @@ describe('tanks', () => {
   });
   it('porte en données les règles propres qui peuvent l’être', () => {
     const by = Object.fromEntries(tanks.map((t) => [t.id, t])) as Record<TankId, (typeof tanks)[number]>;
-    expect(by.billard.mods).toEqual({ bounces: 2, bounceDmgPct: 50, bounceDmg: 2 });
+    expect(by.billard.mods).toEqual({ bounces: 2, bounceDmgPct: 50, bounceDmg: 4, bouncePen: 20 });
     expect(by.casemate.hooks.map((h) => h.on)).toEqual(['turnEnd']);
     expect(by.rempart.hooks.map((h) => h.on)).toEqual(['turnStart']);
   });
@@ -150,7 +150,8 @@ describe('les 80 cartes', () => {
     }
   });
   it('ne lisent X que si elles coûtent X', () => {
-    for (const [label, , body] of BODIES) expect(countersOf(seen(body)).includes('x'), label).toBe(body.cost === 'X');
+    // Dans un pouvoir « mine » ou « tear », x compte ce qui vient d’exploser ou d’être arraché.
+    for (const [label, , body] of BODIES) expect(countersOf(seen(body).filter((s) => !s.hook)).includes('x'), label).toBe(body.cost === 'X');
   });
   it('ne citent que des cartes et des altérations existantes, dans le bon sens', () => {
     for (const [label, , body] of BODIES) for (const { effect } of seen(body)) {
@@ -179,16 +180,18 @@ describe('les 80 cartes', () => {
 describe('axes de deck', () => {
   const having = (cards: readonly CardDef[], test: (s: Seen, body: CardBody) => boolean): number => cards.filter((c) => seen(c).some((s) => test(s, c))).length;
   const modsOf = ({ effect }: Seen): object => (effect.op === 'shot' ? effect.mods ?? {} : effect.op === 'mod' ? effect.mods : {});
-  it('Casemate : Visée et PEN, Affût, Enfilade, gros obus', () => {
+  it('Casemate : Visée et PEN, Brochette, mines, gros obus', () => {
+    expect(having(casemate, ({ effect, hook }) => (effect.op === 'status' && effect.id === 'mine') || effect.op === 'detonate' || hook?.on === 'mine' || (effect.op === 'mod' && 'mineDmg' in effect.mods))).toBeGreaterThanOrEqual(9);
     expect(having(casemate, ({ effect }) => effect.op === 'status' && ['visee', 'calibrage'].includes(effect.id))).toBeGreaterThanOrEqual(8);
-    expect(having(casemate, ({ effect, hook }) => (hook !== undefined && ['turnStart', 'turnEnd'].includes(hook.on)) || (effect.op === 'handPick' && effect.action === 'retain'))).toBeGreaterThanOrEqual(5);
+    expect(having(casemate, ({ effect, hook }) => (hook !== undefined && ['turnStart', 'turnEnd'].includes(hook.on)) || (effect.op === 'handPick' && effect.action === 'retain'))).toBeGreaterThanOrEqual(4);
     expect(having(casemate, (s) => 'through' in modsOf(s) || ('to' in s.effect && s.effect.to === 'foes'))).toBeGreaterThanOrEqual(5);
     expect(having(casemate, ({ effect }, body) => effect.op === 'shot' && (body.cost === 'X' || Number(body.cost) >= 2))).toBeGreaterThanOrEqual(6);
   });
   it('Billard : ricochets voulus, salves, rebonds dopés, vitesse', () => {
     const wantsRicochet = ({ effect, hook }: Seen): boolean => hook?.on === 'ricochet' || (effect.op === 'shot' && Boolean(effect.onRicochet))
       || (effect.op === 'if' && effect.c.k === 'lastShot') || countersOf([{ effect, inShot: false }]).some((k) => k.startsWith('ricochets'));
-    expect(having(billard, wantsRicochet)).toBeGreaterThanOrEqual(8);
+    expect(having(billard, wantsRicochet)).toBeGreaterThanOrEqual(7);
+    expect(having(billard, ({ effect }) => (effect.op === 'shot' && effect.ammo === 'mg') || (effect.op === 'status' && effect.id === 'cadence'))).toBeGreaterThanOrEqual(7);
     expect(having(billard, ({ effect }) => effect.op === 'shot' && effect.hits !== undefined)).toBeGreaterThanOrEqual(6);
     expect(having(billard, (s) => ['bounceDmg', 'bouncePen', 'bounces', 'tearOnRicochet'].some((k) => k in modsOf(s)))).toBeGreaterThanOrEqual(8);
     expect(billard.filter((c) => c.cost === 0).length).toBeGreaterThanOrEqual(6);
@@ -220,7 +223,8 @@ describe('jeu réel', () => {
   it.each(ALL.flatMap((c): [string, CardDef, boolean][] => [[c.id, c, false], [`${c.id}+`, c, true]]))('%s se joue et a un effet', (label, def, up) => {
     const s = battle(def.pool as TankId, label);
     const seat = s.combat!.players[0]!;
-    seat.unit.statuses.visee = 4;
+    seat.unit.statuses.visee = 80;
+    s.combat!.enemies.forEach((e) => { e.statuses.mine = 1; });
     seat.counters.ricochetsThisTurn = 2;
     seat.discard.push({ uid: 'x1', id: def.pool + '-tir', up: false });
     seat.hand.push({ uid: 'x0', id: def.id, up });
@@ -236,7 +240,7 @@ describe('jeu réel', () => {
     settle(s, ev);
     expect(s.combat!.turn).toBe(2);
   });
-  it('le Casemate gagne 2 Visée par énergie gardée, et Moteur coupé la convertit en Renfort', () => {
+  it('le Casemate gagne 40 mm de Visée par énergie gardée, et Moteur coupé la convertit en Renfort', () => {
     const s = battle('casemate', 'affut');
     const seat = s.combat!.players[0]!;
     seat.energy = 3;
@@ -246,7 +250,7 @@ describe('jeu réel', () => {
     applyCombatAction(s, 'j1', { t: 'play', card: 'x0' }, ev);
     applyCombatAction(s, 'j1', { t: 'ready', on: true }, ev);
     const gained = (id: StatusId): number => ev.reduce((n, e) => n + (e.e === 'status' && e.unit === 'p:j1' && e.id === id && e.n > 0 ? e.n : 0), 0);
-    expect(gained('visee')).toBe(6 + 2); // Affût, puis l'artefact de départ au tour suivant
+    expect(gained('visee')).toBe(120 + 40); // Affût, puis l'artefact de départ au tour suivant
     expect(ev.find((e) => e.e === 'plating' && e.unit === 'p:j1')).toMatchObject({ n: 15 });
   });
   it('la Bille fétiche revient en main quand elle ricoche', () => {

@@ -3,7 +3,7 @@
  * empile ses suites. Un choix de cartes suspend la pile dans PendingChoice.resume ; elle repart après `choose`.
  */
 import type {
-  CardInst, CombatPlayer, Cond, Effect, GameEvent, Mods, PendingChoice, RunState, ShotSegment, StatusId, To, Trigger, Unit, Val,
+  Ammo, CardInst, CombatPlayer, Cond, Effect, GameEvent, Mods, PendingChoice, RunState, ShotSegment, StatusId, To, Trigger, Unit, Val,
 } from './types.ts';
 import type { Ctx, EnemyInPlay, Exec, Frame, PickSource, Scope, ShotEffect, Suspended } from './combat-types.ts';
 import type { Reader } from './combat-read.ts';
@@ -12,15 +12,16 @@ import {
   statusOf, tankById, test, unitById, unitId,
 } from './combat-read.ts';
 import { announce } from './ai.ts';
-import { PLAYER, SAFETY, UNSOLDERED_PCT } from './balance.ts';
+import { AMMO, MINE, PLAYER, SAFETY, UNSOLDERED_PCT } from './balance.ts';
 import { claimHook, findHook, hookKeys } from './hooks.ts';
 import { spawnEnemy } from './combat-setup.ts';
 import { runStep } from './combat-turn.ts';
 import { cardBody, cardDef, CARDS, enemyDef, isUpgradable } from './registry.ts';
 import { chance, int, pick, shuffle } from './rng.ts';
 import { aim, loadShell, nextHop, strike, strip } from './shot.ts';
-import { isDebuff, STATUS_IDS } from './statuses.ts';
+import { isDebuff, isMark, STATUS_IDS } from './statuses.ts';
 import { enterStance, salvageParts } from './tanks-rules.ts';
+import { deploy, fireTurrets, growTurrets, turretShot } from './turrets.ts';
 
 // ─── Exécution ────────────────────────────────────────────────────────────────────────────────────
 export const newCtx = (actor: string, source: string, more: Partial<Ctx> = {}): Ctx =>
@@ -62,6 +63,7 @@ export function runOne(x: Exec): void {
     case 'trigger': trigger(x, frame); break;
     case 'hook': hook(x, frame); break;
     case 'phase': changePhase(x, frame.unit); break;
+    case 'turret': { const p = seatOf(combatOf(x.s), frame.player); if (p) turretShot(x, p, frame.uid, frame.end); break; }
     case 'cardDone': cardDone(x, frame); break;
     case 'potionDone': {
       const p = tankById(combatOf(x.s), frame.c.actor);
@@ -189,6 +191,7 @@ function apply(x: Exec, fx: Effect, c: Ctx): PendingOpening | undefined {
         const before = statusOf(u, fx.id);
         addStatus(x, u, fx.id, val(fx.n, fx.to, u));
         if (fx.id === 'incendie' && statusOf(u, 'incendie') > before) u.burnedBy = actor.id;
+        if (fx.id === 'mine' && statusOf(u, 'mine') > before) u.minedBy = actor.id;
       });
       break;
     case 'cleanse': each(fx.to, (u) => cleanse(x, u)); break;
@@ -218,6 +221,10 @@ function apply(x: Exec, fx: Effect, c: Ctx): PendingOpening | undefined {
     case 'pilePick': return seat && askPile(x, seat, fx, c);
     case 'discover': return seat && askDiscover(x, seat, fx, c);
     case 'stance': if (seat) enterStance(x.ev, seat, fx.is); break;
+    case 'turret': if (seat) deploy(x, seat, fx.kind, fx.level === undefined ? undefined : val(fx.level), fx.n ?? 1); break;
+    case 'turretGrow': if (seat) growTurrets(x, seat, val(fx.n), fx.kind, fx.times ?? false); break;
+    case 'turretFire': if (seat) fireTurrets(x, seat, fx.kind); break;
+    case 'detonate': each(fx.to, (u) => blowMines(x, u)); break;
     case 'power': {
       const power = { source: c.source, hook: fx.hook, state: { total: 0, turn: 0, combat: 0 } };
       if (seat) seat.powers.push(power);
@@ -281,8 +288,9 @@ export function addMods(a: Mods | undefined, b: Mods): Mods {
 // ─── Obus ─────────────────────────────────────────────────────────────────────────────────────────
 function planShells(x: Exec, eff: ShotEffect, c: Ctx, actor: Unit): void {
   const cs = combatOf(x.s);
-  const hits = Math.min(readVal(readerFor(x, c, actor), eff.hits ?? 1), SAFETY.repeats);
-  if (hits <= 0) return;
+  const base = readVal(readerFor(x, c, actor), eff.hits ?? 1);
+  if (base <= 0) return;
+  const hits = Math.min(base + (eff.ammo === 'mg' ? statusOf(actor, 'cadence') : 0), SAFETY.repeats);
   const to = eff.to ?? 'target';
   let plan;
   if (to === 'randomFoe') plan = [{ target: null, hits }];
@@ -320,11 +328,11 @@ function fire(x: Exec, f: Extract<Frame, { t: 'shells' }>): void {
 
 function fly(x: Exec, eff: ShotEffect, c: Ctx, actor: Unit, target: Unit): void {
   const cs = combatOf(x.s);
-  let shell = loadShell(readerFor(x, c, actor, target), eff);
+  let shell = loadShell(readerFor(x, c, actor, target), eff, c.turret !== undefined);
   const segments: ShotSegment[] = [];
-  x.ev.push({ e: 'shot', shooter: actor.id, segments });
+  x.ev.push({ e: 'shot', shooter: actor.id, segments, ...(c.turret !== undefined ? { turret: c.turret } : {}) });
   const aimed = statusOf(actor, 'visee');
-  if (aimed > 0) { setStatus(actor, 'visee', 0); x.ev.push({ e: 'status', unit: actor.id, id: 'visee', n: -aimed }); }
+  if (aimed > 0 && c.turret === undefined) { setStatus(actor, 'visee', 0); x.ev.push({ e: 'status', unit: actor.id, id: 'visee', n: -aimed }); }
 
   let hop: ReturnType<typeof nextHop> = { shell, from: actor.id, target, why: 'aimed' };
   while (hop && segments.length < SAFETY.segmentsPerShell) {
@@ -333,18 +341,19 @@ function fly(x: Exec, eff: ShotEffect, c: Ctx, actor: Unit, target: Unit): void 
     const hit = aim(x.s, shell, hop.from, hop.target, hop.why);
     const pierced = chance(x.s, 'shot', hit.chance);
     const torn = strike(x.s, shell, hit, pierced);
-    const u = hit.target;
+    const u = hit.target, blow = pierced ? hit : hit.graze;
     segments.push({
       from: hit.from, to: u.id, facing: hit.facing, pen: hit.pen, armor: hit.armor, chance: hit.chance, result: pierced ? 'pierce' : 'ricochet',
-      dmg: pierced ? hit.loss : 0, absorbed: pierced ? hit.absorbed : 0, kill: !u.alive, why: hit.why, ...(hit.crossfire ? { crossfire: true } : {}),
+      dmg: blow?.loss ?? 0, absorbed: blow?.absorbed ?? 0, kill: !u.alive, why: hit.why, ...(hit.crossfire ? { crossfire: true } : {}),
+      ...(shell.ammo !== 'ap' ? { ammo: shell.ammo } : {}), ...(pierced && hit.over > 0 ? { over: hit.over } : {}),
     });
     if (hit.why === 'aimed') x.scopes[c.scope]!.last = pierced ? 'pierce' : 'ricochet';
-    afterImpact(x, eff, c, shooter, hit.target, { pierced, torn, crossfire: hit.crossfire, loss: pierced ? hit.loss : 0, returned: shell.returned });
+    afterImpact(x, eff, c, shooter, hit.target, { pierced, torn, crossfire: hit.crossfire, loss: blow?.loss ?? 0, returned: shell.returned, ammo: shell.ammo });
     hop = nextHop(x.s, shell, hit, pierced);
   }
 }
 
-interface Outcome { pierced: boolean; torn: number; crossfire: boolean; loss: number; returned: boolean }
+interface Outcome { pierced: boolean; torn: number; crossfire: boolean; loss: number; returned: boolean; ammo: Ammo }
 
 /** Statistiques, événements et déclencheurs d'un impact. L'état de la cible est déjà à jour. */
 function afterImpact(x: Exec, eff: ShotEffect, c: Ctx, shooter: Unit, u: Unit, o: Outcome): void {
@@ -364,6 +373,11 @@ function afterImpact(x: Exec, eff: ShotEffect, c: Ctx, shooter: Unit, u: Unit, o
     if (o.crossfire) { stats.crossfires++; notify(x, 'crossfire', shooter, c, u.id); }
   }
   if (o.torn > 0) torn(x, u, o.torn, o.pierced ? 'tear' : 'wear', mine);
+  if (seat && u.side === 'enemy' && u.alive) {
+    // L'Incendiaire compte les Brèches déjà ouvertes, puis ajoute la sienne.
+    if (o.ammo === 'fire') { addStatus(x, u, 'incendie', AMMO.fire.burn + (o.pierced ? statusOf(u, 'breche') : 0)); u.burnedBy = shooter.id; }
+    if (o.pierced && o.ammo !== 'mg') addStatus(x, u, 'breche', o.ammo === 'heat' ? AMMO.heat.breaches : 1);
+  }
   if (o.pierced) {
     own(eff.onPierce);
     notify(x, 'pierce', shooter, c, u.id);
@@ -373,6 +387,7 @@ function afterImpact(x: Exec, eff: ShotEffect, c: Ctx, shooter: Unit, u: Unit, o
     if (spikes > 0 && !o.returned) loseHp(x, shooter, spikes, 'reactif', { ...c, actor: u.id });
   } else {
     own(eff.onRicochet);
+    if (o.loss > 0) hurt(x, u, o.loss, mine, () => own(eff.onKill));
     notify(x, 'ricochet', shooter, c, u.id);
     notify(x, 'deflect', u, c, shooter.id);
   }
@@ -424,6 +439,22 @@ export function heal(x: Exec, u: Unit, n: number): void {
   if (!u.alive || got <= 0) return;
   u.hp += got;
   x.ev.push({ e: 'heal', unit: u.id, n: got });
+}
+
+/** Les mines posées devant un ennemi explosent toutes ensemble. Elles reviennent au dernier qui en a posé. */
+export function blowMines(x: Exec, u: Unit): void {
+  const n = statusOf(u, 'mine');
+  if (n <= 0 || !u.alive) return;
+  const cs = combatOf(x.s), author = unitById(cs, u.minedBy ?? ''), seat = author && tankById(cs, author.id);
+  addStatus(x, u, 'mine', -n);
+  const dmg = n * Math.max(0, MINE.dmg + (author ? modOf(x.s, author, 'mineDmg') : 0)), absorbed = Math.min(u.plating, dmg), loss = Math.min(u.hp, dmg - absorbed);
+  const c = newCtx(author?.id ?? u.id, 'mine', { targets: [u.id] });
+  u.plating -= absorbed;
+  x.ev.push({ e: 'damage', unit: u.id, n: loss, absorbed, source: 'mine' });
+  u.hp -= loss;
+  if (seat) tally(seat, 'minesThisCombat', n);
+  if (author?.alive) notify(x, 'mine', author, c, u.id, n);
+  hurt(x, u, loss, c);
 }
 
 function changePhase(x: Exec, id: string): void {
@@ -495,7 +526,7 @@ function setStatus(u: Unit, id: StatusId, n: number): void {
 export function addStatus(x: Exec, u: Unit, id: StatusId, n: number): void {
   if (!u.alive || n === 0) return;
   const before = statusOf(u, id);
-  if (n > 0 && isDebuff(id) && statusOf(u, 'vernis') > 0) {
+  if (n > 0 && isDebuff(id) && !isMark(id) && statusOf(u, 'vernis') > 0) {
     x.ev.push({ e: 'blockedByVernis', unit: u.id, id });
     addStatus(x, u, 'vernis', -1);
     return;
@@ -508,7 +539,7 @@ export function addStatus(x: Exec, u: Unit, id: StatusId, n: number): void {
 function cleanse(x: Exec, u: Unit): void {
   for (const id of STATUS_IDS) {
     const n = statusOf(u, id);
-    if ((n > 0 && isDebuff(id)) || n < 0) addStatus(x, u, id, -n);
+    if ((n > 0 && isDebuff(id) && !isMark(id)) || n < 0) addStatus(x, u, id, -n);
   }
 }
 

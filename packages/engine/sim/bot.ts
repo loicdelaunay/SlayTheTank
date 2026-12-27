@@ -41,15 +41,15 @@ interface Env {
 // ─── Barèmes ──────────────────────────────────────────────────────────────────────────────────────
 /** Valeur d'un point : sur soi pour les bonus, sur un ennemi pour les altérations négatives. */
 const STATUS: Record<StatusId, number> = {
-  puissance: 6, calibrage: 5, visee: 1.6, reactif: 3, fumigene: 6, reparation: 2.5, vernis: 3.5, soudure: 6, blocage: 5,
+  puissance: 6, calibrage: 0.25, visee: 0.08, cadence: 9, elan: 2, breche: 2, mine: 7, reactif: 3, fumigene: 6, reparation: 2.5, vernis: 3.5, soudure: 6, blocage: 5,
   fissure: 4, enraye: 3.5, dessoude: 1, incendie: 2, dechenille: 3.5, aveugle: 3,
 };
-const BUFFS = new Set<StatusId>(['puissance', 'calibrage', 'visee', 'reactif', 'fumigene', 'reparation', 'vernis', 'soudure', 'blocage']);
+const BUFFS = new Set<StatusId>(['puissance', 'calibrage', 'visee', 'reactif', 'fumigene', 'reparation', 'vernis', 'soudure', 'blocage', 'cadence', 'elan']);
 /** Cumulables pour tout le combat : valent plus dans un combat long. */
-const LASTING = new Set<StatusId>(['puissance', 'calibrage', 'soudure', 'reactif']);
+const LASTING = new Set<StatusId>(['puissance', 'calibrage', 'soudure', 'reactif', 'cadence']);
 const MOD: Partial<Record<keyof Mods, number>> = {
-  energy: 14, draw: 9, pen: 5, dmg: 6, flankPen: 2, pierceChance: 0.5, incomingChance: -0.6, bounces: 4, bounceDmgPct: 0.1, bounceDmg: 1.5,
-  bouncePen: 1.5, tearOnRicochet: 3, tearOnPierce: 4, wear: -5, armor: 5, platingKept: 0.7, startPlating: 0.5, retainHand: 5, maxHand: 0.5,
+  energy: 14, draw: 9, pen: 0.25, dmg: 6, flankPen: 0.1, breachPct: 1, overpenPct: 0.4, mineDmg: 4, keepFire: 12, pierceBounces: 25, bounces: 4, bounceDmgPct: 0.1, bounceDmg: 1.5,
+  bouncePen: 0.075, tearOnRicochet: 0.15, tearOnPierce: 0.2, wear: -0.25, armor: 0.25, platingKept: 0.7, startPlating: 0.5, retainHand: 5, maxHand: 0.5,
 };
 /** Déclenchements attendus dans un combat moyen. */
 const TRIGGERS: Partial<Record<Hook['on'], number>> = {
@@ -59,10 +59,10 @@ const TRIGGERS: Partial<Record<Hook['on'], number>> = {
 /** Compteurs moyens, pour noter une carte hors combat. */
 const TYPICAL: Partial<Record<Counter, number>> = {
   hand: 4, draw: 8, discard: 6, exhaust: 2, cardsThisTurn: 2, shotsThisTurn: 2, piercesThisTurn: 1, ricochetsThisTurn: 1, piercesThisCombat: 5,
-  ricochetsThisCombat: 5, tornThisTurn: 1, tornThisCombat: 5, armor: 6, plating: 6, parts: 4, energy: 1, hp: 45, missingHp: 25, turn: 3,
-  enemies: 2, allies: 1, relics: 6, x: 3, targetArmor: 5, targetPlating: 3, targetMissingHp: 15,
+  ricochetsThisCombat: 5, tornThisTurn: 20, tornThisCombat: 100, armor: 120, plating: 6, parts: 4, energy: 1, hp: 45, missingHp: 25, turn: 3,
+  enemies: 2, allies: 1, relics: 6, x: 3, targetArmor: 100, turrets: 1, minesThisCombat: 4, targetPlating: 3, targetMissingHp: 15,
 };
-const TYPICAL_ARMOR = 5;
+const TYPICAL_ARMOR = 110;
 
 const total = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0);
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
@@ -92,15 +92,15 @@ function valueOf(e: Effect, env: Env): number {
       return saved * env.hpPrice + Math.max(0, n - saved) * 0.12 + (e.to === 'team' ? env.allies * n * 0.7 : 0);
     }
     case 'armor': {
-      const n = env.num(e.n);
+      const n = env.num(e.n) / 20;
       const mine = e.to === 'self' || e.to === 'team' || e.to === 'allies';
-      if (typeof e.n === 'number' && e.n < 0) return mine ? e.n * 4 : -e.n * 2.6 * (e.to === 'foes' ? env.foes : 1);
+      if (typeof e.n === 'number' && e.n < 0) return mine ? n * 4 : -n * 2.6 * (e.to === 'foes' ? env.foes : 1);
       return n * (e.dur === 'combat' ? 4.5 * env.length : Math.min(2.5, env.danger * 0.15)) * (e.to === 'allies' ? env.allies : 1);
     }
-    case 'tear': return env.num(e.n) * 2.6 * (e.to === 'foes' ? env.foes : 1);
+    case 'tear': return (env.num(e.n) / 20) * 2.6 * (e.to === 'foes' ? env.foes : 1);
     case 'status': {
       const n = env.num(e.n);
-      const amount = e.id === 'incendie' ? (n * (n + 1)) / 4 : LASTING.has(e.id) ? n * env.length : n <= 2 ? n : 2 + (n - 2) * 0.6;
+      const amount = e.id === 'incendie' ? (n * (n + 1)) / 4 : LASTING.has(e.id) ? n * env.length : e.id === 'visee' || e.id === 'mine' || n <= 2 ? n : 2 + (n - 2) * 0.6;
       const worth = amount * STATUS[e.id] * (e.id === 'fumigene' ? clamp(env.danger / 10, 0.3, 1.6) : 1);
       const onSelf = e.to === 'self' || e.to === 'team' || e.to === 'allies';
       if (onSelf) return (BUFFS.has(e.id) ? 1 : -1) * worth * (e.to === 'allies' ? env.allies : 1);
@@ -126,6 +126,9 @@ function valueOf(e: Effect, env: Env): number {
     case 'pilePick': return 4 * e.n;
     case 'discover': return e.free ? 7 : 5;
     case 'stance': return 1;
+    case 'turret': return 12 * env.length * (e.n ?? 1);
+    case 'turretGrow': return 6;
+    case 'turretFire': case 'detonate': return 6;
     case 'power': return hookValue(e.hook, env);
     case 'mod': return modsValue(e.mods, env);
     case 'if': {
@@ -146,11 +149,11 @@ const AVERAGE: Env = {
   shot(fx) {
     const m = fx.mods ?? {};
     const armor = m.flank ? Math.floor(TYPICAL_ARMOR / 2) : TYPICAL_ARMOR;
-    const chance = m.force === 'ricochet' ? 0 : m.force === 'pierce' ? 1 : clamp(0.5 + (typical(fx.pen) - armor) / 10, 0, 1);
+    const chance = m.force === 'ricochet' ? 0 : m.force === 'pierce' ? 1 : clamp(1 - Math.max(0, armor - typical(fx.pen)) / 50, 0, 1);
     const dmg = typical(fx.dmg);
     const bounced = (1 - chance) * (dmg * ((m.bounceDmgPct ?? 50) / 100) + (m.bounceDmg ?? 0)) * 0.6 * (1 + (m.bounces ?? 0) * 0.3);
-    const one = chance * (dmg + 2.6 * (m.tearOnPierce ?? 0) + values(fx.onPierce, AVERAGE)) + bounced
-      + (1 - chance) * (2 + 2.6 * (m.tearOnRicochet ?? 0) + values(fx.onRicochet, AVERAGE)) + 0.25 * values(fx.onKill, AVERAGE);
+    const one = chance * (dmg + 0.13 * (m.tearOnPierce ?? 0) + values(fx.onPierce, AVERAGE)) + bounced
+      + (1 - chance) * (2 + 0.13 * (m.tearOnRicochet ?? 0) + values(fx.onRicochet, AVERAGE)) + 0.25 * values(fx.onKill, AVERAGE);
     return one * typical(fx.hits ?? 1) * (fx.to === 'foes' ? 1.8 : 1);
   },
   danger: 11, saves: (n) => Math.min(n, 11) * 0.75, hpPrice: 1.1, length: 1.1, foes: 1.8, allies: 0, missingHp: 25, parts: 4, debuffs: 0.6,
@@ -332,7 +335,7 @@ export function answer(pending: PendingChoice, legal: readonly Action[] = []): A
 }
 
 // ─── Hors combat ──────────────────────────────────────────────────────────────────────────────────
-const RELIC_WORTH: Record<RelicRarity, number> = { starter: 0, common: 20, uncommon: 26, rare: 32, boss: 40, shop: 24, event: 20 };
+const RELIC_WORTH: Record<RelicRarity, number> = { starter: 0, common: 20, uncommon: 26, rare: 32, boss: 40, shop: 24, event: 20, gun: 30 };
 const relicWorth = (id: string): number => {
   const def = relicDef(id);
   const known = modsValue(def.mods ?? {}, AVERAGE) + total((def.hooks ?? []).map((h) => hookValue(h, AVERAGE)));
@@ -394,7 +397,7 @@ function rewardAction(p: PlayerRun): Action {
     if (r.kind === 'scrap' || r.kind === 'relic') return { t: 'takeReward', index };
     if (r.kind === 'potion' && p.potions.includes(null)) return { t: 'takeReward', index };
     const ids = r.ids ?? [];
-    if (r.kind === 'bossRelic' && ids.length) return { t: 'takeReward', index, pick: ids.indexOf(best(ids, relicWorth)!) };
+    if ((r.kind === 'bossRelic' || r.kind === 'gun') && ids.length) return { t: 'takeReward', index, pick: ids.indexOf(best(ids, relicWorth)!) };
     if (r.kind === 'card' && ids.length) {
       const worth = (i: number): number => cardWorth({ id: ids[i]!, up: r.upgraded?.[i] ?? false });
       const pick = best(ids.map((_, i) => i), worth)!;

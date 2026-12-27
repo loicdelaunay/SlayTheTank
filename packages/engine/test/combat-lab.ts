@@ -19,10 +19,10 @@ function tank(id: TankId, maxHp: number, armor: number, more: Partial<TankDef> =
 }
 /** Les données que SPEC § 3.4 attribue aux tanks. */
 const TANKS: TankDef[] = [
-  tank('casemate', 72, 6, { hooks: [{ on: 'turnEnd', do: [{ op: 'status', id: 'visee', n: { per: 2, of: 'energy' }, to: 'self' }] }] }),
-  tank('billard', 66, 4, { mods: { bounces: 2, bounceDmgPct: 50, bounceDmg: 2 } }),
-  tank('rempart', 84, 8, { hooks: [{ on: 'turnStart', if: { k: 'stance', is: 'mobile' }, do: [{ op: 'draw', n: 1 }] }] }),
-  tank('demonteur', 74, 6),
+  tank('casemate', 72, 120, { hooks: [{ on: 'turnEnd', do: [{ op: 'status', id: 'visee', n: { per: 40, of: 'energy' }, to: 'self' }] }] }),
+  tank('billard', 66, 80, { mods: { bounces: 2, bounceDmgPct: 50, bounceDmg: 2 } }),
+  tank('rempart', 84, 160, { hooks: [{ on: 'turnStart', if: { k: 'stance', is: 'mobile' }, do: [{ op: 'draw', n: 1 }] }] }),
+  tank('demonteur', 74, 120),
 ];
 
 let serial = 0;
@@ -35,7 +35,7 @@ export function card(effects: Effect[], more: Partial<CardBody> & { type?: CardT
   return id;
 }
 export const shotCard = (fx: Partial<Extract<Effect, { op: 'shot' }>>, more: Parameters<typeof card>[1] = {}): string =>
-  card([{ op: 'shot', dmg: 9, pen: 7, ...fx }], { type: 'shot', target: 'enemy', ...more });
+  card([{ op: 'shot', dmg: 9, pen: 140, ammo: 'apcr', ...fx }], { type: 'shot', target: 'enemy', ...more });
 export function relic(more: Partial<RelicDef>): string {
   const id = `t-relic-${++serial}`;
   registerForTest({ relics: [{ id, name: L(id), rarity: 'common', art: '', ...more }] });
@@ -58,7 +58,7 @@ export function foe(more: Partial<EnemyDef> = {}): string {
 }
 /** Un ennemi qui tire le même obus à chaque tour. */
 export const gunner = (fx: Partial<Extract<Effect, { op: 'shot' }>>, more: Partial<EnemyDef> = {}): string =>
-  foe({ moves: [move('fire', [{ op: 'shot', dmg: 10, pen: 99, ...fx }])], ...more });
+  foe({ moves: [move('fire', [{ op: 'shot', dmg: 10, pen: 990, ...fx }])], ...more });
 
 export interface LabOptions {
   tanks?: TankId[]; enemies?: string[]; deck?: string[]; decks?: string[][]; relics?: string[]; potions?: string[]; seed?: string; difficulty?: number;

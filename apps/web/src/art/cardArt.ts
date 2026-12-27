@@ -39,11 +39,11 @@ export function features(effects: readonly unknown[]): Features {
 
 const STATUS_PART: Record<StatusId, PartId> = {
   puissance: 'compressor', calibrage: 'caliper', visee: 'scope', reactif: 'bricks', fumigene: 'smoke', reparation: 'wrench', vernis: 'varnish', soudure: 'iron',
-  blocage: 'clamp', fissure: 'cracked', enraye: 'jam', dessoude: 'solder', incendie: 'lighter', dechenille: 'track', aveugle: 'tape',
+  blocage: 'clamp', fissure: 'cracked', enraye: 'jam', dessoude: 'solder', incendie: 'lighter', dechenille: 'track', aveugle: 'tape', cadence: 'shells', elan: 'track', breche: 'cracked', mine: 'jar',
 };
 const OP_PART: [string, PartId][] = [
   ['armor', 'hull'], ['plating', 'plate'], ['heal', 'wrench'], ['tear', 'pliers'], ['spendParts', 'gear'], ['spendAllParts', 'gear'], ['parts', 'gear'], ['energy', 'pot'], ['draw', 'notice'],
-  ['discover', 'box'], ['pilePick', 'tweezers'], ['handPick', 'knife'], ['addCard', 'box'], ['stance', 'turntable'], ['cleanse', 'varnish'], ['shot', 'shells'], ['damage', 'lighter'], ['power', 'decal'], ['mod', 'ruler'], ['loseHp', 'glue'],
+  ['discover', 'box'], ['pilePick', 'tweezers'], ['handPick', 'knife'], ['addCard', 'box'], ['stance', 'turntable'], ['turret', 'gear'], ['turretGrow', 'wrench'], ['turretFire', 'shells'], ['detonate', 'lighter'], ['cleanse', 'varnish'], ['shot', 'shells'], ['damage', 'lighter'], ['power', 'decal'], ['mod', 'ruler'], ['loseHp', 'glue'],
 ];
 
 /** Pièces représentatives, de la plus parlante à la plus générique. */

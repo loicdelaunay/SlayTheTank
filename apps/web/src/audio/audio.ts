@@ -6,7 +6,7 @@ import { assetTrack } from '../art/manifest.ts';
 import { useSettings } from '../store/settings.ts';
 
 export type Sfx =
-  | 'click' | 'hover' | 'card' | 'deal' | 'swish' | 'thud' | 'skid' | 'energy' | 'shot' | 'shotHeavy' | 'enemyShot' | 'pierce' | 'ricochet' | 'wear' | 'tear' | 'plating' | 'blocked' | 'damage' | 'heal'
+  | 'click' | 'hover' | 'card' | 'deal' | 'swish' | 'thud' | 'skid' | 'energy' | 'shot' | 'pellet' | 'ping' | 'pong' | 'shotHeavy' | 'enemyShot' | 'pierce' | 'ricochet' | 'wear' | 'tear' | 'plating' | 'blocked' | 'damage' | 'heal'
   | 'buff' | 'debuff' | 'death' | 'relic' | 'coin' | 'paint' | 'turn' | 'ready' | 'signal' | 'victory' | 'defeat' | 'error' | 'fire' | 'summon' | 'exhaust' | 'drive';
 export type Track = 'menu' | 'map-1' | 'map-2' | 'map-3' | 'combat-1' | 'combat-2' | 'combat-3' | 'elite' | 'boss-1' | 'boss-2' | 'boss-3' | 'shop' | 'rest' | 'event' | 'victory' | 'defeat';
 
@@ -80,6 +80,10 @@ const SOUNDS: Record<Sfx, (c: AudioContext, b: AudioNode) => void> = {
   deal: (c, b) => { hiss(c, b, { f: vary(2600, 0.25), to: 5000, q: 1.1, dur: 0.06, gain: 0.15, attack: 0.012 }); tone(c, b, { type: 'triangle', f: vary(300, 0.15), to: 210, at: 0.03, dur: 0.05, gain: 0.07 }); },
   energy: (c, b) => { tone(c, b, { f: 520, to: 780, dur: 0.12, gain: 0.16 }); tone(c, b, { f: 1040, to: 1560, at: 0.05, dur: 0.18, gain: 0.14 }); hiss(c, b, { f: 900, q: 4, dur: 0.12, gain: 0.18 }); },
   shot: (c, b) => { hiss(c, b, { type: 'lowpass', f: 3800, to: 240, dur: 0.32, gain: 0.75 }); tone(c, b, { f: vary(150), to: 42, dur: 0.3, gain: 0.8 }); hiss(c, b, { type: 'highpass', f: 3000, dur: 0.05, gain: 0.35 }); },
+  // Rafale : des coups secs et courts, assez doux pour s'enchaîner par dizaines.
+  pellet: (c, b) => { hiss(c, b, { type: 'lowpass', f: vary(4200, 0.15), to: 700, dur: 0.07, gain: 0.34 }); tone(c, b, { f: vary(230, 0.12), to: 90, dur: 0.06, gain: 0.3 }); },
+  ping: (c, b) => { hiss(c, b, { f: vary(1500, 0.2), q: 2, dur: 0.04, gain: 0.26 }); },
+  pong: (c, b) => { tone(c, b, { type: 'triangle', f: vary(2300, 0.2), to: 1700, dur: 0.05, gain: 0.07 }); },
   shotHeavy: (c, b) => { hiss(c, b, { type: 'lowpass', f: 2600, to: 120, dur: 0.6, gain: 0.95 }); tone(c, b, { f: 105, to: 28, dur: 0.55, gain: 1 }); hiss(c, b, { type: 'highpass', f: 2400, dur: 0.06, gain: 0.4 }); },
   enemyShot: (c, b) => { hiss(c, b, { type: 'lowpass', f: 2400, to: 200, dur: 0.28, gain: 0.55 }); tone(c, b, { type: 'triangle', f: vary(118), to: 38, dur: 0.28, gain: 0.7 }); },
   // Passage d'écran : un souffle, sans note.

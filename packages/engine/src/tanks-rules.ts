@@ -29,4 +29,4 @@ export function enterStance(ev: GameEvent[], seat: CombatPlayer, is: Stance): bo
 
 /** Récupération : Pièces d'un Démonteur quand son équipe arrache n points de blindage à un ennemi. */
 export const salvageParts = (seat: CombatPlayer, n: number): number =>
-  isTank(seat.unit, 'demonteur') ? n * TANK_RULE.demonteur.partsPerTear : 0;
+  isTank(seat.unit, 'demonteur') ? Math.floor(n / TANK_RULE.demonteur.mmPerPart) : 0;

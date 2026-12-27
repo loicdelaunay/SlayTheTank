@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CARDS, cardNumbers, describeEnemyTraits, ENEMIES, KEYWORDS, OVERDRIVE, previewIntent, previewShot, TANKS, traitNumbers, type CardInst, type IntentPreview, type RunView, type ShotPreview } from '@angle-mort/engine';
+import { CARDS, cardNumbers, describeEnemyTraits, ENEMIES, KEYWORDS, OVERDRIVE, previewDamage, previewIntent, previewShot, TANKS, traitNumbers, type CardInst, type IntentPreview, type RunView, type ShotPreview } from '@angle-mort/engine';
 import { Icon } from '../art/icons.tsx';
 import { assetImage } from '../art/manifest.ts';
 import { Scene } from '../art/scenes.tsx';
@@ -32,7 +32,7 @@ import { StanceBtn } from './StanceBtn.tsx';
 import { cardTarget, mustAim, potionTarget, targetsOf, type TargetKind } from './targeting.ts';
 import { threatOn } from './threat.ts';
 import { Trajectory } from './Trajectory.tsx';
-import { ArmorPair, flankOf, Intent, SeatMark, Statuses, UnitView, type Seat } from './UnitView.tsx';
+import { ArmorPair, flankOf, Intent, SeatMark, Statuses, Turrets, UnitView, type Seat } from './UnitView.tsx';
 import { usePlayback, type PointOf } from './usePlayback.ts';
 import type { SignalId } from '@angle-mort/server/protocol';
 
@@ -341,6 +341,12 @@ export function Combat({ view }: { view: RunView }) {
     const src = sel.k === 'card' ? sel.uid : { potion: sel.slot };
     try { return previewShot(view, view.you, src, target ?? undefined); } catch { return null; }
   }, [sel, target, view, over]);
+  /** PV restants des ennemis touchés, tir ou non. */
+  const after = useMemo(() => {
+    if (preview) return preview.after;
+    if (sel?.k !== 'card' || over || c.side !== 'players') return undefined;
+    try { return previewDamage(view, view.you, sel.uid, target ?? undefined) ?? undefined; } catch { return undefined; }
+  }, [preview, sel, target, view, over]);
   const intents = useMemo(() => new Map(c.enemies.filter((e) => e.alive).map((e): [string, IntentPreview] => { try { return [e.id, previewIntent(view, e.id)]; } catch { return [e.id, { kind: 'unknown', targets: e.targets, numbers: { dmg: [], pen: [], plating: [], first: [] } }]; } })), [view]);
   /** Dernière intention vue de chaque ennemi : celle qu'il exécute pendant son tour. */
   const told = useRef(new Map<string, { move: string; intent: IntentPreview }>());
@@ -391,7 +397,7 @@ export function Combat({ view }: { view: RunView }) {
   const meIndex = seatOf(you.playerId)?.index ?? 0;
   // Tir au doigt : la carte reprend sa taille dès qu'une cible est désignée, et « Tirer » remplace « Fin de tour ».
   const aimedAt = armed !== null && legal.includes(armed) ? armed : null;
-  const aiming = aimedAt !== null || ((dragging || away) && !!sel && mustAim(targetKind(sel), legal));
+  const aiming = aimedAt !== null || (hot !== null && !!sel && mustAim(targetKind(sel), legal)) || ((dragging || away) && !!sel && mustAim(targetKind(sel), legal));
   const confirmTo = sel && !locked && !over ? aimedAt ?? (sel.k === 'potion' ? sole : null) : null;
   const shown = useMemo(() => (announcing || (over && (live?.phase === 'defeat' || !busy)) ? [] : spent ? you.hand.filter((h) => h.uid !== spent.uid) : you.hand), [over, busy, live?.phase, announcing, spent, you.hand]);
   // Téléphone couché : une carte agrandie se pose entre les alliés et le premier ennemi.
@@ -420,6 +426,7 @@ export function Combat({ view }: { view: RunView }) {
                 {slot.h > 90 && <Statuses statuses={d.statuses} compact room={slot.w * 0.6} />}
                 {allyTag(p.playerId)}
               </div>
+              {!!d.turrets?.length && <Turrets list={d.turrets} />}
               {away && place.compact && d.alive && <AwayInCard id={p.playerId} />}
             </div>
           );
@@ -441,7 +448,7 @@ export function Combat({ view }: { view: RunView }) {
           const can = legal.includes(e.id) || !!pointing, stale = busy && (announcing || d.move !== e.move), acts = foe.unit === e.id, acted = foe.done.includes(e.id);
           // Pendant le tour ennemi, chacun garde l'intention qu'il avait annoncée, jusqu'à ce qu'il l'exécute.
           const was = told.current.get(e.id), before = stale && was?.move === d.move ? was : undefined, shownIntent = stale ? before?.intent : intent, shownMove = before?.move ?? e.move;
-          return <UnitView key={e.id} id={e.id} side="enemy" def={e.def} name={nameOf(e)} slot={slot} disp={d} baseArmor={e.baseArmor} traits={describeEnemyTraits(e.def, lang, traitNumbers(view, e.id))} targetable={can} hovered={(pointing ? hot : target) === e.id} acting={acts}
+          return <UnitView key={e.id} id={e.id} side="enemy" def={e.def} name={nameOf(e)} slot={slot} disp={d} baseArmor={e.baseArmor} traits={describeEnemyTraits(e.def, lang, traitNumbers(view, e.id))} targetable={can} hovered={(pointing ? hot : target) === e.id} acting={acts} forecast={after?.[e.id]}
             targetLabel={t('combat.targetAria', { name: nameOf(e), hp: d.hp, armor: d.armor })} spriteRef={setBody(e.id)}
             onHover={(on) => { if (sel || pointing) setHot(on ? e.id : null); }} onPick={(touch) => pickUnit(e.id, touch)}
             aimed={coop && slot.compact && intent && !stale && !foesActing ? seats.filter((x) => intent.targets.includes(x.id)) : undefined}

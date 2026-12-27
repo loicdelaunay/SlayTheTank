@@ -3,6 +3,8 @@ import { circle, explosion, line, p, r1, rand } from '../art/svg.ts';
 
 export interface Point { x: number; y: number }
 const NS = 'http://www.w3.org/2000/svg';
+/** Couleur de la pointe selon l'obus. */
+const TIP: Record<string, string> = { ap: '#d43f12', apcr: '#e8eef0', heat: '#d5822d', he: '#ffc91f', fire: '#ff7a24', mg: '#d43f12' };
 const SHELL = '<path d="M-24 -7H4C15 -6.500 23 -3 28 0C23 3 15 6.500 4 7H-24Z" fill="url(#am-brass)"/><path d="M4 -7C15 -6.500 23 -3 28 0C23 3 15 6.500 4 7Z" fill="#d43f12"/><path d="M-24 -7.800h4v15.600h-4z" fill="#8a5f1c"/><path d="M-4 -7v14M0 -7v14" stroke="#6b4512" stroke-width="1.500"/><path d="M-19 -4.200H2" stroke="#fffbe2" stroke-width="1.700" stroke-linecap="round"/>';
 
 export class FxLayer {
@@ -106,7 +108,7 @@ export class FxLayer {
   }
 
   /** Vol d'un obus ; résout à l'impact. `slow` : tir ennemi, qu'on doit voir venir. */
-  async shell(from: Point, to: Point, big: boolean, flash = true, slow = false): Promise<void> {
+  async shell(from: Point, to: Point, big: boolean, flash = true, slow = false, ammo = 'ap'): Promise<void> {
     if (this.calm) { this.aimLine(from, to, 420); return this.wait(260); }
     const dx = to.x - from.x, dy = to.y - from.y, dist = Math.hypot(dx, dy), rot = (Math.atan2(dy, dx) * 180) / Math.PI, k = (big ? 1.25 : 0.9) * (slow ? 1.45 : 1);
     const trace = this.add(this.svg(`<g transform="rotate(${r1(rot)})">${line(`M0 0H${r1(dist)}`, '#f3f8f5', 6, 'stroke-dasharray="11 6"')}${line(`M0 0H${r1(dist)}`, '#d43f12', 3.6, 'stroke-dasharray="11 6"')}</g>`, 10), 'fx-trace', from);
@@ -117,8 +119,23 @@ export class FxLayer {
       let puff = ''; for (let i = 0; i < 6; i++) puff += circle(rnd() * 26 - 6, rnd() * 18 - 12, 5 + rnd() * 8, '#efece2', 'opacity=".75"');
       void this.life(this.add(this.svg(puff, 50), 'fx-smoke', from), [{ transform: 'scale(.5)', opacity: 0.9 }, { transform: 'translate(8px,-22px) scale(1.7)', opacity: 0 }], 900);
     }
-    const el = this.add(this.svg(`<g transform="rotate(${r1(rot)}) scale(${k})">${SHELL}</g>`, 40), 'fx-shell', from);
+    const el = this.add(this.svg(`<g transform="rotate(${r1(rot)}) scale(${k})">${ammo === 'fire' ? '<path d="M-22 0C-46 -16 -58 -4 -84 -9C-66 0 -66 6 -84 11C-58 6 -46 16 -22 0Z" fill="#ff7a24" stroke="#ffc91f" stroke-width="3"/>' : ''}${SHELL.replaceAll('#d43f12', TIP[ammo] ?? '#d43f12')}</g>`, 40), 'fx-shell', from);
     await this.life(el, [{ transform: 'translate(0,0)' }, { transform: `translate(${r1(dx)}px,${r1(dy)}px)` }], slow ? Math.min(520, 240 + dist * 0.4) : Math.min(360, 120 + dist * 0.42), 'cubic-bezier(.4,0,.9,.9)');
+  }
+  /** Petit obus d'une rafale : trait lumineux, sans fumée ni pause. */
+  async tracer(from: Point, to: Point): Promise<void> {
+    if (this.calm) return this.wait(30);
+    const dx = to.x - from.x, dy = to.y - from.y, rot = (Math.atan2(dy, dx) * 180) / Math.PI;
+    void this.life(this.add(this.svg(explosion(0, 0, 13, this.seed++), 30), 'fx-flash', from), [{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 0 }], 110);
+    const el = this.add(this.svg(`<g transform="rotate(${r1(rot)})">${line('M-26 0H4', '#0b2c38', 8, 'stroke-linecap="round"')}${line('M-26 0H4', '#ffc91f', 4.5, 'stroke-linecap="round"')}${line('M-8 0H4', '#fff', 3, 'stroke-linecap="round"')}</g>`, 40), 'fx-shell', from);
+    await this.life(el, [{ transform: 'none' }, { transform: `translate(${r1(dx)}px,${r1(dy)}px)` }], Math.min(190, 70 + Math.hypot(dx, dy) * 0.2), 'linear');
+  }
+  /** Impact d'un petit obus : une étincelle, rien de plus. */
+  ping(at: Point, through: boolean): void {
+    if (this.calm) return;
+    const rnd = rand(this.seed++); let s = '';
+    for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, l = 8 + rnd() * 14; s += line(`M0 0L${r1(Math.cos(a) * l)} ${r1(Math.sin(a) * l)}`, through ? '#ff7a24' : '#ffd061', 2.4, 'stroke-linecap="round"'); }
+    void this.life(this.add(this.svg(s, 30), 'fx-spark', { x: at.x + (rnd() - 0.5) * 34, y: at.y + (rnd() - 0.5) * 30 }), [{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 0 }], 200);
   }
   pierce(at: Point, big: boolean): void {
     const rnd = rand(this.seed++), n = big ? 16 : 11, burst = this.add(this.svg(explosion(0, 0, big ? 62 : 44, this.seed++) + circle(0, 0, big ? 12 : 9, '#14100c'), 90), 'fx-burst', at);
@@ -149,6 +166,18 @@ export class FxLayer {
     const el = this.add('<b></b>', `fx-num ${cls}`, { x: at.x + ((this.seed++ % 5) - 2) * 9, y: at.y });
     el.firstElementChild!.textContent = text;
     void this.life(el, this.calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'translateY(0) scale(.6)', opacity: 0 }, { transform: 'translateY(-14px) scale(1.25)', opacity: 1, offset: 0.16 }, { transform: 'translateY(-26px) scale(1)', opacity: 1, offset: 0.65 }, { transform: 'translateY(-46px)', opacity: 0 }], 1050);
+  }
+  /** Total d'une rafale : le même nombre grossit à chaque petit obus. */
+  tally(key: string, at: Point, text: string): void {
+    this.root.querySelectorAll('.fx-tally').forEach((n) => { if ((n as HTMLElement).dataset.of === key) n.remove(); });
+    const el = this.add('<b></b>', 'fx-num fx-dmg fx-tally', { x: at.x, y: at.y - 14 });
+    el.dataset.of = key; el.firstElementChild!.textContent = text;
+    void this.life(el, this.calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'scale(1.35)', opacity: 1 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.12 }, { transform: 'none', opacity: 1, offset: 0.7 }, { transform: 'translateY(-26px)', opacity: 0 }], 1000);
+  }
+  /** Petit recul à chaque obus d'une rafale. */
+  nudge(el: Element | null | undefined, dir: number): void {
+    if (!el || this.calm) return;
+    el.animate([{ transform: 'none' }, { transform: `translateX(${-4 * dir}px)`, offset: 0.3 }, { transform: 'none' }], { duration: 90 / this.speed });
   }
   death(at: Point): void {
     this.pierce(at, true);

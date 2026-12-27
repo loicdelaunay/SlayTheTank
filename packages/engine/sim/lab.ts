@@ -14,7 +14,7 @@ import { DEFAULT_TACTICS } from './tactician.ts';
 import type { TacticianOptions } from './tactician.ts';
 
 export interface Trial { tanks: TankId[]; encounter: string; seed: string; bot: BotName; deck?: { id: string; up: boolean }[]; relics?: string[]; difficulty?: number; tactics?: TacticianOptions; log?: (line: string) => void; hp?: number }
-export interface TrialResult { won: boolean; lost: number; turns: number }
+export interface TrialResult { won: boolean; lost: number; turns: number; /** PV retirés aux ennemis à chaque tour. */ dealt: number[] }
 
 export function fight(o: Trial): TrialResult {
   const s: RunState = structuredClone(createRun({ seed: o.seed, difficulty: o.difficulty ?? 0, players: o.tanks.map((tank, i) => ({ id: `b${i}`, name: 'B', tank })) }).state);
@@ -32,6 +32,7 @@ export function fight(o: Trial): TrialResult {
   let state = s;
   let turns = 1;
   let shown = 0;
+  const dealt: number[] = [];
   while (state.phase === 'combat') {
     for (const p of state.players) {
       const c = state.combat;
@@ -52,13 +53,18 @@ export function fight(o: Trial): TrialResult {
         o.log(`    -> ${card ? `${CARDS[card.id]!.name.fr}${card.up ? '+' : ''} ${(action as { target?: string }).target ?? ''}` : JSON.stringify(action)}`);
       }
       const r = applyAction(state, p.id, action);
+      const foes = new Set(c.enemies.map((e) => e.id));
+      for (const e of r.events) {
+        const n = e.e === 'shot' ? e.segments.reduce((sum, g) => sum + (foes.has(g.to) ? g.dmg : 0), 0) : e.e === 'damage' && foes.has(e.unit) ? e.n : 0;
+        if (n > 0) dealt[c.turn - 1] = (dealt[c.turn - 1] ?? 0) + n;
+      }
       if (o.log) for (const e of r.events) if (e.e === 'shot') o.log(`       ${e.segments.map((g) => `${g.to} ${g.chance}% ${g.result === 'pierce' ? `perce ${g.dmg}(${g.absorbed})` : 'ricoche'}${g.kill ? ' DETRUIT' : ''}`).join(' > ')}`);
       state = r.state;
       if (state.combat) turns = state.combat.turn;
     }
   }
   const lost = state.players.reduce((n, p, i) => n + before[i]! - (state.phase === 'defeat' ? 0 : p.hp), 0) / state.players.length;
-  return { won: state.phase !== 'defeat', lost, turns };
+  return { won: state.phase !== 'defeat', lost, turns, dealt: Array.from(dealt, (n) => n ?? 0) };
 }
 
 if (process.argv[1]?.endsWith('lab.ts')) {

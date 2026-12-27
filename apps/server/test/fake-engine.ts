@@ -46,7 +46,7 @@ function openCombat(s: RunState, ev: GameEvent[]): void {
     enemies: [{ ...unit('e:1', 'enemy', 'moustique', 20 * s.players.length), side: 'enemy', move: 'm', history: [], phase: 0, targets: [], touchedBy: [], hookState: [] }],
     players: s.players.map((p) => ({
       playerId: p.id, unit: unit(`p:${p.id}`, 'player', p.tank, p.hp), energy: 3, hand: [], draw: [card(s, 'z-card'), card(s, 'a-card')], discard: [], exhaust: [],
-      powers: [], mods: {}, hookState: {}, stance: 'mobile', stanceUsed: false, parts: 0, ready: false, crossfired: [], counters: {},
+      powers: [], mods: {}, hookState: {}, stance: 'mobile', stanceUsed: false, parts: 0, turrets: [], ready: false, crossfired: [], counters: {},
     })),
   };
   ev.push({ e: 'combatStart', encounter: s.combat.encounter });

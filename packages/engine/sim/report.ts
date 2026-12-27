@@ -123,7 +123,7 @@ export function report(games: readonly GameRecord[]) {
       deaths: deaths[id] ?? 0, actPct: pct(deaths[id] ?? 0, byAct[String(list[0]!.act)] ?? 0),
     })).sort((a, b) => a.id.localeCompare(b.id)),
     cards: itemStats(games, (id) => CARDS[id]?.name.fr),
-    bossRelics: itemStats(games, (id) => (RELICS[id]?.rarity === 'boss' ? RELICS[id]!.name.fr : undefined)),
+    bossRelics: itemStats(games, (id) => (['boss', 'gun'].includes(RELICS[id]?.rarity ?? '') ? RELICS[id]!.name.fr : undefined)),
     relics: relicStats(games),
   };
 }

@@ -31,7 +31,7 @@ function seat(p: PlayerRun): CombatPlayer {
       plating: 0, statuses: {}, alive: p.hp > 0,
     },
     energy: 0, hand: [], draw: [], discard: [], exhaust: [], powers: [], mods: {}, hookState: {},
-    stance: 'mobile', stanceUsed: false, parts: 0, ready: false, crossfired: [], counters: {},
+    stance: 'mobile', stanceUsed: false, parts: 0, turrets: [], ready: false, crossfired: [], counters: {},
   };
 }
 

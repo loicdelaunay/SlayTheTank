@@ -17,14 +17,14 @@ describe('ouverture', () => {
     expect(l.s.phase).toBe('combat');
     expect(seat(l)).toMatchObject({ energy: 4, ready: false, stance: 'mobile' });
     expect(seat(l).hand).toHaveLength(6);
-    expect(seat(l).unit).toMatchObject({ plating: 2, armor: 6, baseArmor: 6 });
+    expect(seat(l).unit).toMatchObject({ plating: 2, armor: 120, baseArmor: 120 });
     expect(enemy(l)).toMatchObject({ move: 'fire', targets: ['j1'], id: 'e:1' });
     expect(l.ev.map((e) => e.e)).toEqual(['combatStart', 'turnStart', 'draw', 'relicTrigger', 'draw', 'energy', 'relicTrigger', 'plating']);
   });
   it('startPlating et mods.armor valent dès le premier tour ; les Innées sont en main', () => {
     const innate = card([], { innate: true });
-    const l = fight({ relics: [relic({ mods: { startPlating: 6, armor: 2, energy: 1, draw: 1 } })], deck: [...Array(15).fill(blank), innate] });
-    expect(seat(l).unit).toMatchObject({ plating: 6, armor: 8, baseArmor: 8 });
+    const l = fight({ relics: [relic({ mods: { startPlating: 6, armor: 40, energy: 1, draw: 1 } })], deck: [...Array(15).fill(blank), innate] });
+    expect(seat(l).unit).toMatchObject({ plating: 6, armor: 160, baseArmor: 160 });
     expect(seat(l).energy).toBe(4);
     expect(seat(l).hand).toHaveLength(6);
     expect(seat(l).hand.map((c) => c.id)).toContain(innate);
@@ -95,33 +95,33 @@ describe('altérations', () => {
   });
   it('X Fumigène couvre X tours adverses en entier, des deux côtés', () => {
     const smoke = card([{ op: 'status', id: 'fumigene', n: 1, to: 'self' }]);
-    const l = play(fight({ tanks: ['demonteur'], enemies: [gunner({ dmg: 1, pen: 6, hits: 2 })], deck: [smoke] }), smoke);
+    const l = play(fight({ tanks: ['demonteur'], enemies: [gunner({ dmg: 1, pen: 120, hits: 2 })], deck: [smoke] }), smoke);
     const first = endTurn(l);
-    expect(segments(first).map((x) => x.chance - 10 * (x.pen - x.armor))).toEqual([30, 30]);
+    expect(segments(first).map((x) => x.pen)).toEqual([80, 80]);
     expect(seat(first).unit.statuses).toEqual({}); // affiché tant qu'il protège, pas plus
-    expect(segments(endTurn(first)).map((x) => x.chance - 10 * (x.pen - x.armor))).toEqual([50, 50]);
+    expect(segments(endTurn(first)).map((x) => x.pen)).toEqual([120, 120]);
 
     // Un ennemi : à droite comme à gauche de celui qui enfume, tout le prochain tour des joueurs.
-    const shell = shotCard({ dmg: 1, pen: 5, mods: { bounces: -1 } });
-    const quiet = foe({ armor: 5 });
-    const fogger = foe({ armor: 5, moves: [move('fumer', [{ op: 'status', id: 'fumigene', n: 1, to: 'team' }], 'buff'), move('wait', [])] });
+    const shell = shotCard({ dmg: 1, pen: 100, mods: { bounces: -1 } });
+    const quiet = foe({ armor: 100 });
+    const fogger = foe({ armor: 100, moves: [move('fumer', [{ op: 'status', id: 'fumigene', n: 1, to: 'team' }], 'buff'), move('wait', [])] });
     const m = endTurn(fight({ tanks: ['demonteur'], enemies: [quiet, fogger, quiet], deck: [shell, shell, shell, shell, shell] }));
-    for (const id of ['e:1', 'e:2', 'e:3']) expect(segments(play(m, shell, id))[0]!.chance, id).toBe(30);
+    for (const id of ['e:1', 'e:2', 'e:3']) expect(segments(play(m, shell, id))[0]!.chance, id).toBe(20);
     const n = endTurn(m);
-    for (const id of ['e:1', 'e:2', 'e:3']) expect(segments(play(n, shell, id))[0]!.chance, id).toBe(50);
+    for (const id of ['e:1', 'e:2', 'e:3']) expect(segments(play(n, shell, id))[0]!.chance, id).toBe(100);
   });
   it('blindage temporaire : gagné ou arraché, il revient à la normale ; l’usure reste', () => {
-    const up = card([{ op: 'armor', n: 3, to: 'self', dur: 'turn' }]);
+    const up = card([{ op: 'armor', n: 60, to: 'self', dur: 'turn' }]);
     const l = play(fight({ deck: [up], enemies: [gunner({ dmg: 1, mods: { force: 'ricochet' } })] }), up);
-    expect(seat(l).unit).toMatchObject({ armor: 9, tempArmor: 3 });
+    expect(seat(l).unit).toMatchObject({ armor: 180, tempArmor: 60 });
     const after = endTurn(l);
-    expect(segments(after)[0]!.armor).toBe(9);
-    expect(seat(after).unit).toMatchObject({ armor: 5, tempArmor: 0 });
-    expect(events(after, 'armor').map((e) => [e.n, e.reason])).toEqual([[-1, 'wear'], [-3, 'expire']]);
-    const pry = card([{ op: 'armor', n: -3, to: 'target', dur: 'turn' }], { target: 'enemy' });
-    const m = play(fight({ deck: [pry], enemies: [foe({ armor: 2 })] }), pry, 'e:1');
+    expect(segments(after)[0]!.armor).toBe(180);
+    expect(seat(after).unit).toMatchObject({ armor: 100, tempArmor: 0 });
+    expect(events(after, 'armor').map((e) => [e.n, e.reason])).toEqual([[-20, 'wear'], [-60, 'expire']]);
+    const pry = card([{ op: 'armor', n: -60, to: 'target', dur: 'turn' }], { target: 'enemy' });
+    const m = play(fight({ deck: [pry], enemies: [foe({ armor: 40 })] }), pry, 'e:1');
     expect(enemy(m).armor).toBe(0);
-    expect(enemy(endTurn(m)).armor).toBe(2);
+    expect(enemy(endTurn(m)).armor).toBe(40);
   });
   it('Incendie : perte de X au début du tour, hors Renfort, puis -1 ; des deux côtés', () => {
     const lit = tweak(fight({ enemies: [foe()] }), (s) => {
@@ -139,7 +139,7 @@ describe('altérations', () => {
     const start = play(fight({ tanks: ['demonteur', 'demonteur'], enemies: [foe({ hp: [3, 3] }), foe()], deck: [torch], relics: [party] }), torch, 'e:1');
     const l = endTurn(start);
     expect(enemy(l).alive).toBe(false);
-    expect(mate(l).stats).toMatchObject({ kills: 1, dmgDealt: 6 }); // 3 PV × 1,9 à deux joueurs
+    expect(mate(l).stats).toMatchObject({ kills: 1, dmgDealt: 7 }); // 3 PV × 1,9 à deux joueurs
     expect(mate(l, 'j2').stats).toMatchObject({ kills: 0, dmgDealt: 0 });
     expect(seat(l).unit.statuses.puissance).toBe(1);
     // L'incendiaire parti, le feu continue sans auteur.
@@ -156,7 +156,7 @@ describe('altérations', () => {
     expect(seat(l).unit.statuses).toEqual({ aveugle: 1, puissance: 2 });
     expect(events(l, 'blockedByVernis')).toEqual([{ e: 'blockedByVernis', unit: 'p:j1', id: 'fissure' }]);
     const wash = card([{ op: 'cleanse', to: 'self' }]);
-    const m = play(tweak(fight({ deck: [wash] }), (s) => { s.combat!.players[0]!.unit.statuses = { incendie: 3, enraye: 1, puissance: 1, calibrage: -2 }; }), wash);
+    const m = play(tweak(fight({ deck: [wash] }), (s) => { s.combat!.players[0]!.unit.statuses = { incendie: 3, enraye: 1, puissance: 1, calibrage: -40 }; }), wash);
     expect(seat(m).unit.statuses).toEqual({ puissance: 1 });
   });
   it('Dessoudé : -25 % de Renfort gagné', () => {
@@ -230,11 +230,11 @@ describe('ennemis', () => {
   });
   it('pouvoirs et modificateurs gagnés par un ennemi', () => {
     const smith = foe({
-      moves: [move('forge', [mods({ dmg: 4, armor: 2 }), power({ on: 'deflect', do: [{ op: 'damage', n: 2, to: 'target' }] })], 'buff'), move('fire', [{ op: 'shot', dmg: 5, pen: 99 }])],
+      moves: [move('forge', [mods({ dmg: 4, armor: 40 }), power({ on: 'deflect', do: [{ op: 'damage', n: 2, to: 'target' }] })], 'buff'), move('fire', [{ op: 'shot', dmg: 5, ammo: 'apcr', pen: 990 }])],
     });
     const miss = shotCard({ mods: { force: 'ricochet' } });
     const l = endTurn(fight({ enemies: [smith], deck: [miss] }));
-    expect(enemy(l).armor).toBe(2);
+    expect(enemy(l).armor).toBe(40);
     const m = play(l, miss, 'e:1');
     expect(seat(m).unit.hp).toBe(70);
     expect(segments(endTurn(m))[0]!.dmg).toBe(9);
@@ -251,13 +251,13 @@ describe('ennemis', () => {
     expect(seat(l).unit.hp).toBe(71);
   });
   it('difficulté : dégâts, PV, blindage et PEN selon le rang', () => {
-    const boss = gunner({ dmg: 20, pen: 6 }, { tier: 'boss', hp: [100, 100], armor: 5 });
-    const normal = gunner({ dmg: 20, pen: 6 });
+    const boss = gunner({ dmg: 20, pen: 120 }, { tier: 'boss', hp: [100, 100], armor: 100 });
+    const normal = gunner({ dmg: 20, pen: 120 });
     const l = fight({ enemies: [boss, normal], difficulty: 10 });
-    expect(enemy(l, 1)).toMatchObject({ maxHp: 108, armor: 6 });
-    expect(enemy(l, 2)).toMatchObject({ maxHp: 108, armor: 0 });
+    expect(enemy(l, 1)).toMatchObject({ maxHp: 120, armor: 120 });
+    expect(enemy(l, 2)).toMatchObject({ maxHp: 120, armor: 20 });
     const hits = segments(endTurn(tweak(l, (s) => { s.combat!.players[0]!.unit.statuses.dechenille = 2; })));
-    expect(hits.map((x) => x.pen)).toEqual([7, 7]);
+    expect(hits.map((x) => x.pen)).toEqual([140, 140]);
     expect(hits.filter((x) => x.result === 'pierce').every((x) => x.dmg === 23)).toBe(true);
   });
 });
@@ -265,11 +265,11 @@ describe('ennemis', () => {
 describe('coop', () => {
   const trio = { tanks: ['demonteur', 'casemate', 'billard'] as ['demonteur', 'casemate', 'billard'] };
 
-  it('PV × [1 ; 2,05 ; 3,15 ; 4,4], blindage inchangé', () => {
-    const e = foe({ hp: [40, 40], armor: 5 });
+  it('PV × [1 ; 2,4 ; 3,9 ; 5,6], blindage inchangé', () => {
+    const e = foe({ hp: [40, 40], armor: 100 });
     const four = ['demonteur', 'casemate', 'billard', 'rempart'] as const;
-    expect([1, 2, 3, 4].map((n) => enemy(fight({ tanks: four.slice(0, n), enemies: [e] })).maxHp)).toEqual([40, 82, 126, 176]);
-    expect(enemy(fight({ tanks: [...four], enemies: [e] })).armor).toBe(5);
+    expect([1, 2, 3, 4].map((n) => enemy(fight({ tanks: four.slice(0, n), enemies: [e] })).maxHp)).toEqual([40, 96, 156, 224]);
+    expect(enemy(fight({ tanks: [...four], enemies: [e] })).armor).toBe(100);
   });
   it('cibles [1 ; 2 ; 2 ; 3] différentes, réparties entre ennemis ; dégâts × [1 ; 1,1 ; 1,5 ; 1,45]', () => {
     const g = gunner({ dmg: 20 });
@@ -285,9 +285,9 @@ describe('coop', () => {
     expect(segments(endTurn(four)).map((x) => x.dmg)).toEqual([29, 29, 29]);
   });
   it('tir croisé : le premier obus sur un ennemi touché par un allié frappe le Flanc, une fois par tour', () => {
-    const shell = shotCard({ dmg: 1, pen: 5 });
+    const shell = shotCard({ dmg: 1, pen: 100 });
     const thanks = relic({ hooks: [{ on: 'crossfire', do: [{ op: 'plating', n: 4, to: 'team' }] }] });
-    const l = fight({ tanks: ['demonteur', 'demonteur'], enemies: [foe({ armor: 30 })], deck: [shell, shell, shell], relics: [thanks] });
+    const l = fight({ tanks: ['demonteur', 'demonteur'], enemies: [foe({ armor: 600 })], deck: [shell, shell, shell], relics: [thanks] });
     const a = play(l, shell, 'e:1');
     expect(segments(a)[0]).toMatchObject({ facing: 'front' });
     expect(enemy(a).touchedBy).toEqual(['j1']);
@@ -326,9 +326,9 @@ describe('coop', () => {
   });
   it('quand un joueur quitte le combat, les PV des ennemis suivent la nouvelle taille d’équipe', () => {
     const l = fight({ tanks: ['demonteur', 'casemate', 'billard', 'rempart'], enemies: [foe({ hp: [100, 100] }), foe({ hp: [1, 1] })] });
-    const hurt = tweak(l, (s) => { s.combat!.enemies[0]!.hp = 220; }); // la moitié de 440
+    const hurt = tweak(l, (s) => { s.combat!.enemies[0]!.hp = 280; }); // la moitié de 560
     const two = leave(leave(hurt, 'j4'), 'j3');
-    expect(enemy(two)).toMatchObject({ maxHp: 205, hp: 102 }); // arrondi à chaque départ
+    expect(enemy(two)).toMatchObject({ maxHp: 240, hp: 120 }); // arrondi à chaque départ
     const alone = leave(two, 'j2');
     expect(enemy(alone)).toMatchObject({ maxHp: 100, hp: 50 });
     expect(enemy(alone, 2)).toMatchObject({ maxHp: 1, hp: 1 });
@@ -359,18 +359,18 @@ describe('coop', () => {
 });
 
 describe('surrégime', () => {
-  it('au tour 12, puis à chaque tour, tous les ennemis gagnent 2 Puissance et 2 Calibrage, et on l’annonce', () => {
-    const at = (turn: number) => endTurn(tweak(fight({ enemies: [gunner({ dmg: 1, pen: 1 }), foe()] }), (s) => { s.combat!.turn = turn - 1; }));
+  it('au tour 12, puis à chaque tour, tous les ennemis gagnent 2 Puissance et 40 mm de Calibrage, et on l’annonce', () => {
+    const at = (turn: number) => endTurn(tweak(fight({ enemies: [gunner({ dmg: 1, pen: 20 }), foe()] }), (s) => { s.combat!.turn = turn - 1; }));
     expect(events(at(11), 'overdrive')).toEqual([]);
     expect(enemy(at(11)).statuses).toEqual({});
     const l = at(12);
     expect(events(l, 'overdrive')).toEqual([{ e: 'overdrive', turn: 12 }]);
-    for (const n of [1, 2]) expect(enemy(l, n).statuses).toEqual({ puissance: 2, calibrage: 2 });
-    expect(enemy(endTurn(l)).statuses).toEqual({ puissance: 4, calibrage: 4 });
-    expect(previewIntent(l.s, 'e:1').shots).toMatchObject({ dmg: 3, pen: 3 }); // compris dans l'intention affichée
+    for (const n of [1, 2]) expect(enemy(l, n).statuses).toEqual({ puissance: 2, calibrage: 40 });
+    expect(enemy(endTurn(l)).statuses).toEqual({ puissance: 4, calibrage: 80 });
+    expect(previewIntent(l.s, 'e:1').shots).toMatchObject({ dmg: 3, pen: 60 }); // compris dans l'intention affichée
   });
   it('un tank imprenable qui ne fait rien finit par tomber', () => {
-    let l = tweak(fight({ tanks: ['rempart'], enemies: [gunner({ dmg: 5, pen: 3 })], relics: [relic({ mods: { wear: -1 } }), relic({ hooks: [{ on: 'turnStart', do: [{ op: 'plating', n: 40, to: 'self' }] }] })] }), (s) => {
+    let l = tweak(fight({ tanks: ['rempart'], enemies: [gunner({ dmg: 5, pen: 60 })], relics: [relic({ mods: { wear: -20 } }), relic({ hooks: [{ on: 'turnStart', do: [{ op: 'plating', n: 40, to: 'self' }] }] })] }), (s) => {
       s.combat!.players[0]!.unit.armor = 20;
     });
     let turns = 0;

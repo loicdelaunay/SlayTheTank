@@ -127,6 +127,14 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       ALTER TABLE run_history ADD COLUMN progress jsonb;
     `,
   },
+  {
+    id: 5,
+    name: 'combat-en-millimetres',
+    sql: `
+      -- Le blindage et la PEN passent en millimètres : une partie commencée avec l'ancienne échelle ne peut pas continuer.
+      DELETE FROM lobbies WHERE status = 'playing';
+    `,
+  },
 ];
 
 /** Applique les migrations manquantes. Renvoie les numéros appliqués. */

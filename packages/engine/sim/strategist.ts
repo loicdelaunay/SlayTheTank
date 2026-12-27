@@ -92,7 +92,7 @@ function quickValue(e: RunEffect): number {
     case 'heal': return (e.n ?? 0) * 0.6 + (e.pct ?? 0) * 0.35;
     case 'hurt': return -(e.n ?? 0) - (e.pct ?? 0) * 0.7;
     case 'maxHp': return e.n * 1.5;
-    case 'relic': return { starter: 0, common: 11, uncommon: 14, rare: 17, boss: 22, shop: 10, event: 10 }[e.rarity ?? 'common'];
+    case 'relic': return { starter: 0, common: 11, uncommon: 14, rare: 17, boss: 22, shop: 10, event: 10, gun: 20 }[e.rarity ?? 'common'];
     case 'loseRelic': return -13;
     case 'potion': return 4;
     case 'gainCard': return cardDef(e.id).type === 'malus' ? { 'malus-rouille': -8, 'malus-surchauffe': -7, 'malus-enrayage': -4, 'malus-bavure': -2 }[e.id] ?? -2 : 2;
@@ -114,7 +114,7 @@ function rewardAction(s: RunState, p: PlayerRun): Action {
     const ids = r.ids ?? [];
     if (!ids.length) continue;
     const judge = new Appraiser(s, p);
-    if (r.kind === 'bossRelic') return { t: 'takeReward', index, pick: best(ids.map((_, i) => i), (i) => judge.relic(ids[i]!))! };
+    if (r.kind === 'bossRelic' || r.kind === 'gun') return { t: 'takeReward', index, pick: best(ids.map((_, i) => i), (i) => judge.relic(ids[i]!))! };
     const scores = ids.map((id, i) => judge.add({ id, up: r.upgraded?.[i] ?? false }));
     const pick = best(ids.map((_, i) => i), (i) => scores[i]!)!;
     if (scores[pick]! > BAR) return { t: 'takeReward', index, pick };

@@ -18,12 +18,13 @@ export function enemyScaling(difficulty: number, tier: EnemyDef['tier']): EnemyS
   const boss = tier === 'boss';
   const elite = tier === 'elite';
   const dmgFrom = boss ? 4 : elite ? 3 : 2;
-  const hpFrom = boss ? 8 : 7;
+  const again = boss ? 8 : 7;
   return {
     dmg: difficulty >= dmgFrom ? 1.15 : 1,
-    hp: difficulty >= hpFrom ? 1.08 : 1,
-    armor: boss && difficulty >= 8 ? 1 : 0,
-    pen: difficulty >= 10 ? 1 : 0,
+    // Les combats s'allongent en deux temps : avec les dégâts du rang, puis avec un blindage plus épais.
+    hp: difficulty >= again ? 1.2 : difficulty >= dmgFrom ? 1.1 : 1,
+    armor: difficulty >= again ? 20 : 0,
+    pen: difficulty >= 10 ? 20 : 0,
   };
 }
 

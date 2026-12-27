@@ -74,7 +74,7 @@ export function scale(n: number, pcts: readonly number[]): number {
 export interface Reader { s: ReadState; actor: Unit; target?: Unit | undefined; x: number; scope?: Scope | undefined }
 
 const TALLIES: readonly Counter[] = [
-  'cardsThisTurn', 'shotsThisTurn', 'piercesThisTurn', 'ricochetsThisTurn', 'piercesThisCombat', 'ricochetsThisCombat', 'tornThisTurn', 'tornThisCombat',
+  'cardsThisTurn', 'shotsThisTurn', 'piercesThisTurn', 'ricochetsThisTurn', 'piercesThisCombat', 'ricochetsThisCombat', 'tornThisTurn', 'tornThisCombat', 'minesThisCombat',
 ];
 export const TURN_TALLIES = TALLIES.filter((k) => k.endsWith('ThisTurn'));
 
@@ -90,6 +90,7 @@ export function readCounter(r: Reader, of: Counter): number {
     case 'parts': case 'energy': return seat?.[of] ?? 0;
     case 'armor': case 'plating': case 'hp': return actor[of];
     case 'missingHp': return actor.maxHp - actor.hp;
+    case 'turrets': return seat?.turrets.length ?? 0;
     case 'turn': return c.turn;
     case 'enemies': return foesOf(c, actor).length;
     case 'allies': return alliesOf(c, actor).length;

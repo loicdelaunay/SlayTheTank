@@ -250,13 +250,13 @@ export function takeReward(c: Ctx, action: Extract<Action, { t: 'takeReward' }>)
   if (reward.kind === 'potion' && !gainPotion(p, id)) throw new EngineError('bad-request', 'aucun emplacement libre');
   reward.taken = true;
   if (reward.kind === 'card') gainCard(c, newCard(s, id, reward.upgraded?.[choice]));
-  else if (reward.kind === 'relic' || reward.kind === 'bossRelic') gainRelic(c, id);
+  else if (reward.kind === 'relic' || reward.kind === 'bossRelic' || reward.kind === 'gun') gainRelic(c, id);
 }
 /** Prend ce qui ne demande aucun choix (joueur absent). */
 export function takeObvious(c: Ctx): void {
   const rewards: Reward[] = c.p.rewards ?? [];
   rewards.forEach((r, index) => {
-    if (r.taken || r.kind === 'card' || r.kind === 'bossRelic' || (r.kind === 'potion' && !c.p.potions.includes(null))) return;
+    if (r.taken || r.kind === 'card' || r.kind === 'bossRelic' || r.kind === 'gun' || (r.kind === 'potion' && !c.p.potions.includes(null))) return;
     takeReward(c, { t: 'takeReward', index });
     settlePending(c);
   });

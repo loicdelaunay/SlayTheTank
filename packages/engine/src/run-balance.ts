@@ -35,6 +35,8 @@ export const POTION_DROP = { start: 40, step: 10 } as const;
 export const REWARD = {
   cards: 3,
   bossRelics: 3,
+  /** Canons proposés après un boss. */
+  guns: 3,
   scrap: { combat: [10, 20], elite: [25, 35], boss: [95, 105], treasure: [20, 40] },
   /** Quand la réserve d'artefacts est vide. */
   scrapInsteadOfRelic: 60,
@@ -49,7 +51,7 @@ export const SHOP = {
   relics: 2, // plus un de rareté boutique
   potions: 3,
   cardPrice: { common: 50, uncommon: 75, rare: 150 } satisfies RarityOdds,
-  relicPrice: { starter: 150, common: 150, uncommon: 250, rare: 300, boss: 300, shop: 150, event: 150 } satisfies Record<RelicRarity, number>,
+  relicPrice: { starter: 150, common: 150, uncommon: 250, rare: 300, boss: 300, shop: 150, event: 150, gun: 150 } satisfies Record<RelicRarity, number>,
   potionPrice: { common: 50, uncommon: 75, rare: 100 } satisfies RarityOdds,
   jitterPct: 5,
   salePct: 50,

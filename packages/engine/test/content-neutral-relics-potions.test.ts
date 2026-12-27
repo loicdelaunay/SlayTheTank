@@ -10,14 +10,14 @@ const malus = cards.filter((c) => c.pool === 'malus');
 const cardIds = new Set(cards.map((c) => c.id));
 
 const STATUS_IDS: readonly StatusId[] = [
-  'puissance', 'calibrage', 'visee', 'reactif', 'fumigene', 'reparation', 'vernis', 'soudure', 'blocage',
-  'fissure', 'enraye', 'dessoude', 'incendie', 'dechenille', 'aveugle',
+  'puissance', 'calibrage', 'visee', 'cadence', 'elan', 'reactif', 'fumigene', 'reparation', 'vernis', 'soudure', 'blocage',
+  'fissure', 'enraye', 'dessoude', 'incendie', 'dechenille', 'aveugle', 'breche', 'mine',
 ];
 /** Altérations négatives à durée : posées par le joueur sur lui-même, elles perdent 1 avant le tour ennemi. */
 const COVERS_ENEMY_TURN: readonly StatusId[] = ['fissure', 'dessoude'];
 /** Déclencheurs qui fournissent une cible (types.ts). */
 const TARGETED: readonly Trigger[] = ['cardPlayed', 'pierce', 'ricochet', 'pierced', 'deflect', 'kill', 'tear', 'crossfire'];
-const COUNTS_X: readonly Trigger[] = ['tear', 'hpLost'];
+const COUNTS_X: readonly Trigger[] = ['tear', 'hpLost', 'mine'];
 
 // ─── Parcours des effets ──────────────────────────────────────────────────────────────────────────
 /** Ce que le contexte fournit aux effets : une cible ennemie ou alliée, le compteur x, un tir déjà résolu. */
@@ -144,14 +144,14 @@ describe('quotas de SPEC § 5', () => {
     expect(cards).toHaveLength(40);
     for (const id of ['malus-rouille', 'malus-bavure', 'malus-eclat', 'malus-surchauffe', 'malus-enrayage']) expect(cardIds.has(id), id).toBe(true);
   });
-  it('80 artefacts par rareté, 2 réservés par tank hors départ, 5 coop', () => {
-    expect(relics).toHaveLength(80);
+  it('80 artefacts et 11 canons par rareté, 2 réservés par tank hors départ, 5 coop', () => {
+    expect(relics).toHaveLength(91);
     const by = (r: RelicDef['rarity']): number => count(relics, (x) => x.rarity === r);
-    expect({ starter: by('starter'), common: by('common'), uncommon: by('uncommon'), rare: by('rare'), boss: by('boss'), shop: by('shop'), event: by('event') })
-      .toEqual({ starter: 4, common: 22, uncommon: 18, rare: 14, boss: 10, shop: 7, event: 5 });
+    expect({ starter: by('starter'), common: by('common'), uncommon: by('uncommon'), rare: by('rare'), boss: by('boss'), shop: by('shop'), event: by('event'), gun: by('gun') })
+      .toEqual({ starter: 4, common: 22, uncommon: 18, rare: 14, boss: 10, shop: 7, event: 5, gun: 11 });
     for (const tank of ['casemate', 'billard', 'rempart', 'demonteur'] as const) {
       expect(count(relics, (r) => r.tank === tank && r.rarity === 'starter'), tank).toBe(1);
-      expect(count(relics, (r) => r.tank === tank && r.rarity !== 'starter'), tank).toBe(2);
+      expect(count(relics, (r) => r.tank === tank && r.rarity !== 'starter' && r.rarity !== 'gun'), tank).toBe(2);
     }
     expect(count(relics, (r) => r.coopOnly === true)).toBe(5);
   });
@@ -179,7 +179,7 @@ describe('ids, noms et illustrations', () => {
     for (const c of cards) expect(c.id.startsWith(`${c.pool}-`), c.id).toBe(true);
     for (const p of potions) expect(p.id.startsWith('potion-'), p.id).toBe(true);
     for (const r of relics) {
-      const prefix = r.tank ?? { boss: 'boss', shop: 'shop', event: 'evt' }[r.rarity as 'boss' | 'shop' | 'event'] ?? 'relic';
+      const prefix = r.rarity === 'gun' ? 'gun' : r.tank ?? { boss: 'boss', shop: 'shop', event: 'evt' }[r.rarity as 'boss' | 'shop' | 'event'] ?? 'relic';
       expect(r.id.startsWith(`${prefix}-`), r.id).toBe(true);
     }
   });
@@ -247,7 +247,7 @@ describe('cartes', () => {
 });
 
 /** Modificateurs dont une valeur positive gêne le joueur ; pour les autres, c'est une valeur négative. */
-const BAD_WHEN_POSITIVE: readonly (keyof Mods)[] = ['incomingChance', 'wear', 'shopPct', 'noRestHeal', 'noScrap'];
+const BAD_WHEN_POSITIVE: readonly (keyof Mods)[] = ['wear', 'shopPct', 'noRestHeal', 'noScrap'];
 const isBadMod = (k: keyof Mods, n: number): boolean => (BAD_WHEN_POSITIVE.includes(k) ? n > 0 : n < 0);
 const isBadEffect = (e: Effect): boolean =>
   (e.op === 'addCard' && e.card.startsWith('malus-')) || (e.op === 'armor' && e.to === 'foes' && typeof e.n === 'number' && e.n > 0)

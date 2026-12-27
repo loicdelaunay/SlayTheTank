@@ -1,0 +1,31 @@
+/* Combat en millimètres : prévision des PV, tourelles, mines, styles de deck. */
+.mm { font-style: normal; font-size: .62em; margin-left: 2px; opacity: .8; font-family: var(--texte); font-weight: 800; }
+.hpbar > .hpbar-after { inset: 0 auto 0 auto; background: repeating-linear-gradient(115deg, #fff 0 4px, #ffc91f 4px 8px); animation: fore-blink .9s ease-in-out infinite alternate; }
+@keyframes fore-blink { to { opacity: .45; } }
+.fore { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 6px; margin: 2px -4px 0; font-family: var(--lettre); font-size: .92rem; line-height: 1.15; }
+.fore > span { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 0 7px; white-space: nowrap; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.fore-hit { background: var(--soleil); color: var(--encre); } .fore-kill { background: var(--red); color: #fff; } .fore-miss { background: var(--canard-f); color: #fff; }
+.compact .fore { font-size: .74rem; gap: 1px 3px; margin: 0 -3px; } .compact .fore > span { padding: 0 6px 0 5px; gap: 2px; }
+
+.chip-risk { border-color: #e08a00; } .chip-risk .chip-pct { color: #9a5600; } .chip-arm b { font-weight: inherit; font-size: 1.12em; } .chip-over { color: #17693a; }
+
+.turrets { position: absolute; right: 74%; bottom: 0; display: flex; flex-direction: row-reverse; z-index: 3; }
+.turret { position: relative; width: clamp(46px, 5vw, 74px); margin-left: -12px; cursor: help; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .35)); } .turret svg { display: block; width: 100%; overflow: visible; }
+.turret b { position: absolute; left: 34%; bottom: -5px; min-width: 1.5em; padding: 1px .3em 0; text-align: center; background: var(--soleil); border: 2px solid var(--encre); color: var(--encre); font-family: var(--lettre); font-weight: 400; font-size: .86rem; line-height: 1.1; }
+.turret:nth-child(even) { translate: 0 -34%; z-index: -1; }
+.compact .turrets { right: 58%; bottom: -4%; } .compact .turret { width: 34px; margin-left: -9px; } .compact .turret b { font-size: .64rem; border-width: 1.5px; bottom: -3px; }
+.ally > .turrets { right: auto; left: 2px; bottom: -8px; } .ally .turret { width: 30px; margin-left: -8px; } .ally .turret b { font-size: .6rem; border-width: 1.5px; }
+
+.mines { position: absolute; left: -6%; right: 34%; bottom: -7%; display: flex; justify-content: center; pointer-events: none; z-index: 4; } .mines svg { width: clamp(18px, 24%, 36px); margin: 0 -3px; animation: mine-in .28s cubic-bezier(.3, 1.6, .6, 1) both; } .mines svg:nth-child(even) { translate: 0 28%; }
+@keyframes mine-in { from { transform: translateY(-26px); opacity: 0; } }
+.fx-num.fx-tally { z-index: 6; }
+
+.style-tag { display: block; width: max-content; max-width: 100%; margin: .45rem auto 0; padding: 2px 12px 1px; background: var(--encre); color: var(--soleil); font-family: var(--lettre); font-size: .92rem; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.spec-styles { grid-column: 1 / -1; } .spec-styles ul { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; } .spec-styles li { background: #fff; border: 2px solid var(--encre); padding: .5rem .75rem .6rem; line-height: 1.3; } .spec-styles li b { display: block; font-family: var(--lettre); font-weight: 400; font-size: 1.12rem; color: var(--canard-f); }
+@media (max-width: 760px) { .spec-styles ul { grid-template-columns: 1fr; gap: .4rem; } .spec-styles li { padding: .35rem .6rem; font-size: .88rem; } .style-tag { font-size: .7rem; padding: 1px 8px 0; } }
+.chip-dmg, .chip-arm { justify-self: start; } .chip-pct + .chip-dmg { justify-self: end; } .chip-arm { grid-column: 1 / -1; }
+.intent .mm { font-family: inherit; font-size: .66em; }
+.portrait .unit-player .turrets { right: auto; left: 92%; bottom: 6%; flex-direction: row; } .portrait .turret { margin: 0 -9px 0 0; }
+.landscape.is-compact .unit-player .turrets { right: auto; left: 84%; bottom: 0; flex-direction: row; } .landscape.is-compact .turret { margin: 0 -9px 0 0; }
+.ally .mm { display: none; } .ally .armor-pair { font-size: 1.02rem; gap: .25rem; } .ally .ally-extra { gap: 5px; }
+.ally .armor-pair .flank { display: none; }

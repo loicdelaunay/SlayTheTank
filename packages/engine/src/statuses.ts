@@ -39,14 +39,14 @@ export const STATUSES: Record<StatusId, StatusDef> = {
   puissance: valued('puissance', 'buff', { fr: 'Puissance', en: 'Power' },
     (x) => `+${x} dégâts par obus.`, (x) => `+${x} damage per shell.`),
   calibrage: valued('calibrage', 'buff', { fr: 'Calibrage', en: 'Calibration' },
-    (x) => `+${x} PEN par obus.`, (x) => `+${x} PEN per shell.`),
+    (x) => `+${x} mm de PEN par obus.`, (x) => `+${x} mm PEN per shell.`),
   visee: valued('visee', 'buff', { fr: 'Visée', en: 'Aim' },
-    (x) => `+${x} PEN sur le prochain obus tiré, puis tout est consommé.`, (x) => `+${x} PEN on the next shell fired, then all of it is spent.`),
+    (x) => `+${x} mm de PEN sur le prochain obus tiré, puis tout est consommé.`, (x) => `+${x} mm PEN on the next shell fired, then all of it is spent.`),
   reactif: valued('reactif', 'buff', { fr: 'Blindage réactif', en: 'Reactive Armor' },
     (x) => `Quand un obus perce ce tank, le tireur perd ${x} PV.`, (x) => `When a shell pierces this tank, the shooter loses ${x} HP.`),
   fumigene: shield('fumigene', { fr: 'Fumigène', en: 'Smoke' },
-    (x) => `Les obus tirés sur ce tank ont −20${N}% de chance de percer, pendant ${x === 1 ? 'le prochain tour adverse' : `les ${x} prochains tours adverses`}.`,
-    (x) => `Shells fired at this tank have −20% chance to pierce, for the next ${x === 1 ? 'opposing turn' : `${x} opposing turns`}.`),
+    (x) => `Les obus tirés sur ce tank ont −40 mm de PEN, pendant ${x === 1 ? 'le prochain tour adverse' : `les ${x} prochains tours adverses`}.`,
+    (x) => `Shells fired at this tank have −40 mm PEN, for the next ${x === 1 ? 'opposing turn' : `${x} opposing turns`}.`),
   reparation: valued('reparation', 'buff', { fr: 'Réparation', en: 'Repair Crew' },
     (x) => `Rend ${x} PV à la fin du tour, puis diminue de 1.`, (x) => `Restores ${x} HP at the end of the turn, then drops by 1.`),
   vernis: valued('vernis', 'buff', { fr: 'Vernis', en: 'Varnish' },
@@ -73,11 +73,23 @@ export const STATUSES: Record<StatusId, StatusDef> = {
     fr: 'Tous les obus frappent ce tank sur le Flanc.', en: 'Every shell hits this tank on the Flank.',
   }),
   aveugle: timed('aveugle', 'debuff', { fr: 'Aveuglé', en: 'Blinded' }, {
-    fr: 'Les obus de ce tank ont −2 PEN.', en: 'This tank’s shells have −2 PEN.',
+    fr: 'Les obus de ce tank ont −40 mm de PEN.', en: 'This tank’s shells have −40 mm PEN.',
   }),
+  cadence: valued('cadence', 'buff', { fr: 'Cadence', en: 'Fire Rate' },
+    (x) => `Tes rafales de petit calibre tirent ${x} obus de plus, jusqu’à la fin du combat.`, (x) => `Your small-caliber bursts fire ${x} more ${x === 1 ? 'shell' : 'shells'}, for the rest of combat.`),
+  elan: valued('elan', 'buff', { fr: 'Élan', en: 'Momentum' },
+    (x) => `+${x} dégâts par obus. Disparaît à la fin du tour.`, (x) => `+${x} damage per shell. Lost at the end of the turn.`),
+  breche: valued('breche', 'debuff', { fr: 'Brèche', en: 'Breach' },
+    (x) => (x === 'X' ? `Chaque obus qui perce en laisse une. Chacune ajoute 10${N}% aux dégâts des obus des joueurs, jusqu’à la fin du combat.` : `Les obus des joueurs lui font +${x * 10}${N}% de dégâts, jusqu’à la fin du combat.`),
+    (x) => (x === 'X' ? 'Every shell that pierces leaves one. Each adds 10% to the damage of players’ shells, for the rest of combat.' : `Players’ shells deal +${x * 10}% damage to it, for the rest of combat.`)),
+  mine: valued('mine', 'debuff', { fr: 'Mine', en: 'Mine' },
+    (x) => (x === 'X' ? `Toutes les Mines explosent quand l’ennemi agit${N}: 10 dégâts directs chacune.` : `${x === 1 ? 'Une Mine explose' : `${x} Mines explosent`} quand il agit${N}: 10 dégâts directs ${x === 1 ? '' : 'chacune'}.`.replace(' .', '.')),
+    (x) => (x === 'X' ? 'All Mines go off when the enemy acts: 10 direct damage each.' : `${x === 1 ? 'A Mine goes off' : `${x} Mines go off`} when it acts: 10 direct damage${x === 1 ? '' : ' each'}.`)),
 };
 
 export const STATUS_IDS = Object.keys(STATUSES) as StatusId[];
+/** Marques laissées sur la cible : ni Vernis ni nettoyage n'y peuvent rien. */
+export const isMark = (id: StatusId): boolean => id === 'breche' || id === 'mine';
 export const isDebuff = (id: StatusId): boolean => STATUSES[id].kind === 'debuff';
 /** Texte d'infobulle d'une altération, avec sa valeur en cours. */
 export const describeStatus = (id: StatusId, n: number, lang: Lang): string => STATUSES[id].text[lang](n);

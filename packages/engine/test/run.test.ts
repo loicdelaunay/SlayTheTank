@@ -13,7 +13,7 @@ vi.mock('../src/combat.ts', () => ({
         playerId: p.id,
         unit: { id: `p:${p.id}`, side: 'player', def: p.tank, hp: p.hp, maxHp: p.maxHp, armor: 6, baseArmor: 6, tempArmor: 0, plating: 0, statuses: {}, alive: true },
         energy: 3, hand: [], draw: [], discard: [], exhaust: [], powers: [], mods: {}, hookState: {}, stance: 'mobile', stanceUsed: false,
-        parts: 0, ready: false, crossfired: [], counters: {},
+        parts: 0, turrets: [], ready: false, crossfired: [], counters: {},
       })),
     };
     ev.push({ e: 'combatStart', encounter });

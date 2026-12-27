@@ -1,6 +1,6 @@
 /** Prévisions affichées avant de jouer (SPEC § 6). Ne modifie pas l'état reçu ; accepte une RunView ou un RunState. */
 import type {
-  CardBody, CardInst, Cond, Effect, EnemyUnit, GameEvent, IntentPreview, LiveNumbers, RunState, RunView, ShotPreview, Unit, Val,
+  CardBody, CardInst, Cond, Effect, EnemyUnit, GameEvent, IntentPreview, LiveNumbers, RunState, RunView, ShotPreview, Unit, Val, HpForecast,
 } from './types.ts';
 import type { Exec, Frame, ReadState, Salvo, ShotEffect } from './combat-types.ts';
 import type { Reader } from './combat-read.ts';
@@ -14,7 +14,7 @@ import { layCard, legalTargets } from './combat.ts';
 import { playersEndFrames } from './combat-turn.ts';
 import { newCtx, newExec, readerFor, runOne } from './effects.ts';
 import { cardBody, enemyDef, potionDef } from './registry.ts';
-import { aim, loadShell, nextHop, strike } from './shot.ts';
+import { aim, breachesOf, loadShell, nextHop, strike } from './shot.ts';
 import type { Hop, Impact } from './shot.ts';
 
 type Shells = Extract<Frame, { t: 'shells' }>;
@@ -85,7 +85,10 @@ function follow(s: RunState, hop: Hop, p: number, visit: Visit, dmg = 0): void {
     const after = fork(s);
     const same = seen(after);
     strike(after, hop.shell, same, pierced);
-    const done = dmg + (pierced ? same.loss : 0);
+    const holes = breachesOf(hop.shell, pierced);
+    const struck = holes > 0 ? unitById(combatOf(after), same.target.id) : undefined;
+    if (struck?.side === 'enemy') struck.statuses.breche = (struck.statuses.breche ?? 0) + holes;
+    const done = dmg + (pierced ? same.loss : same.graze?.loss ?? 0);
     const next = nextHop(after, hop.shell, same, pierced);
     if (next) follow(after, next, (p * odds) / 100, visit, done);
     else visit.end?.(after, (p * odds) / 100, done);
@@ -100,7 +103,7 @@ const MAX_OUTCOMES = 48;
 
 const signature = (s: RunState): string => {
   const c = combatOf(s);
-  return JSON.stringify([c.enemies.map((e) => [e.alive, e.hp, e.armor, e.plating, e.touchedBy.length]), c.players.map((p) => p.crossfired)]);
+  return JSON.stringify([c.enemies.map((e) => [e.alive, e.hp, e.armor, e.plating, e.touchedBy.length, e.statuses.breche]), c.players.map((p) => p.crossfired)]);
 };
 /** Tire un obus de plus depuis chaque situation et réunit celles qui se ressemblent. */
 function oneShell(from: readonly Outcome[], eff: ShotEffect, salvo: Salvo, r: Reader): Outcome[] {
@@ -133,7 +136,7 @@ function oneShell(from: readonly Outcome[], eff: ShotEffect, salvo: Salvo, r: Re
 }
 
 // ─── Tir d'un joueur ──────────────────────────────────────────────────────────────────────────────
-type Trace = Omit<ShotPreview, 'expected'>;
+type Trace = Omit<ShotPreview, 'expected' | 'after'>;
 /** Un tir de la carte, prêt à partir : l'état et le tireur tels qu'ils seront, Visée consommée après le tout premier obus. */
 interface Volley { f: Shells; reader: Reader }
 
@@ -187,6 +190,7 @@ function trace(s: RunState, list: readonly Volley[], targetId: string | undefine
         chain.push({
           from: hit.from, to: hit.target.id, facing: hit.facing, pen: hit.pen, armor: hit.armor, chance: hit.chance, dmg: hit.dmg - hit.absorbed,
           reach: Math.round(reach), why: hit.why, ...(hit.crossfire ? { crossfire: true } : {}),
+          ...(f.eff.ammo && f.eff.ammo !== 'ap' ? { ammo: f.eff.ammo } : {}), ...(hit.over > 0 ? { over: hit.over } : {}), ...(hit.graze ? { graze: hit.graze.dmg - hit.graze.absorbed } : {}),
         });
         return true;
       },
@@ -236,7 +240,60 @@ export function previewShot(view: RunView | RunState, playerId: string, source: 
     }
   }
   const expected = outcomes.reduce((sum, o) => sum + o.p * o.dmg, 0);
-  return { ...seen, expected: Math.round(expected * 10) / 10 };
+  const after = remaining(shot.s, shot.list);
+  return { ...seen, expected: Math.round(expected * 10) / 10, ...(after ? { after } : {}) };
+}
+
+/** PV une fois tous les obus partis, sans hasard : tout ce qui peut percer perce, ou seulement ce qui en est sûr. null si une cible est tirée au sort. */
+function settle(s0: RunState, list: readonly Volley[], hopeful: boolean): RunState | null {
+  const s = fork(s0), c = combatOf(s);
+  for (const { f, reader } of list) {
+    let actor = reader.actor;
+    for (const salvo of f.plan) for (let k = 0; k < salvo.hits; k++) {
+      const foes = foesOf(c, reader.actor);
+      if (salvo.target === null && foes.length > 1) return null;
+      const aimed = salvo.target === null ? foes[0] : unitById(c, salvo.target);
+      const target = aimed?.alive ? aimed : salvo.strict || !aimed ? undefined : neighbourOf(c, aimed);
+      if (!target || target.side !== 'enemy') continue;
+      let hop: Hop | null = { shell: loadShell({ ...reader, s, actor, target }, f.eff), from: actor.id, target, why: 'aimed' };
+      actor = withoutAim(actor);
+      for (let n = 0; hop && n < SAFETY.segmentsPerShell; n++) {
+        const hit = aim(s, hop.shell, hop.from, unitById(c, hop.target.id)!, hop.why), pierced = hopeful ? hit.chance > 0 : hit.chance === 100;
+        if (hit.crossfire) tankById(c, reader.actor.id)?.crossfired.push(hit.target.id);
+        strike(s, hop.shell, hit, pierced);
+        const holes = breachesOf(hop.shell, pierced);
+        if (holes > 0 && hit.target.side === 'enemy') hit.target.statuses.breche = statusOf(hit.target, 'breche') + holes;
+        hop = nextHop(s, hop.shell, hit, pierced);
+      }
+    }
+  }
+  return s;
+}
+function remaining(s: RunState, list: readonly Volley[]): Record<string, HpForecast> | null {
+  const best = settle(s, list, true), sure = settle(s, list, false);
+  if (!best || !sure) return null;
+  const out: Record<string, HpForecast> = {};
+  combatOf(s).enemies.forEach((e, i) => {
+    const pierce = combatOf(best).enemies[i]!.hp, miss = combatOf(sure).enemies[i]!.hp;
+    if (e.alive && (pierce !== e.hp || miss !== e.hp)) out[e.id] = { pierce: Math.max(0, pierce), ...(miss !== pierce ? { miss: Math.max(0, miss) } : {}) };
+  });
+  return out;
+}
+/** La même prévision pour une carte sans obus (dégâts directs, mines qui sautent). null si elle ne blesse personne ou s'en remet au hasard. */
+export function previewDamage(view: RunView | RunState, playerId: string, uid: string, targetId?: string): Record<string, HpForecast> | null {
+  const seat = view.combat && seatOf(view.combat, playerId), at = seat?.hand.findIndex((h) => h.uid === uid) ?? -1;
+  if (!seat || at < 0) return null;
+  const body = cardBody(seat.hand[at]!);
+  if (!body.effects.some((e) => e.op === 'damage' || e.op === 'detonate' || e.op === 'tear')) return null;
+  if (body.target !== 'none' && (targetId === undefined || !legalTargets(view as RunState, seat, body.target).some((u) => u.id === targetId))) return null;
+  const s = sandbox(view), mine = seatOf(combatOf(s), playerId)!, rng = JSON.stringify(s.rng);
+  const x = layCard(s, mine, s.players.find((p) => p.id === playerId)!, at, body.target === 'none' ? [] : [targetId!], []);
+  x.stack = x.stack.filter((f) => f.t === 'fx');
+  if (untilShot(x)) return null;
+  if (JSON.stringify(s.rng) !== rng) return null;
+  const out: Record<string, HpForecast> = {};
+  view.combat!.enemies.forEach((e, i) => { const hp = combatOf(s).enemies[i]?.hp ?? e.hp; if (e.alive && hp < e.hp) out[e.id] = { pierce: Math.max(0, hp) }; });
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 // ─── Intention d'un ennemi ────────────────────────────────────────────────────────────────────────
@@ -415,7 +472,7 @@ export function cardNumbers(view: RunView | RunState | null, playerId: string, c
     shot(fx, fresh) {
       const dmg = value(fx.dmg);
       const pen = value(fx.pen);
-      put('dmg', dmg, u ? scale(Math.max(0, dmg + statusOf(u, 'puissance') + mod('dmg')), statusOf(u, 'enraye') > 0 ? [SHOT.jammedPct] : []) : dmg);
+      put('dmg', dmg, u ? scale(Math.max(0, dmg + statusOf(u, 'puissance') + statusOf(u, 'elan') + mod('dmg')), statusOf(u, 'enraye') > 0 ? [SHOT.jammedPct] : []) : dmg);
       const now = u ? pen + statusOf(u, 'calibrage') + mod('pen') - (statusOf(u, 'aveugle') > 0 ? SHOT.blindPen : 0) : pen;
       const visee = u && fresh ? statusOf(u, 'visee') : 0;
       const alone = value(fx.hits ?? 1) * (fx.to === 'foes' && view?.combat ? livingEnemies(view.combat).length : 1) <= 1;

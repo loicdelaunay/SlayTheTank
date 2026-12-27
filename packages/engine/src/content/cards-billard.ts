@@ -1,23 +1,19 @@
 /**
- * Billard (char léger) : 40 cartes. Axes de deck qui se croisent :
- *  - Ricochets voulus : faible PEN, récompenses à chaque ricochet ;
- *  - Salves : beaucoup de petits obus, donc beaucoup de jets, de rebonds et d'usure ;
- *  - Rebonds dopés : dégâts et PEN qui montent à chaque bande ;
- *  - Vitesse : cartes à 0, pioche, longues séries dans le même tour.
- * Rappel de la règle du tank : 3 rebonds, 100 % des dégâts gardés, +2 dégâts par rebond, retour sur le Flanc sans voisin.
+ * Billard (char léger) : 40 cartes, trois styles de deck (voir styles.ts) :
+ *  - Carambolage : des obus qui percent mal exprès, et gagnent à chaque rebond ;
+ *  - Mitraille : des rafales de petit calibre que la Cadence allonge sans fin ;
+ *  - Enchaînement : beaucoup de petites cartes, et l'Élan qui monte pendant le tour.
  */
-import type { CardDef, Cond } from '../types.ts';
-
-const MARBLE_COMES_BACK: Cond = { k: 'all', cs: [{ k: 'lastShot', is: 'ricochet' }, { k: 'counter', of: 'shotsThisTurn', lte: 5 }] };
+import type { CardDef } from '../types.ts';
 
 const cards: CardDef[] = [
-  // ─── Départ ─────────────────────────────────────────────────────────────────────────────────────
+  // ─── Départ ──────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'billard-tir', pool: 'billard', rarity: 'starter', type: 'shot',
     name: { fr: 'Tir franc', en: 'Straight Pot' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 9, pen: 5 }],
-    up: { effects: [{ op: 'shot', dmg: 12, pen: 5 }] },
+    effects: [{ op: 'shot', dmg: 9, pen: 100 }],
+    up: { effects: [{ op: 'shot', dmg: 12, pen: 100 }] },
     art: 'A small felt-green light tank model firing a round shiny steel ball bearing instead of a shell, puff of cotton smoke, seen from low three-quarter angle',
   },
   {
@@ -31,78 +27,70 @@ const cards: CardDef[] = [
   {
     id: 'billard-special-1', pool: 'billard', rarity: 'starter', type: 'shot',
     name: { fr: 'Par la bande', en: 'Off the Cushion' },
-    flavor: { fr: 'Rater, c’est viser le suivant.', en: 'Missing is just aiming at the next one.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 6, pen: 2, mods: { bounceDmg: 3 } }],
-    up: { effects: [{ op: 'shot', dmg: 8, pen: 2, mods: { bounceDmg: 4 } }] },
+    effects: [{ op: 'shot', dmg: 6, pen: 40, mods: { bounceDmg: 3 } }],
+    up: { effects: [{ op: 'shot', dmg: 8, pen: 40, mods: { bounceDmg: 5 } }] },
+    flavor: { fr: 'Rater, c’est viser le suivant.', en: 'Missing is just aiming at the next one.' },
     art: 'A brass shell bouncing off the wooden edge of a miniature green felt table, glowing brighter after the bounce, heading for a grey tank from the side',
   },
   {
     id: 'billard-special-2', pool: 'billard', rarity: 'starter', type: 'shot',
     name: { fr: 'Rafale courte', en: 'Short Burst' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 3, pen: 3, hits: 3 }],
-    up: { effects: [{ op: 'shot', dmg: 3, pen: 3, hits: 4 }] },
+    effects: [{ op: 'shot', dmg: 3, pen: 80, ammo: 'mg', hits: 3 }],
+    up: { effects: [{ op: 'shot', dmg: 3, pen: 80, ammo: 'mg', hits: 5 }] },
     art: 'Three tiny brass shells in a tight row leaving a thin autocannon barrel, three ejected casings tumbling above the turret like golden confetti',
   },
-
-  // ─── Communes ───────────────────────────────────────────────────────────────────────────────────
+  // ─── Communes ────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'billard-effet-retro', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Effet rétro', en: 'Backspin' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 10, pen: 3, mods: { bouncePen: 2 } }],
-    up: { effects: [{ op: 'shot', dmg: 13, pen: 3, mods: { bouncePen: 3 } }] },
+    effects: [{ op: 'shot', dmg: 12, pen: 60, mods: { bouncePen: 40 } }],
+    up: { effects: [{ op: 'shot', dmg: 16, pen: 60, mods: { bouncePen: 60 } }] },
     art: 'A spinning steel ball curving back on itself in midair, a spiral of blue chalk dust tracing its rotation above green felt',
   },
   {
     id: 'billard-poignee-de-billes', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Poignée de billes', en: 'Fistful of Marbles' },
-    flavor: { fr: 'Celles du petit frère. Il comprendra.', en: 'Borrowed from a little brother. He will understand.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 2, pen: 3, hits: 4 }],
-    up: { effects: [{ op: 'shot', dmg: 2, pen: 3, hits: 5 }] },
+    effects: [{ op: 'shot', dmg: 2, pen: 80, ammo: 'mg', hits: 6 }],
+    up: { effects: [{ op: 'shot', dmg: 2, pen: 80, ammo: 'mg', hits: 8 }] },
+    flavor: { fr: 'Celles du petit frère. Il comprendra.', en: 'Borrowed from a little brother. He will understand.' },
     art: 'An open human hand releasing a cascade of colorful glass marbles over tiny grey tank models, light refracting through the glass onto the mat',
   },
   {
     id: 'billard-pichenette', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Pichenette', en: 'Finger Flick' },
     cost: 0, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 5, pen: 3 }],
-    up: { effects: [{ op: 'shot', dmg: 8, pen: 3 }] },
+    effects: [{ op: 'shot', dmg: 5, pen: 80 }],
+    up: { effects: [{ op: 'shot', dmg: 8, pen: 80 }] },
     art: 'A giant finger flicking a small lead pellet across the workbench, motion lines of dust, a tiny plastic crewman ducking behind his hatch',
   },
   {
     id: 'billard-angle-ouvert', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Angle ouvert', en: 'Open Angle' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 7, pen: 3, onRicochet: [{ op: 'draw', n: 1 }] }],
-    up: { effects: [{ op: 'shot', dmg: 10, pen: 3, onRicochet: [{ op: 'draw', n: 1 }] }] },
+    effects: [{ op: 'shot', dmg: 8, pen: 60, onRicochet: [{ op: 'draw', n: 1 }] }],
+    up: { effects: [{ op: 'shot', dmg: 11, pen: 60, onRicochet: [{ op: 'draw', n: 1 }] }] },
     art: 'A transparent plastic protractor standing upright on green felt, a shell path bouncing off its base at a wide angle in glowing dashes',
   },
   {
     id: 'billard-rebond-amorti', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Rebond douillet', en: 'Cozy Bounce' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 7, pen: 3, onRicochet: [{ op: 'plating', n: 5, to: 'self' }] }],
-    up: { effects: [{ op: 'shot', dmg: 9, pen: 3, onRicochet: [{ op: 'plating', n: 6, to: 'self' }] }] },
+    effects: [{ op: 'shot', dmg: 8, pen: 80, onRicochet: [{ op: 'plating', n: 6, to: 'self' }] }],
+    up: { effects: [{ op: 'shot', dmg: 10, pen: 80, onRicochet: [{ op: 'plating', n: 8, to: 'self' }] }] },
     art: 'A brass shell bouncing on a tiny quilted pillow placed on a tank hull, feathers floating up, soft warm lamp light',
   },
   {
-    id: 'billard-derapage', pool: 'billard', rarity: 'common', type: 'maneuver',
-    name: { fr: 'Dérapage', en: 'Handbrake Turn' },
-    cost: 1, target: 'none',
-    effects: [
-      { op: 'plating', n: 8, to: 'self' },
-      { op: 'if', c: { k: 'counter', of: 'ricochetsThisTurn', gte: 1 }, then: [{ op: 'plating', n: 3, to: 'self' }] },
-    ],
-    up: {
-      effects: [
-        { op: 'plating', n: 10, to: 'self' },
-        { op: 'if', c: { k: 'counter', of: 'ricochetsThisTurn', gte: 1 }, then: [{ op: 'plating', n: 5, to: 'self' }] },
-      ],
-    },
-    art: 'A small green tank model sliding sideways on spilled varnish, drawing a glossy curved skid mark across the workbench, one track lifting off',
+    id: 'billard-prendre-de-l-elan', pool: 'billard', rarity: 'common', type: 'maneuver',
+    name: { fr: 'Prendre de l’élan', en: 'Running Start' },
+    cost: 0, target: 'none',
+    effects: [{ op: 'status', id: 'elan', n: 2, to: 'self' }, { op: 'plating', n: 2, to: 'self' }],
+    up: { effects: [{ op: 'status', id: 'elan', n: 3, to: 'self' }, { op: 'plating', n: 4, to: 'self' }] },
+    flavor: { fr: 'Trois pas en arrière, et après, advienne que pourra.', en: 'Three steps back, and then whatever happens, happens.' },
+    art: 'A small felt-green tank model at the top of a steep wooden ruler ramp, front lifted, about to race down between paint pots',
   },
   {
     id: 'billard-slalom', pool: 'billard', rarity: 'common', type: 'maneuver',
@@ -124,17 +112,17 @@ const cards: CardDef[] = [
     id: 'billard-eparpiller', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Éparpiller', en: 'Scattershot' },
     cost: 1, target: 'none',
-    effects: [{ op: 'shot', dmg: 4, pen: 3, hits: 3, to: 'randomFoe' }],
-    up: { effects: [{ op: 'shot', dmg: 4, pen: 3, hits: 4, to: 'randomFoe' }] },
+    effects: [{ op: 'shot', dmg: 3, pen: 80, ammo: 'mg', hits: 4, to: 'randomFoe' }],
+    up: { effects: [{ op: 'shot', dmg: 3, pen: 80, ammo: 'mg', hits: 6, to: 'randomFoe' }] },
     art: 'A tipped-over jar of tiny lead pellets, the pellets bouncing in every direction across a crowded workbench among startled plastic soldiers',
   },
   {
     id: 'billard-gratter', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Gratter la peinture', en: 'Scratch the Paint' },
-    flavor: { fr: 'Trois couches, deux soirées, une rayure.', en: 'Three coats, two evenings, one scratch.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 9, pen: 3, mods: { tearOnRicochet: 1 } }],
-    up: { effects: [{ op: 'shot', dmg: 12, pen: 3, mods: { tearOnRicochet: 2 } }] },
+    effects: [{ op: 'shot', dmg: 11, pen: 60, mods: { tearOnRicochet: 20 } }],
+    up: { effects: [{ op: 'shot', dmg: 14, pen: 60, mods: { tearOnRicochet: 40 } }] },
+    flavor: { fr: 'Trois couches, deux soirées, une rayure.', en: 'Three coats, two evenings, one scratch.' },
     art: 'A long bright scratch across the painted side of a tank model, revealing layers of primer and bare grey plastic, curls of paint falling',
   },
   {
@@ -149,41 +137,34 @@ const cards: CardDef[] = [
     id: 'billard-ricochet-d-ecole', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Ricochet d’école', en: 'Textbook Ricochet' },
     cost: 1, target: 'enemy',
-    effects: [
-      { op: 'shot', dmg: 7, pen: 3 },
-      { op: 'if', c: { k: 'lastShot', is: 'ricochet' }, then: [{ op: 'energy', n: 1 }] },
-    ],
-    up: {
-      effects: [
-        { op: 'shot', dmg: 10, pen: 3 },
-        { op: 'if', c: { k: 'lastShot', is: 'ricochet' }, then: [{ op: 'energy', n: 1 }] },
-      ],
-    },
+    effects: [{ op: 'shot', dmg: 7, pen: 60 }, { op: 'if', c: { k: 'lastShot', is: 'ricochet' }, then: [{ op: 'energy', n: 1 }] }],
+    up: { effects: [{ op: 'shot', dmg: 10, pen: 60 }, { op: 'if', c: { k: 'lastShot', is: 'ricochet' }, then: [{ op: 'energy', n: 1 }] }] },
     art: 'An open instruction booklet showing only a diagram of a ball bouncing between two walls, a real brass shell following the same path above the page',
   },
   {
     id: 'billard-coup-de-procede', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Coup de procédé', en: 'Cue Strike' },
     cost: 2, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 19, pen: 4, mods: { bounceDmg: 4 } }],
-    up: { effects: [{ op: 'shot', dmg: 24, pen: 4, mods: { bounceDmg: 6 } }] },
+    effects: [{ op: 'shot', dmg: 22, pen: 80, mods: { bounceDmg: 5 } }],
+    up: { effects: [{ op: 'shot', dmg: 28, pen: 80, mods: { bounceDmg: 8 } }] },
     art: 'A slim wooden cue tipped with blue chalk striking the back of a large brass shell on green felt, chalk dust bursting at the contact point',
   },
   {
     id: 'billard-contourner', pool: 'billard', rarity: 'common', type: 'shot',
     name: { fr: 'Prendre le large', en: 'Swing Wide' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 10, pen: 4, mods: { flank: true } }],
-    up: { effects: [{ op: 'shot', dmg: 13, pen: 4, mods: { flank: true } }] },
+    effects: [{ op: 'shot', dmg: 10, pen: 100, mods: { flank: true } }],
+    up: { effects: [{ op: 'shot', dmg: 13, pen: 100, mods: { flank: true } }] },
     art: 'A fast light tank model circling behind a big slow grey tank, a wide curved trail in the sand, its gun already aimed at the exposed side',
   },
   {
-    id: 'billard-poudre-aux-yeux', pool: 'billard', rarity: 'common', type: 'shot',
-    name: { fr: 'Poudre aux yeux', en: 'Chalk Dust' },
+    id: 'billard-feu-continu', pool: 'billard', rarity: 'common', type: 'shot',
+    name: { fr: 'Feu continu', en: 'Steady Fire' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 7, pen: 4 }, { op: 'status', id: 'aveugle', n: 1, to: 'target' }],
-    up: { effects: [{ op: 'shot', dmg: 9, pen: 4 }, { op: 'status', id: 'aveugle', n: 2, to: 'target' }] },
-    art: 'A burst of blue chalk powder exploding over the vision blocks of a grey tank model, a plastic crewman coughing and rubbing his eyes',
+    effects: [{ op: 'shot', dmg: 2, pen: 80, ammo: 'mg', hits: 4 }, { op: 'status', id: 'cadence', n: 1, to: 'self' }],
+    up: { effects: [{ op: 'shot', dmg: 2, pen: 80, ammo: 'mg', hits: 6 }, { op: 'status', id: 'cadence', n: 1, to: 'self' }] },
+    flavor: { fr: 'Tant que ça sort, on ne pose pas de questions.', en: 'As long as it keeps coming out, nobody asks questions.' },
+    art: 'A small green tank model firing a straight glowing line of tiny pellets, a long paper-tape ammunition belt feeding its thin gun from a tin',
   },
   {
     id: 'billard-recharger-en-roulant', pool: 'billard', rarity: 'common', type: 'maneuver',
@@ -193,8 +174,7 @@ const cards: CardDef[] = [
     up: { effects: [{ op: 'plating', n: 9, to: 'self' }, { op: 'pilePick', from: 'discard', n: 1, type: 'shot' }] },
     art: 'A crew figurine leaning out of a speeding light tank model to grab a spent shell from the ground with tiny tweezers, sand flying',
   },
-
-  // ─── Peu communes ───────────────────────────────────────────────────────────────────────────────
+  // ─── Peu communes ────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'billard-bande-de-velours', pool: 'billard', rarity: 'uncommon', type: 'system',
     name: { fr: 'Bande de velours', en: 'Velvet Rail' },
@@ -206,60 +186,62 @@ const cards: CardDef[] = [
   {
     id: 'billard-trois-bandes', pool: 'billard', rarity: 'uncommon', type: 'shot',
     name: { fr: 'Trois bandes', en: 'Three Cushions' },
-    flavor: { fr: 'Le plus court chemin manque de style.', en: 'The shortest path has no style.' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 6, pen: 2, mods: { bounceDmg: 5, bouncePen: 1 } }],
-    up: { effects: [{ op: 'shot', dmg: 8, pen: 2, mods: { bounceDmg: 6, bouncePen: 2 } }] },
+    effects: [{ op: 'shot', dmg: 8, pen: 40, mods: { bounceDmg: 6, bouncePen: 20 } }],
+    up: { effects: [{ op: 'shot', dmg: 11, pen: 40, mods: { bounceDmg: 8, bouncePen: 40 } }] },
+    flavor: { fr: 'Le plus court chemin manque de style.', en: 'The shortest path has no style.' },
     art: 'Top view of a green felt diorama table, one shell path bouncing off three wooden edges in a perfect triangle before reaching a grey tank',
   },
   {
     id: 'billard-cadence-folle', pool: 'billard', rarity: 'uncommon', type: 'shot',
     name: { fr: 'Cadence folle', en: 'Runaway Rate' },
     cost: 2, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 3, pen: 3, hits: 6 }],
-    up: { effects: [{ op: 'shot', dmg: 3, pen: 3, hits: 8 }] },
+    effects: [{ op: 'shot', dmg: 3, pen: 80, ammo: 'mg', hits: 6 }, { op: 'status', id: 'cadence', n: 1, to: 'self' }],
+    up: { effects: [{ op: 'shot', dmg: 3, pen: 80, ammo: 'mg', hits: 7 }, { op: 'status', id: 'cadence', n: 2, to: 'self' }] },
     art: 'A thin autocannon glowing red hot, a fountain of brass casings pouring over the turret and piling up around the wheels of a small green tank model',
   },
   {
     id: 'billard-bille-en-tete', pool: 'billard', rarity: 'uncommon', type: 'shot',
     name: { fr: 'Bille en tête', en: 'Headlong' },
     cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: { base: 8, per: 3, of: 'ricochetsThisTurn' }, pen: 5 }],
-    up: { effects: [{ op: 'shot', dmg: { base: 10, per: 4, of: 'ricochetsThisTurn' }, pen: 5 }] },
+    effects: [{ op: 'shot', dmg: { base: 8, per: 3, of: 'ricochetsThisTurn' }, pen: 100 }],
+    up: { effects: [{ op: 'shot', dmg: { base: 10, per: 4, of: 'ricochetsThisTurn' }, pen: 100 }] },
     art: 'A large steel ball charging straight ahead at eye level, dented all over from previous impacts, small shards of paint trailing behind it',
   },
   {
     id: 'billard-craie-grasse', pool: 'billard', rarity: 'uncommon', type: 'system',
     name: { fr: 'Craie grasse', en: 'Greasy Chalk' },
     cost: 1, target: 'none',
-    effects: [{ op: 'mod', mods: { bounceDmg: 4 } }],
-    up: { effects: [{ op: 'mod', mods: { bounceDmg: 6 } }] },
+    effects: [{ op: 'mod', mods: { bounceDmg: 5 } }],
+    up: { effects: [{ op: 'mod', mods: { bounceDmg: 8 } }] },
     art: 'A row of brass shells whose tips are being rubbed with a stick of waxy blue chalk, one tip glistening, blue smears on the workbench',
   },
   {
     id: 'billard-pied-au-plancher', pool: 'billard', rarity: 'uncommon', type: 'maneuver',
     name: { fr: 'Pied au plancher', en: 'Floor It' },
-    flavor: { fr: 'Garantie annulée à l’ouverture du sachet.', en: 'Warranty void once the bag is open.' },
     cost: 1, target: 'none', exhaust: true,
     effects: [{ op: 'energy', n: 2 }, { op: 'draw', n: 1 }],
     up: { cost: 0 },
+    flavor: { fr: 'Garantie annulée à l’ouverture du sachet.', en: 'Warranty void once the bag is open.' },
     art: 'An oversized chrome plastic engine crammed into the back of a tiny green tank model, exhaust pipes made of bent wire, orange cotton flames',
   },
   {
-    id: 'billard-carrosserie-cabossee', pool: 'billard', rarity: 'uncommon', type: 'shot',
-    name: { fr: 'Travail de tôlier', en: 'Panel Beating' },
-    cost: 1, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 5, pen: 2, hits: 2, mods: { tearOnRicochet: 1 } }],
-    up: { effects: [{ op: 'shot', dmg: 5, pen: 2, hits: 3, mods: { tearOnRicochet: 1 } }] },
-    art: 'A tiny ball-peen hammer pounding round dents into the plate of a grey tank model, loose rivets jumping off, the metal foil skin crumpling',
+    id: 'billard-chargeur-jumele', pool: 'billard', rarity: 'uncommon', type: 'system',
+    name: { fr: 'Chargeur jumelé', en: 'Twin Magazine' },
+    cost: 1, target: 'none',
+    effects: [{ op: 'status', id: 'cadence', n: 3, to: 'self' }],
+    up: { effects: [{ op: 'status', id: 'cadence', n: 4, to: 'self' }] },
+    flavor: { fr: 'Deux boîtes, une seule gâchette, aucun regret.', en: 'Two tins, one trigger, no regrets.' },
+    art: 'Two round tin drum magazines side by side on a tiny autocannon, connected by a rubber band, brass pellets visible through their slots',
   },
   {
-    id: 'billard-tirer-dans-le-tas', pool: 'billard', rarity: 'uncommon', type: 'shot',
-    name: { fr: 'Casser le paquet', en: 'Break the Rack' },
-    cost: 1, target: 'none',
-    effects: [{ op: 'shot', dmg: 6, pen: 3, to: 'foes' }],
-    up: { effects: [{ op: 'shot', dmg: 9, pen: 3, to: 'foes' }] },
-    art: 'A tight triangle of grey tank models exploding outward as a heavy steel ball smashes into it on green felt, seen from above',
+    id: 'billard-enfiler-les-perles', pool: 'billard', rarity: 'uncommon', type: 'shot',
+    name: { fr: 'Enfiler les perles', en: 'Threading Beads' },
+    cost: 1, target: 'enemy',
+    effects: [{ op: 'shot', dmg: 4, pen: 100, hits: { per: 1, of: 'cardsThisTurn' } }],
+    up: { effects: [{ op: 'shot', dmg: 6, pen: 100, hits: { per: 1, of: 'cardsThisTurn' } }] },
+    flavor: { fr: 'Une de plus. Et une de plus. Et une de plus.', en: 'One more. And one more. And one more.' },
+    art: 'Shiny colored glass beads sliding along a taut thread straight into the side of a grey tank model, a needle leading the way',
   },
   {
     id: 'billard-passe-passe', pool: 'billard', rarity: 'uncommon', type: 'maneuver',
@@ -281,9 +263,8 @@ const cards: CardDef[] = [
     id: 'billard-serie-en-cours', pool: 'billard', rarity: 'uncommon', type: 'system',
     name: { fr: 'Série en cours', en: 'On a Streak' },
     cost: 1, target: 'none',
-    // Limitée par tour : avec des cartes gratuites qui se repiochent dans un petit paquet, elle tournerait sans fin.
-    effects: [{ op: 'power', hook: { on: 'cardPlayed', every: 4, perTurn: 3, do: [{ op: 'draw', n: 1 }, { op: 'plating', n: 3, to: 'self' }] } }],
-    up: { effects: [{ op: 'power', hook: { on: 'cardPlayed', every: 3, perTurn: 3, do: [{ op: 'draw', n: 1 }, { op: 'plating', n: 3, to: 'self' }] } }] },
+    effects: [{ op: 'power', hook: { on: 'cardPlayed', every: 3, perTurn: 3, do: [{ op: 'draw', n: 1 }, { op: 'status', id: 'elan', n: 2, to: 'self' }] } }],
+    up: { effects: [{ op: 'power', hook: { on: 'cardPlayed', every: 3, perTurn: 3, do: [{ op: 'draw', n: 1 }, { op: 'status', id: 'elan', n: 3, to: 'self' }] } }] },
     art: 'A long chain of falling dominoes winding between paint pots, a small green tank model racing just ahead of the last falling piece',
   },
   {
@@ -294,57 +275,57 @@ const cards: CardDef[] = [
     up: { effects: [{ op: 'plating', n: 11, to: 'self' }, { op: 'status', id: 'fumigene', n: 1, to: 'self' }] },
     art: 'A light tank model blurred by speed, crossing a cardboard bridge, trailing a long veil of cotton dust that hides everything behind it',
   },
-
-  // ─── Rares ──────────────────────────────────────────────────────────────────────────────────────
+  // ─── Rares ───────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'billard-coup-du-siecle', pool: 'billard', rarity: 'rare', type: 'shot',
     name: { fr: 'Coup du siècle', en: 'Shot of the Century' },
-    flavor: { fr: 'Personne n’a filmé.', en: 'Nobody was filming.' },
     cost: 2, target: 'enemy',
-    effects: [{ op: 'shot', dmg: 15, pen: 1, mods: { bounces: 4, bounceDmg: 7 } }],
-    up: { effects: [{ op: 'shot', dmg: 19, pen: 1, mods: { bounces: 4, bounceDmg: 9 } }] },
+    effects: [{ op: 'shot', dmg: 18, pen: 20, mods: { bounces: 4, bounceDmg: 7 } }],
+    up: { effects: [{ op: 'shot', dmg: 24, pen: 20, mods: { bounces: 4, bounceDmg: 10 } }] },
+    flavor: { fr: 'Personne n’a filmé.', en: 'Nobody was filming.' },
     art: 'One brass shell weaving an impossible glowing zigzag between seven tank models, a crowd of tiny plastic spectators standing with raised arms',
   },
   {
     id: 'billard-table-truquee', pool: 'billard', rarity: 'rare', type: 'system',
     name: { fr: 'Table truquée', en: 'Rigged Table' },
     cost: 1, target: 'none',
-    effects: [{ op: 'mod', mods: { bounces: 1, bouncePen: 2, bounceDmg: 4 } }],
-    up: { effects: [{ op: 'mod', mods: { bounces: 2, bouncePen: 3, bounceDmg: 6 } }] },
+    effects: [{ op: 'mod', mods: { pierceBounces: 1 } }],
+    up: { effects: [{ op: 'mod', mods: { pierceBounces: 1, bounceDmg: 4 } }] },
     art: 'Cutaway view under a green felt table diorama, revealing hidden magnets, springs and brass gears that guide a steel ball rolling above',
   },
   {
     id: 'billard-grele-de-plombs', pool: 'billard', rarity: 'rare', type: 'shot',
     name: { fr: 'Grêle de plombs', en: 'Lead Hail' },
     cost: 'X', target: 'none',
-    effects: [{ op: 'shot', dmg: 3, pen: 3, hits: { per: 3, of: 'x' }, to: 'randomFoe' }],
-    up: { effects: [{ op: 'shot', dmg: 4, pen: 3, hits: { base: 2, per: 3, of: 'x' }, to: 'randomFoe' }] },
+    effects: [{ op: 'shot', dmg: 3, pen: 80, ammo: 'mg', hits: { per: 3, of: 'x' }, to: 'randomFoe' }],
+    up: { effects: [{ op: 'shot', dmg: 3, pen: 80, ammo: 'mg', hits: { base: 2, per: 4, of: 'x' }, to: 'randomFoe' }] },
     art: 'Hundreds of lead pellets raining like hail from a dark cloud of grey cotton onto a small diorama village, roofs and tanks dented everywhere',
   },
   {
     id: 'billard-etincelles', pool: 'billard', rarity: 'rare', type: 'system',
     name: { fr: 'Gerbe d’étincelles', en: 'Shower of Sparks' },
     cost: 1, target: 'none',
-    effects: [{ op: 'power', hook: { on: 'ricochet', do: [{ op: 'damage', n: 4, to: 'target' }] } }],
-    up: { effects: [{ op: 'power', hook: { on: 'ricochet', do: [{ op: 'damage', n: 6, to: 'target' }] } }] },
+    effects: [{ op: 'power', hook: { on: 'ricochet', do: [{ op: 'damage', n: 5, to: 'target' }] } }],
+    up: { effects: [{ op: 'power', hook: { on: 'ricochet', do: [{ op: 'damage', n: 8, to: 'target' }] } }] },
     art: 'A shell grazing a steel ruler and throwing a huge golden fan of sparks over a dark workbench, tiny tanks lit from the side',
   },
   {
     id: 'billard-toile-emeri', pool: 'billard', rarity: 'rare', type: 'system',
     name: { fr: 'Obus à l’émeri', en: 'Emery Shells' },
-    flavor: { fr: 'Grain 80. Pour les surfaces têtues.', en: '80 grit. For stubborn surfaces.' },
     cost: 1, target: 'none',
-    effects: [{ op: 'mod', mods: { tearOnRicochet: 1, dmg: 1 } }],
-    up: { effects: [{ op: 'mod', mods: { tearOnRicochet: 2, dmg: 1 } }] },
+    effects: [{ op: 'mod', mods: { tearOnRicochet: 10, dmg: 2 } }],
+    up: { effects: [{ op: 'mod', mods: { tearOnRicochet: 10, dmg: 3 } }] },
+    flavor: { fr: 'Grain 80. Pour les surfaces têtues.', en: '80 grit. For stubborn surfaces.' },
     art: 'Small shells tightly wrapped in rough brown abrasive paper, standing in a wooden rack, a heap of fine grey plastic dust in front of them',
   },
   {
-    id: 'billard-table-rase', pool: 'billard', rarity: 'rare', type: 'shot',
-    name: { fr: 'Table rase', en: 'Clear the Table' },
+    id: 'billard-moteur-rotatif', pool: 'billard', rarity: 'rare', type: 'system',
+    name: { fr: 'Moteur rotatif', en: 'Rotary Motor' },
     cost: 2, target: 'none',
-    effects: [{ op: 'shot', dmg: { base: 11, per: 1, of: 'ricochetsThisCombat', max: 25 }, pen: 5, to: 'foes' }],
-    up: { effects: [{ op: 'shot', dmg: { base: 15, per: 1, of: 'ricochetsThisCombat', max: 35 }, pen: 5, to: 'foes' }] },
-    art: 'A sleeved arm sweeping everything off a green felt table at once, tanks, brushes, pots and marbles flying toward the viewer',
+    effects: [{ op: 'power', hook: { on: 'turnStart', do: [{ op: 'status', id: 'cadence', n: 1, to: 'self' }] } }, { op: 'status', id: 'cadence', n: 2, to: 'self' }],
+    up: { cost: 1 },
+    flavor: { fr: 'Il ne s’arrête jamais. On a perdu la notice.', en: 'It never stops. We lost the manual.' },
+    art: 'A bundle of six thin brass barrels spinning on a tiny exposed electric motor, copper coils glowing, mounted on a small green tank model',
   },
   {
     id: 'billard-remettre-en-triangle', pool: 'billard', rarity: 'rare', type: 'maneuver',
@@ -357,19 +338,16 @@ const cards: CardDef[] = [
   {
     id: 'billard-bille-fetiche', pool: 'billard', rarity: 'rare', type: 'shot',
     name: { fr: 'Bille fétiche', en: 'Lucky Marble' },
-    flavor: { fr: 'Elle revient toujours. Personne ne sait d’où.', en: 'It always comes back. Nobody knows from where.' },
     cost: 0, target: 'enemy', exhaust: true,
-    // Elle ne revient que cinq fois par tour : contre un Blindage qui ne s'use pas, elle finirait le combat à elle seule.
     effects: [
-      { op: 'shot', dmg: 3, pen: 3 },
-      { op: 'if', c: MARBLE_COMES_BACK, then: [{ op: 'addCard', card: 'billard-bille-fetiche', where: 'hand' }] },
+      { op: 'shot', dmg: 3, pen: 60 },
+      { op: 'if', c: { k: 'all', cs: [{ k: 'lastShot', is: 'ricochet' }, { k: 'counter', of: 'shotsThisTurn', lte: 5 }] }, then: [{ op: 'addCard', card: 'billard-bille-fetiche', where: 'hand' }] },
     ],
-    up: {
-      effects: [
-        { op: 'shot', dmg: 5, pen: 3 },
-        { op: 'if', c: MARBLE_COMES_BACK, then: [{ op: 'addCard', card: 'billard-bille-fetiche', where: 'hand', upgraded: true }] },
-      ],
-    },
+    up: { effects: [
+      { op: 'shot', dmg: 5, pen: 60 },
+      { op: 'if', c: { k: 'all', cs: [{ k: 'lastShot', is: 'ricochet' }, { k: 'counter', of: 'shotsThisTurn', lte: 5 }] }, then: [{ op: 'addCard', card: 'billard-bille-fetiche', where: 'hand', upgraded: true }] },
+    ] },
+    flavor: { fr: 'Elle revient toujours. Personne ne sait d’où.', en: 'It always comes back. Nobody knows from where.' },
     art: 'One old chipped glass marble with a swirling amber heart, resting alone in a velvet-lined matchbox, glowing softly under the lamp',
   },
 ];

@@ -10,6 +10,7 @@ import './styles/progress.css';
 import './styles/boite.css';
 import './styles/map.css';
 import './styles/feel.css';
+import './styles/duel.css';
 
 const root = createRoot(document.getElementById('root')!);
 

@@ -13,12 +13,12 @@ const potions: PotionDef[] = [
   },
   {
     id: 'potion-obus-de-secours', name: { fr: 'Obus de secours', en: 'Backup Shell' }, rarity: 'common', target: 'enemy',
-    effects: [{ op: 'shot', dmg: 18, pen: 8 }],
+    effects: [{ op: 'shot', dmg: 18, pen: 160 }],
     art: 'A single large brass shell with a red tip lying in a padded matchbox lined with cotton wool, ready to be loaded',
   },
   {
     id: 'potion-dissolvant', name: { fr: 'Dissolvant', en: 'Paint Thinner' }, rarity: 'common', target: 'enemy',
-    effects: [{ op: 'tear', n: 3, to: 'target' }],
+    effects: [{ op: 'tear', n: 60, to: 'target' }],
     art: 'A square metal thinner can pouring clear liquid over a plastic armor plate that is melting into soft grey drips',
   },
   {
@@ -49,14 +49,14 @@ const potions: PotionDef[] = [
   },
   {
     id: 'potion-bague-de-visee', name: { fr: 'Bague de visée', en: 'Sighting Ring' }, rarity: 'common', target: 'none',
-    effects: [{ op: 'status', id: 'visee', n: 8, to: 'self' }],
+    effects: [{ op: 'status', id: 'visee', n: 160, to: 'self' }],
     art: 'A tiny knurled brass ring with a glass eyepiece being slipped onto the tip of a long model gun barrel with tweezers',
   },
 
   // ─── Peu communs (7) ────────────────────────────────────────────────────────────────────────────
   {
     id: 'potion-pate-a-combler', name: { fr: 'Pâte à combler', en: 'Gap Filler' }, rarity: 'uncommon', target: 'none',
-    effects: [{ op: 'armor', n: 2, to: 'self', dur: 'combat' }],
+    effects: [{ op: 'armor', n: 40, to: 'self', dur: 'combat' }],
     art: 'Two twisted strips of blue and yellow filler putty being kneaded into green and pressed onto the front of a tank hull',
   },
   {
@@ -76,7 +76,7 @@ const potions: PotionDef[] = [
   },
   {
     id: 'potion-bille-folle', name: { fr: 'Bille folle', en: 'Runaway Marble' }, rarity: 'uncommon', target: 'enemy',
-    effects: [{ op: 'shot', dmg: 14, pen: 5, mods: { bounces: 3, bounceDmg: 7, bouncePen: 1 } }],
+    effects: [{ op: 'shot', dmg: 14, pen: 100, mods: { bounces: 3, bounceDmg: 7, bouncePen: 20 } }],
     art: 'A swirly glass marble ricocheting wildly between plastic armor plates, leaving a zigzag trail of sparks and tiny chipped flakes',
   },
   {
@@ -103,7 +103,7 @@ const potions: PotionDef[] = [
   },
   {
     id: 'potion-medaille-d-expo', name: { fr: 'Médaille d’exposition', en: 'Show Medal' }, rarity: 'rare', target: 'none',
-    effects: [{ op: 'status', id: 'puissance', n: 3, to: 'self' }, { op: 'status', id: 'calibrage', n: 2, to: 'self' }],
+    effects: [{ op: 'status', id: 'puissance', n: 3, to: 'self' }, { op: 'status', id: 'calibrage', n: 40, to: 'self' }],
     art: 'A round golden medal embossed with a simple tank silhouette, hanging from a striped ribbon around a small gun barrel',
   },
   {

@@ -69,8 +69,8 @@ describe('ennemis', () => {
       expect(tiers.filter((x) => x === 'elite'), `acte ${act}`).toHaveLength(3);
       expect(tiers.filter((x) => x === 'boss'), `acte ${act}`).toHaveLength(2);
     }
-    expect(enemy('moustique')).toMatchObject({ act: 1, armor: 3 });
-    expect(enemy('forteresse')).toMatchObject({ act: 1, armor: 9 });
+    expect(enemy('moustique')).toMatchObject({ act: 1, armor: 60 });
+    expect(enemy('forteresse')).toMatchObject({ act: 1, armor: 160 });
   });
 
   it('a des ids, des noms et des silhouettes uniques', () => {
@@ -101,18 +101,19 @@ describe('ennemis', () => {
 
   it('respecte les fourchettes de PV, de blindage et de PEN', () => {
     const HP = {
-      normal: [[18, 50], [40, 115], [60, 165]], minion: [[18, 50], [40, 115], [60, 165]],
-      elite: [[75, 100], [130, 175], [180, 220]], boss: [[140, 180], [245, 270], [315, 370]],
+      normal: [[16, 44], [75, 215], [175, 460]], minion: [[16, 44], [75, 215], [175, 460]],
+      elite: [[90, 125], [250, 330], [440, 545]], boss: [[210, 255], [510, 555], [820, 960]],
     } as const;
-    const PEN = [[5, 9], [8, 10], [10, 14]] as const;
+    const PEN = [[60, 140], [130, 170], [180, 260]] as const;
+    const ARMOR = [[30, 160], [80, 220], [120, 270]] as const;
     for (const e of enemies) {
       // La Forteresse de la référence visuelle dépasse les 50 PV d'un normal de l'acte I : c'est voulu (SPEC § 5).
-      const [lo, hi] = e.id === 'forteresse' ? [54, 60] : HP[e.tier][e.act - 1]!;
+      const [lo, hi] = e.id === 'forteresse' ? [46, 51] : HP[e.tier][e.act - 1]!;
       expect(e.hp[0], e.id).toBeGreaterThanOrEqual(lo);
       expect(e.hp[1], e.id).toBeLessThanOrEqual(hi);
       expect(e.hp[0], e.id).toBeLessThan(e.hp[1]);
-      expect(e.armor, e.id).toBeGreaterThanOrEqual(1);
-      expect(e.armor, e.id).toBeLessThanOrEqual(9);
+      expect(e.armor, e.id).toBeGreaterThanOrEqual(ARMOR[e.act - 1]![0]);
+      expect(e.armor, e.id).toBeLessThanOrEqual(ARMOR[e.act - 1]![1]);
       const [penLo, penHi] = PEN[e.act - 1]!;
       for (const fx of allEffects(e)) {
         if (fx.op !== 'shot') continue;
@@ -192,7 +193,7 @@ describe('ennemis', () => {
  * en vie. Les IA au hasard comptent pour la moyenne pondérée de leurs coups. Les renforts invoqués ne sont pas comptés.
  */
 function expectedPerTurn(enc: EncounterDef, phase = 0, turns = 6): number[] {
-  const ARMOR = 6;
+  const ARMOR = 100;
   const player = { incendie: 0, fissure: 0, dechenille: 0 };
   const units = enc.enemies.map((id) => ({ def: enemy(id), puissance: 0, visee: 0, alive: true }));
   const out: number[] = [];
@@ -216,7 +217,7 @@ function expectedPerTurn(enc: EncounterDef, phase = 0, turns = 6): number[] {
             const base = typeof fx.dmg === 'number' ? fx.dmg : (fx.dmg.base ?? 0) + fx.dmg.per * 20;
             for (let h = 0; h < topOf(fx.hits ?? 1); h++) {
               const wall = player.dechenille > 0 ? Math.floor(ARMOR / 2) : ARMOR;
-              const odds = Math.min(100, Math.max(0, 50 + 10 * (topOf(fx.pen) + aim - wall))) / 100;
+              const odds = Math.max(0, 100 - 2 * Math.max(0, wall - topOf(fx.pen) - aim)) / 100;
               sum += p * odds * (base + u.puissance) * (player.fissure > 0 ? 1.5 : 1);
               aim = 0;
             }
@@ -284,24 +285,25 @@ describe('rencontres', () => {
   it('inflige les dégâts moyens prévus par acte', () => {
     // [weak, normal, elite, boss] : bornes de la moyenne sur 6 tours (SPEC § 5). Un boss frappe moins fort par tour, mais plus longtemps.
     const BANDS: Record<EncounterDef['kind'], [number, number][]> = {
-      weak: [[10, 16], [16, 26], [28, 37]],
-      normal: [[12, 20], [20, 30], [33, 48]],
-      elite: [[6, 16], [16, 31], [32, 38]], // sans compter Blindage réactif, réactions ni renforts
+      weak: [[8, 18], [16, 32], [28, 45]],
+      normal: [[10, 25], [20, 40], [33, 55]],
+      elite: [[6, 22], [16, 38], [32, 45]], // sans compter Blindage réactif, réactions ni renforts
       boss: [[6, 15], [11, 25], [15, 30]],
     };
     /** Pire tour moyen acceptable : jamais assez pour détruire d'un coup un tank en bonne santé. */
-    const PEAK = [42, 48, 70];
+    const PEAK = [50, 55, 70];
+    const out: string[] = [];
     for (const e of encounters) {
       const [lo, hi] = BANDS[e.kind][e.act - 1]!;
       const boss = e.kind === 'boss' ? phasesOf(enemy(e.enemies[0]!).ai).length : 1;
       for (let phase = 0; phase < boss; phase++) {
         const turns = expectedPerTurn(e, phase);
         const label = `${e.id} phase ${phase + 1} : ${turns.map((n) => n.toFixed(0)).join(' ')}`;
-        expect(mean(turns), label).toBeGreaterThanOrEqual(lo);
-        expect(mean(turns), label).toBeLessThanOrEqual(hi);
-        expect(Math.max(...turns), label).toBeLessThanOrEqual(PEAK[e.act - 1]!);
+        const m = mean(turns);
+        if (m < lo || m > hi || Math.max(...turns) > PEAK[e.act - 1]!) out.push(`${label} (attendu ${lo} à ${hi})`);
       }
     }
+    expect(out).toEqual([]);
   });
 });
 

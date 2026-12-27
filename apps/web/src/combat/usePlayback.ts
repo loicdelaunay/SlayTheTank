@@ -27,6 +27,8 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
   const live = useRef(disp);
   const running = useRef<number | null>(null);
   const layer = useRef<FxLayer | null>(null);
+  /** Dégâts déjà faits par la rafale en cours, par cible : un seul nombre qui monte, plutôt qu'une pluie. */
+  const burst = useRef(new Map<string, { sum: number; at: number }>());
   const latest = useRef({ pointOf, bodyOf, i18n });
   latest.current = { pointOf, bodyOf, i18n };
 
@@ -96,22 +98,44 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
       };
       switch (ev.e) {
         case 'shot': {
-          const enemy = ev.shooter.startsWith('e:'), big = (ev.segments[0]?.pen ?? 0) >= 9 || (ev.segments[0]?.dmg ?? 0) >= 18;
+          const enemy = ev.shooter.startsWith('e:'), first = ev.segments[0], ammo = first?.ammo ?? 'ap', big = (first?.dmg ?? 0) >= 18 || ammo === 'heat';
+          const nest = ev.turret ? document.querySelector(`[data-turret="${CSS.escape(ev.turret)}"]`) : null, o = fxRoot.current?.getBoundingClientRect(), nr = nest?.getBoundingClientRect();
+          const nestAt = nr && o && nr.width ? { x: nr.right - o.left - nr.width * 0.12, y: nr.top - o.top + nr.height * 0.42 } : null;
+          if (ammo === 'mg') {
+            // Rafale : les petits obus s'enchaînent sans attendre, et les dégâts s'additionnent à l'écran.
+            for (const [i, seg] of ev.segments.entries()) {
+              const from = i === 0 ? nestAt ?? at(seg.from, 'muzzle') : at(seg.from, 'hit'), to = at(seg.to, 'mid');
+              if (!from || !to) { put(applyImpact(live.current, seg)); continue; }
+              if (i === 0) { sfx('pellet'); if (!nestAt) fx.nudge(body(ev.shooter), enemy ? -1 : 1); }
+              await fx.tracer(from, to);
+              put(applyImpact(live.current, seg));
+              fx.ping(to, seg.result === 'pierce'); sfx(seg.result === 'pierce' ? 'ping' : 'pong');
+              if (seg.dmg > 0) {
+                const now = performance.now(), last = burst.current.get(seg.to), sum = (last && now - last.at < 700 ? last.sum : 0) + seg.dmg;
+                burst.current.set(seg.to, { sum, at: now });
+                fx.tally(seg.to, to, `−${sum}`);
+                fx.hit(body(seg.to), to.x >= from.x ? 1 : -1, 0.25);
+              }
+            }
+            return;
+          }
           for (const [i, seg] of ev.segments.entries()) {
-            const from = seg.from === ev.shooter && i === 0 ? at(seg.from, 'muzzle') : at(seg.from, 'hit'), to = at(seg.to, seg.why === 'aimed' ? 'hit' : 'mid');
+            const from = i === 0 && nestAt ? nestAt : seg.from === ev.shooter && i === 0 ? at(seg.from, 'muzzle') : at(seg.from, 'hit'), to = at(seg.to, seg.why === 'aimed' ? 'hit' : 'mid');
             if (!from || !to) { put(applyImpact(live.current, seg)); continue; }
-            if (i === 0) { actor.current?.tossed.add(seg.to); sfx(big ? 'shotHeavy' : enemy ? 'enemyShot' : 'shot'); fx.recoil(body(ev.shooter), enemy ? -1 : 1); }
-            await fx.shell(from, to, big, i === 0, enemy);
+            if (i === 0) { actor.current?.tossed.add(seg.to); sfx(big ? 'shotHeavy' : enemy ? 'enemyShot' : 'shot'); if (!nestAt) fx.recoil(body(ev.shooter), enemy ? -1 : 1); }
+            await fx.shell(from, to, big, i === 0, enemy, ammo);
             put(applyImpact(live.current, seg));
             const dir = to.x >= from.x ? 1 : -1, heavy = big || seg.dmg >= 15, floor = groundOf(body(seg.to));
             const mine = seg.to === you, keep = enemy ? 1250 : 820;
             const detail = t(seg.facing === 'flank' ? 'fx.vsFlank' : 'fx.vsFront', { pen: seg.pen, armor: seg.armor, n: seg.chance });
-            if (seg.result === 'pierce') {
+            // Un Explosif souffle sa cible même quand il ne perce pas.
+            if (seg.result === 'pierce' || (seg.ammo === 'he' && seg.dmg + seg.absorbed > 0)) {
+              const blast = seg.result !== 'pierce';
               sfx('pierce'); if (heavy) sfx('thud');
               fx.pierce(to, heavy); fx.hit(body(seg.to), dir, heavy ? 1.5 : 1); if (floor) fx.litter(to, floor, heavy ? 7 : 4);
               if (heavy && !mine) fx.shake(fxRoot.current?.parentElement, 0.7);
               await fx.wait(45); await fx.freeze(heavy ? 95 : 55);
-              fx.callout('pierce', to, t(seg.why === 'through' ? 'fx.through' : 'fx.pierce'), detail, keep);
+              fx.callout('pierce', to, t(blast ? 'fx.blast' : seg.why === 'through' ? 'fx.through' : seg.over ? 'fx.over' : 'fx.pierce'), detail, keep);
               if (mine && seg.dmg > 0) fx.hurt(seg.dmg >= 15 ? 1.4 : 0.8);
               if (seg.absorbed > 0) { fx.number({ x: to.x - 26, y: to.y }, `${seg.absorbed}`, 'fx-absorb'); sfx('blocked'); }
               if (seg.dmg > 0 || seg.absorbed === 0) fx.number(to, `−${seg.dmg}`, seg.dmg >= 15 ? 'fx-dmg fx-big' : 'fx-dmg');
@@ -135,7 +159,8 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
           next();
           if (ev.unit === you && ev.n > 0) fx.hurt(0.6);
           const p = at(ev.unit, 'mid');
-          sfx(ev.source === 'incendie' ? 'fire' : 'damage');
+          if (ev.source === 'mine' && p) { sfx('shotHeavy'); sfx('thud'); fx.pierce({ x: p.x, y: p.y + 34 }, true); fx.hit(body(ev.unit), ev.unit.startsWith('e:') ? 1 : -1, 1.4); const ground = groundOf(body(ev.unit)); if (ground) fx.litter(p, ground, 6); fx.shake(fxRoot.current?.parentElement, 0.6); await fx.freeze(70); fx.callout('pierce', p, t('fx.mines'), '', 820); }
+          else sfx(ev.source === 'incendie' ? 'fire' : 'damage');
           if (p) { fx.number(p, `−${ev.n}`, 'fx-dmg'); fx.shake(body(ev.unit), 0.6); if (ev.absorbed > 0) fx.number({ x: p.x - 26, y: p.y }, `${ev.absorbed}`, 'fx-absorb'); }
           return fx.wait(actor.current ? 380 : 220);
         }
@@ -151,6 +176,7 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
         }
         case 'status': {
           const bad = STATUSES[ev.id].kind === 'debuff';
+          if (ev.id === 'breche') { next(); return; } // l'impact l'a déjà montré
           if (bad && ev.n > 0) await toss(ev.unit, '#8d5aa6');
           next();
           if (ev.n <= 0) return;
@@ -198,6 +224,15 @@ export function usePlayback(view: RunView, fxRoot: RefObject<HTMLDivElement | nu
         case 'parts': { const p = at(`p:${ev.player}`, 'mid'); if (p && ev.n > 0) fx.number({ x: p.x - 30, y: p.y - 16 }, t('fx.parts', { n: ev.n }), 'fx-part'); if (ev.n > 0) sfx('coin'); return; }
         case 'potionUsed': sfx('energy'); return fx.wait(140);
         case 'stance': sfx('drive'); return fx.wait(120);
+        case 'turret': {
+          next();
+          if (ev.what === 'fire') return fx.wait(90);
+          sfx(ev.what === 'deploy' ? 'summon' : 'buff');
+          await fx.wait(30);
+          const el = document.querySelector(`[data-turret="${CSS.escape(ev.uid)}"]`);
+          if (!fx.calm) el?.animate(ev.what === 'deploy' ? [{ transform: 'translateY(-60px) scale(.6)', opacity: 0 }, { transform: 'translateY(4px) scale(1.12,.86)', opacity: 1, offset: 0.7 }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'scale(1.35)', offset: 0.35 }, { transform: 'none' }], { duration: 380 / fx.speed, easing: 'ease-in' });
+          return fx.wait(ev.what === 'deploy' ? 320 : 120);
+        }
         case 'summon': next(); sfx('summon'); return fx.wait(320);
         case 'overdrive': {
           sfx('drive');

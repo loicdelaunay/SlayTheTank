@@ -3,5 +3,6 @@
   "exports": { ".": "./src/index.ts" }, "types": "./src/index.ts",
   "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "vitest run", "sim": "node --no-warnings --experimental-strip-types sim/run.ts",
     "bilan": "node --no-warnings --experimental-strip-types sim/bilan.ts",
+    "sim:styles": "node --no-warnings --experimental-strip-types sim/styles.ts",
     "sim:combat": "node --no-warnings --experimental-strip-types sim/lab.ts" }
 }

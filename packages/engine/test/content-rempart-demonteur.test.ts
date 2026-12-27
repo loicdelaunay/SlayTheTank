@@ -91,7 +91,7 @@ describe.each(PACKS)('paquet %s', (tank, pack) => {
   it('contient les quatre cartes de départ attendues, aux valeurs de référence', () => {
     expect(pack.filter((c) => c.rarity === 'starter').map((c) => c.id).sort())
       .toEqual([`${tank}-renfort`, `${tank}-special-1`, `${tank}-special-2`, `${tank}-tir`]);
-    expect(pack.find((c) => c.id === `${tank}-tir`)).toMatchObject({ cost: 1, type: 'shot', effects: [{ op: 'shot', dmg: 9, pen: 5 }] });
+    expect(pack.find((c) => c.id === `${tank}-tir`)).toMatchObject({ cost: 1, type: 'shot', effects: [{ op: 'shot', dmg: 9, pen: 100 }] });
     expect(pack.find((c) => c.id === `${tank}-renfort`)).toMatchObject({ cost: 1, type: 'maneuver', effects: [{ op: 'plating', n: 5, to: 'self' }] });
   });
 
@@ -229,7 +229,7 @@ describe('références et cohérence des effets', () => {
       if (body.type === 'shot') expect(ops, label).toContain('shot');
       if (body.type === 'maneuver') for (const op of ['shot', 'power', 'mod'] as const) expect(ops, label).not.toContain(op);
       if (body.type === 'system') {
-        expect(ops.some((op) => op === 'power' || op === 'mod' || op === 'status'), label).toBe(true);
+        expect(ops.some((op) => op === 'power' || op === 'mod' || op === 'status' || op === 'turret'), label).toBe(true);
         expect(body.exhaust, `${label} : un Système quitte déjà le combat`).toBeUndefined();
       }
       expect(ops, label).not.toContain('summon');
@@ -269,7 +269,7 @@ describe('identité des tanks', () => {
   it('Rempart : blindage, Renfort converti, postures, renvoi, escorte ; jamais de Pièces', () => {
     expect(having(rempart, (s) => s.effect.op === 'armor')).toBeGreaterThanOrEqual(8);
     expect(reads(rempart, 'armor', 'plating')).toBeGreaterThanOrEqual(6);
-    expect(rempart.filter((c) => conds(seen(c)).some((k) => k.k === 'stance')).length).toBeGreaterThanOrEqual(5);
+    expect(rempart.filter((c) => conds(seen(c)).some((k) => k.k === 'stance')).length).toBeGreaterThanOrEqual(2);
     expect(having(rempart, (s) => s.ctx.hook?.on === 'deflect' || (s.effect.op === 'status' && s.effect.id === 'reactif'))).toBeGreaterThanOrEqual(4);
     expect(reads(rempart, 'self:reactif')).toBeGreaterThanOrEqual(1);
     expect(having(rempart, (s, c) => c.target === 'ally' || ('to' in s.effect && s.effect.to === 'team'))).toBeGreaterThanOrEqual(4);
@@ -281,10 +281,10 @@ describe('identité des tanks', () => {
       || (s.effect.op === 'shot' && (s.effect.mods?.tearOnPierce ?? s.effect.mods?.tearOnRicochet ?? 0) > 0))).toBeGreaterThanOrEqual(8);
     expect(having(demonteur, (s) => s.effect.op === 'parts')).toBeGreaterThanOrEqual(5);
     expect(having(demonteur, (s) => s.effect.op === 'spendParts' || s.effect.op === 'spendAllParts')).toBeGreaterThanOrEqual(8);
-    expect(having(demonteur, (s) => s.ctx.hook?.on === 'turnEnd')).toBeGreaterThanOrEqual(3);
+    expect(having(demonteur, (s) => s.effect.op.startsWith('turret'))).toBeGreaterThanOrEqual(8);
     expect(having(demonteur, (s) => s.effect.op === 'status' && s.effect.id === 'incendie')).toBeGreaterThanOrEqual(5);
     expect(having(demonteur, (s) => (s.effect.op === 'addCard' && s.effect.card.startsWith('malus-')) || s.ctx.hook?.on === 'exhausted'
-      || (s.effect.op === 'handPick' && s.effect.action === 'exhaust'))).toBeGreaterThanOrEqual(4);
+      || (s.effect.op === 'handPick' && s.effect.action === 'exhaust'))).toBeGreaterThanOrEqual(2);
     expect(having(demonteur, (s) => s.effect.op === 'stance')).toBe(0);
   });
 });

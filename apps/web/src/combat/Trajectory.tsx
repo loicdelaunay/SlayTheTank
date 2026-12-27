@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ShotPreview } from '@angle-mort/engine';
+import { SHOT, type ShotPreview } from '@angle-mort/engine';
 import { Icon } from '../art/icons.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { pickSegments, placeChips, shellsEach, type Rect } from './chips.ts';
@@ -33,7 +33,7 @@ export function Trajectory({ preview, shooter, pointOf, plates, width, height, c
     }).filter((n) => n !== null);
   }, [preview, shooter, pointOf]);
 
-  const cw = compact ? 104 : 140, ch = compact ? 42 : 58, each = shellsEach(preview);
+  const cw = compact ? 116 : 188, ch = compact ? 44 : 66, each = shellsEach(preview);
   const chips = useMemo(() => placeChips(nodes.map((n) => n.b), { w: cw, h: ch }, { w: width, h: height }, plates()), [nodes, cw, ch, width, height, plates]);
   return (
     <div className="traj" aria-hidden="true">
@@ -47,11 +47,13 @@ export function Trajectory({ preview, shooter, pointOf, plates, width, height, c
         {nodes.map((n, i) => <circle key={i} cx={n.b.x} cy={n.b.y} r="5" fill="#0b2c38" stroke="#f3f8f5" strokeWidth="2" />)}
       </svg>
       {nodes.map((n, i) => (
-        <div key={i} data-why={n.seg.why} className={`chip sheet ${n.seg.chance >= 70 ? 'chip-good' : n.seg.chance <= 30 ? 'chip-bad' : ''} ${compact ? 'chip-compact' : ''}`} style={{ left: chips[i]!.x, top: chips[i]!.y, width: cw }}>
+        <div key={i} data-why={n.seg.why} className={`chip sheet ${n.seg.chance === 100 ? 'chip-good' : n.seg.chance === 0 ? 'chip-bad' : 'chip-risk'} ${compact ? 'chip-compact' : ''}`} style={{ left: chips[i]!.x, top: chips[i]!.y, width: cw }}>
           {nodes.length > 1 && <span className="chip-n">{i + 1}</span>}
           <b className="chip-pct">{n.seg.chance}{compact ? '%' : '\u00a0%'}</b>
           <span className="chip-dmg"><Icon name="dmg" size="1.1em" />{each > 1 && n.seg.why === 'aimed' ? `${n.seg.dmg}×${each}` : n.seg.dmg}</span>
-          <span className="chip-arm"><Icon name={n.seg.facing === 'flank' ? 'flank' : 'armor'} size="1em" />{n.seg.armor}{!compact && ` ${t(n.seg.facing === 'flank' ? 'combat.flank' : 'combat.front')}`}</span>
+          <span className="chip-arm"><Icon name={n.seg.facing === 'flank' ? 'flank' : 'armor'} size="1em" /><b>{n.seg.pen}</b>/{n.seg.armor}{'\u00a0'}mm{!compact && n.seg.facing === 'flank' && ` ${t('combat.flank')}`}</span>
+          {!!n.seg.over && !compact && <span className="chip-why chip-over">{t('traj.over', { n: n.seg.over * SHOT.overPct })}</span>}
+          {n.seg.graze !== undefined && n.seg.chance < 100 && !compact && <span className="chip-why">{t('traj.graze', { n: n.seg.graze })}</span>}
           {n.seg.reach < 100 && compact && <span className="chip-odds"><Icon name={n.seg.why === 'through' ? 'through' : 'bounce'} size="1em" />{n.seg.reach}%</span>}
           {n.seg.reach < 100 && !compact && <span className="chip-why"><Icon name={n.seg.why === 'through' ? 'through' : 'bounce'} size="1em" />{t(n.seg.why === 'through' ? 'traj.ifPierce' : 'traj.ifBounce', { n: n.seg.reach })}</span>}
           {n.seg.crossfire && <span className="chip-cross"><Icon name="crossfire" size="1.1em" />{compact ? '' : t('traj.crossfire')}</span>}

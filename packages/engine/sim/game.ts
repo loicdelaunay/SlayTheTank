@@ -90,7 +90,7 @@ export function playGame(o: GameOptions): GameRecord {
       const before = state;
       if (action.t === 'takeReward') {
         const r = before.players.find((p) => p.id === id)!.rewards![action.index]!;
-        if (r.kind === 'card' || r.kind === 'bossRelic') rec.taken.push({ id: r.ids![action.pick ?? 0]!, at: before.totalFloors });
+        if (r.kind === 'card' || r.kind === 'bossRelic' || r.kind === 'gun') rec.taken.push({ id: r.ids![action.pick ?? 0]!, at: before.totalFloors });
       }
       const result = applyAction(state, id, action);
       state = result.state;
@@ -109,7 +109,7 @@ export function playGame(o: GameOptions): GameRecord {
         });
         rec.turns += turns;
         for (const p of state.players) {
-          for (const r of p.rewards ?? []) if (r.kind === 'card' || r.kind === 'bossRelic') rec.offered.push(...(r.ids ?? []).map((x) => ({ id: x, at: before.totalFloors })));
+          for (const r of p.rewards ?? []) if (r.kind === 'card' || r.kind === 'bossRelic' || r.kind === 'gun') rec.offered.push(...(r.ids ?? []).map((x) => ({ id: x, at: before.totalFloors })));
         }
       }
     }

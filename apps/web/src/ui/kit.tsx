@@ -78,11 +78,12 @@ export function Modal({ title, onClose, children, wide, className }: { title: st
 }
 
 /** Jauge de PV graduée comme une règle. */
-export function HpBar({ hp, max, plating = 0, label }: { hp: number; max: number; plating?: number; label?: string }) {
+export function HpBar({ hp, max, plating = 0, label, after }: { hp: number; max: number; plating?: number; label?: string; /** PV prévus après le tir en préparation. */ after?: number | undefined }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (hp / max) * 100)) : 0;
   return (
     <span className="hpbar" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp} aria-label={label}>
       <span className="hpbar-lag" style={{ width: `${pct}%` }} /><span className="hpbar-fill" style={{ width: `${pct}%` }} />
+      {after !== undefined && after < hp && max > 0 && <span className="hpbar-after" style={{ left: `${(after / max) * 100}%`, width: `${pct - (after / max) * 100}%` }} />}
       {plating > 0 && <span className="hpbar-plate" style={{ width: `${Math.min(100, (plating / max) * 100)}%` }} />}
       <span className="hpbar-ticks" />
     </span>

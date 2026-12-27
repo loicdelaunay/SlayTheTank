@@ -71,17 +71,17 @@ describe('ops', () => {
     expect(seat(cast([{ op: 'plating', n: 5, to: 'self' }, { op: 'plating', n: -9, to: 'self' }])).unit.plating).toBe(0);
   });
   it('tear et armor négatif : compteurs, statistiques, déclencheur tear avec x', () => {
-    const magnet = relic({ hooks: [{ on: 'tear', do: [{ op: 'plating', n: { per: 2, of: 'x' }, to: 'self' }] }] });
-    const l = cast([{ op: 'tear', n: 3, to: 'target' }, { op: 'armor', n: -9, to: 'target', dur: 'combat' }], () => {}, { enemies: [foe({ armor: 5 })], relics: [magnet] }, 'e:1');
+    const magnet = relic({ hooks: [{ on: 'tear', do: [{ op: 'plating', n: { per: 0.1, of: 'x' }, to: 'self' }] }] });
+    const l = cast([{ op: 'tear', n: 60, to: 'target' }, { op: 'armor', n: -180, to: 'target', dur: 'combat' }], () => {}, { enemies: [foe({ armor: 100 })], relics: [magnet] }, 'e:1');
     expect(enemy(l).armor).toBe(0);
-    expect(events(l, 'armor').map((e) => [e.n, e.reason])).toEqual([[-3, 'tear'], [-2, 'tear']]);
-    expect(seat(l)).toMatchObject({ parts: 5, unit: { plating: 10 }, counters: { tornThisTurn: 5, tornThisCombat: 5 } });
-    expect(mate(l).stats.torn).toBe(5);
+    expect(events(l, 'armor').map((e) => [e.n, e.reason])).toEqual([[-60, 'tear'], [-40, 'tear']]);
+    expect(seat(l)).toMatchObject({ parts: 5, unit: { plating: 10 }, counters: { tornThisTurn: 100, tornThisCombat: 100 } });
+    expect(mate(l).stats.torn).toBe(100);
   });
   it('retirer son propre blindage n’est pas un arrachage', () => {
-    const l = cast([{ op: 'armor', n: -2, to: 'self', dur: 'combat' }]);
-    expect(seat(l)).toMatchObject({ parts: 0, unit: { armor: 4 } });
-    expect(events(l, 'armor')).toEqual([{ e: 'armor', unit: 'p:j1', n: -2, reason: 'effect' }]);
+    const l = cast([{ op: 'armor', n: -40, to: 'self', dur: 'combat' }]);
+    expect(seat(l)).toMatchObject({ parts: 0, unit: { armor: 80 } });
+    expect(events(l, 'armor')).toEqual([{ e: 'armor', unit: 'p:j1', n: -40, reason: 'effect' }]);
   });
   it('heal plafonné, loseHp hors Renfort, energy bornée à 0', () => {
     const l = cast([{ op: 'heal', n: 50, to: 'self' }, { op: 'loseHp', n: 4, to: 'self' }, { op: 'energy', n: -9 }], (s) => { Object.assign(s.combat!.players[0]!.unit, { hp: 60, plating: 9 }); });
@@ -128,9 +128,9 @@ describe('ops', () => {
     expect(l.s.combat!.players.map((p) => p.discard.length + p.hand.length)).toEqual([2, 2]);
   });
   it('mod s’additionne et dure le combat ; armor s’applique aussitôt', () => {
-    const l = cast([mods({ draw: 1, energy: 1, armor: 2 }), mods({ draw: 1, retainHand: 1 })], () => {}, { deck: Array(20).fill(blank) });
-    expect(seat(l).mods).toEqual({ draw: 2, energy: 1, armor: 2, retainHand: 1 });
-    expect(seat(l).unit.armor).toBe(8);
+    const l = cast([mods({ draw: 1, energy: 1, armor: 40 }), mods({ draw: 1, retainHand: 1 })], () => {}, { deck: Array(20).fill(blank) });
+    expect(seat(l).mods).toEqual({ draw: 2, energy: 1, armor: 40, retainHand: 1 });
+    expect(seat(l).unit.armor).toBe(160);
     expect(seat(endTurn(l))).toMatchObject({ energy: 4 });
   });
   it('repeat, if/else et borne de sécurité', () => {
@@ -174,12 +174,12 @@ describe('valeurs, compteurs et conditions', () => {
       p.exhaust = [{ uid: 'z', id: blank, up: false }];
       p.discard = [{ uid: 'y', id: blank, up: false }, { uid: 'w', id: blank, up: false }];
       p.counters = { piercesThisTurn: 1, ricochetsThisTurn: 2, piercesThisCombat: 3, ricochetsThisCombat: 4, tornThisTurn: 5, tornThisCombat: 6, cardsThisTurn: 7 };
-      Object.assign(s.combat!.enemies[0]!, { hp: 90, plating: 8, armor: 5, statuses: { fissure: 3 } });
+      Object.assign(s.combat!.enemies[0]!, { hp: 90, plating: 8, armor: 100, statuses: { fissure: 3 } });
     };
     const want: Partial<Record<Counter, number>> = {
       hand: 4, draw: 2, discard: 2, exhaust: 1, cardsThisTurn: 8, shotsThisTurn: 0, piercesThisTurn: 1, ricochetsThisTurn: 2, piercesThisCombat: 3,
-      ricochetsThisCombat: 4, tornThisTurn: 5, tornThisCombat: 6, armor: 6, plating: 0, parts: 6, energy: 3, hp: 60, missingHp: 14, turn: 1, enemies: 2, allies: 0,
-      relics: 1, x: 0, targetArmor: 5, targetPlating: 8, targetMissingHp: 10, 'self:puissance': 4, 'target:fissure': 3,
+      ricochetsThisCombat: 4, tornThisTurn: 5, tornThisCombat: 6, armor: 120, plating: 0, parts: 6, energy: 3, hp: 60, missingHp: 14, turn: 1, enemies: 2, allies: 0,
+      relics: 1, x: 0, targetArmor: 100, targetPlating: 8, targetMissingHp: 10, 'self:puissance': 4, 'target:fissure': 3,
     };
     for (const [of, n] of Object.entries(want)) {
       const got = read({ per: 1, of: of as Counter }, setup, { enemies: [foe(), foe()], deck: Array(6).fill(blank), relics: [r] });
@@ -247,7 +247,7 @@ describe('hooks', () => {
   });
   it('cardType et cardCost décrivent la carte qui déclenche', () => {
     const picky = relic({ hooks: [{ on: 'cardPlayed', if: { k: 'all', cs: [{ k: 'cardType', is: 'shot' }, { k: 'cardCost', gte: 1 }] }, do: gain }] });
-    const shot = shotCard({ pen: 99 }, { cost: 1 });
+    const shot = shotCard({ ammo: 'apcr', pen: 990 }, { cost: 1 });
     let l = fight({ deck: [shot, blank], relics: [picky] });
     l = play(l, blank);
     expect(seat(l).unit.plating).toBe(0);
@@ -264,7 +264,7 @@ describe('hooks', () => {
       const id = relic({ hooks: [{ on, do: gain }] });
       return run(id).ev.some((e) => e.e === 'relicTrigger' && e.id === id);
     };
-    const hit = shotCard({ dmg: 5, pen: 99 });
+    const hit = shotCard({ dmg: 5, ammo: 'apcr', pen: 990 });
     const miss = shotCard({ mods: { force: 'ricochet' } });
     const burn = card([], { exhaust: true });
     const flask = potion([{ op: 'draw', n: 1 }]);
@@ -279,7 +279,7 @@ describe('hooks', () => {
       ['deflect', (r) => endTurn(one(r, { enemies: [gunner({ pen: 0 })] }))],
       ['hpLost', (r) => endTurn(one(r, { enemies: [gunner({})] }))],
       ['kill', (r) => play(one(r, { deck: [hit], enemies: [foe({ hp: [1, 1] }), foe()] }), hit, 'e:1')],
-      ['tear', (r) => play(one(r, { deck: [miss], enemies: [foe({ armor: 2 })] }), miss, 'e:1')],
+      ['tear', (r) => play(one(r, { deck: [miss], enemies: [foe({ armor: 40 })] }), miss, 'e:1')],
       ['exhausted', (r) => play(one(r, { deck: [burn] }), burn)],
       ['shuffled', (r) => endTurn(one(r, { deck: [blank] }))],
       ['potionUsed', (r) => act(one(r, { potions: [flask] }), { t: 'potion', slot: 0 })],
@@ -302,12 +302,12 @@ describe('hooks', () => {
 
 describe('ravitaillements', () => {
   it('potion : effet, emplacement vidé, cible vérifiée ; tossPotion à tout moment', () => {
-    const acid = potion([{ op: 'tear', n: 3, to: 'target' }], 'enemy');
-    const l = fight({ potions: [acid, acid], enemies: [foe({ armor: 5 }), foe()] });
+    const acid = potion([{ op: 'tear', n: 60, to: 'target' }], 'enemy');
+    const l = fight({ potions: [acid, acid], enemies: [foe({ armor: 100 }), foe()] });
     expect(code(() => act(l, { t: 'potion', slot: 0 }))).toBe('bad-target');
     expect(code(() => act(l, { t: 'potion', slot: 2, target: 'e:1' }))).toBe('bad-request');
     const m = act(l, { t: 'potion', slot: 0, target: 'e:1' });
-    expect(enemy(m).armor).toBe(2);
+    expect(enemy(m).armor).toBe(40);
     expect(mate(m).potions).toEqual([null, acid, null]);
     expect(events(m, 'potionUsed')).toEqual([{ e: 'potionUsed', player: 'j1', id: acid, target: 'e:1' }]);
     expect(mate(act(m, { t: 'tossPotion', slot: 1 })).potions).toEqual([null, null, null]);
@@ -415,7 +415,7 @@ describe('choix de cartes', () => {
     expect(force(n).s.combat!.turn).toBe(2);
   });
   it('un tir suspendu entre deux obus reprend au bon endroit', () => {
-    const id = card([{ op: 'shot', dmg: 4, pen: 99, hits: 2, onPierce: [{ op: 'handPick', action: 'discard', n: 1 }] }], { target: 'enemy', type: 'shot' });
+    const id = card([{ op: 'shot', dmg: 4, ammo: 'apcr', pen: 990, hits: 2, onPierce: [{ op: 'handPick', action: 'discard', n: 1 }] }], { target: 'enemy', type: 'shot' });
     const l = play(fight({ tanks: D, deck: [id, blank, blank, blank, blank] }), id, 'e:1');
     expect(enemy(l).hp).toBe(96);
     const m = pick(l, 0);

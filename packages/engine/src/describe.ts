@@ -8,10 +8,10 @@
  * « À chaque ricochet, si ta main est vide : pioche 1 carte et gagne 2 Renfort. »
  */
 import type {
-  CardBody, CardInst, CardPool, CardTarget, CardType, Cond, Counter, Effect, EnemyDef, EventDef, Hook, IntentKind, L10n, Lang,
-  Mods, MoveDef, PotionDef, RelicDef, RunCond, RunEffect, ShotMods, Stance, StatusId, To, Trigger, Val,
+  Ammo, CardBody, CardInst, CardPool, CardTarget, CardType, Cond, Counter, Effect, EnemyDef, EventDef, Hook, IntentKind, L10n, Lang,
+  Mods, MoveDef, PotionDef, RelicDef, RunCond, RunEffect, ShotMods, Stance, StatusId, To, Trigger, TurretKind, Val,
 } from './types.ts';
-import { OVERDRIVE } from './balance.ts';
+import { AMMO, MINE, OVERDRIVE, SHOT, TURRET } from './balance.ts';
 import { cardBody, CARDS, ENEMIES, POTIONS, potionDef, relicDef, RELICS, TANKS } from './registry.ts';
 import { describeStatus, STATUSES } from './statuses.ts';
 
@@ -30,7 +30,7 @@ export interface DescribeCtx {
 /** Ce que désigne « target » là où l'effet s'exécute. */
 type TargetIs = 'enemy' | 'ally' | 'hit' | 'killed' | 'shooter' | 'card';
 /** Ce que compte 'x'. */
-type XIs = 'energy' | 'torn' | 'hp' | 'parts';
+type XIs = 'energy' | 'torn' | 'hp' | 'parts' | 'mines';
 type LiveTag = 'dmg' | 'pen' | 'plating';
 
 interface Ctx {
@@ -102,12 +102,43 @@ const same = (fr: string, en: string): Noun => noun(fr, fr, en, en);
 
 const DAMAGE = noun('dégât', 'dégâts', 'damage', 'damage');
 const PLATING = same('**Renfort**', '**Plating**');
-const ARMOR = same('**Blindage**', '**Armor**');
+const ARMOR = same('mm de **Blindage**', 'mm of **Armor**');
 const ENERGY = same('Énergie', 'Energy');
 const PARTS = noun('**Pièce**', '**Pièces**', '**Part**', '**Parts**', true);
 const CARD = noun('carte', 'cartes', 'card', 'cards', true);
 const HP = same('PV', 'HP');
 const SHELL = noun('obus', 'obus', 'shell', 'shells');
+const TURRETS = noun('**Tourelle**', '**Tourelles**', '**Turret**', '**Turrets**', true);
+/** Types d'obus : nom, règle propre. */
+export const AMMO_TEXTS: Record<Ammo, Keyword> = {
+  ap: { name: { fr: 'Perforant', en: 'Armor-Piercing' }, text: {
+    fr: `Obus classique. Il profite de la surperforation\u00a0: +${SHOT.overPct}\u00a0% de dégâts par tranche de ${SHOT.overStep} mm de PEN au-dessus du Blindage.`,
+    en: `The standard shell. It benefits from overmatch: +${SHOT.overPct}% damage for every ${SHOT.overStep} mm of PEN above the Armor.` } },
+  apcr: { name: { fr: 'Sous-calibré', en: 'Sabot' }, text: { fr: 'Très haute pénétration, dégâts modestes. Pas de surperforation.', en: 'Very high penetration, modest damage. No overmatch.' } },
+  heat: { name: { fr: 'Charge creuse', en: 'Shaped Charge' }, text: {
+    fr: `Ignore le Renfort et ne rebondit jamais. En perçant, elle laisse ${AMMO.heat.breaches} Brèches au lieu d’une.`,
+    en: `Ignores Plating and never bounces. When it pierces, it leaves ${AMMO.heat.breaches} Breaches instead of one.` } },
+  he: { name: { fr: 'Explosif', en: 'High-Explosive' }, text: {
+    fr: `Perce mal, mais fait la moitié de ses dégâts même sans percer, et arrache ${AMMO.he.tear} mm de Blindage à chaque impact. Ne rebondit pas.`,
+    en: `Pierces poorly, but deals half its damage even without piercing, and strips ${AMMO.he.tear} mm of Armor on each impact. Does not bounce.` } },
+  fire: { name: { fr: 'Incendiaire', en: 'Incendiary' }, text: {
+    fr: `Applique ${AMMO.fire.burn} Incendie à chaque impact. S’il perce, +1 Incendie par Brèche déjà ouverte.`,
+    en: `Applies ${AMMO.fire.burn} Fire on each impact. If it pierces, +1 Fire per Breach already open.` } },
+  mg: { name: { fr: 'Petit calibre', en: 'Small Caliber' }, text: {
+    fr: `Rafale de petits obus. Ils profitent des Brèches sans en laisser, et n’usent que ${SHOT.wearSmall} mm en ricochant.`,
+    en: `A burst of small shells. They benefit from Breaches without leaving any, and only wear ${SHOT.wearSmall} mm when they ricochet.` } },
+};
+/** Tourelles : nom, et ce qu'elles font. */
+export const TURRET_TEXTS: Record<TurretKind, { name: L10n; does: (level: number) => L10n; grows: L10n }> = {
+  gatling: { name: { fr: 'Tourelle Gatling', en: 'Gatling Turret' }, grows: { fr: `+${TURRET.gatling.grow} obus après chaque tir`, en: `+${TURRET.gatling.grow} shell after each burst` },
+    does: (n) => ({ fr: `tire ${n} petits obus de ${TURRET.gatling.dmg} dégâts, PEN ${TURRET.gatling.pen} mm, sur des ennemis au hasard`, en: `fires ${n} small shells for ${TURRET.gatling.dmg} damage each, PEN ${TURRET.gatling.pen} mm, at random enemies` }) },
+  mortier: { name: { fr: 'Tourelle mortier', en: 'Mortar Turret' }, grows: { fr: `+${TURRET.mortier.grow} dégâts après chaque tir`, en: `+${TURRET.mortier.grow} damage after each shot` },
+    does: (n) => ({ fr: `tire un obus explosif de ${n} dégâts, PEN ${TURRET.mortier.pen} mm, sur un ennemi au hasard`, en: `fires a high-explosive shell for ${n} damage, PEN ${TURRET.mortier.pen} mm, at a random enemy` }) },
+  chalumeau: { name: { fr: 'Tourelle chalumeau', en: 'Torch Turret' }, grows: { fr: `+${TURRET.chalumeau.grow} Incendie après chaque tir`, en: `+${TURRET.chalumeau.grow} Fire after each shot` },
+    does: (n) => ({ fr: `applique ${n} Incendie à un ennemi au hasard`, en: `applies ${n} Fire to a random enemy` }) },
+  treuil: { name: { fr: 'Tourelle atelier', en: 'Workshop Turret' }, grows: { fr: `+${TURRET.treuil.grow} Renfort après chaque tour`, en: `+${TURRET.treuil.grow} Plating after each turn` },
+    does: (n) => ({ fr: `te donne ${n} Renfort`, en: `grants you ${n} Plating` }) },
+};
 
 const TYPE_NOUN: Record<CardType, Noun> = {
   shot: noun('Tir', 'Tirs', 'Shot', 'Shots'),
@@ -289,7 +320,7 @@ const COUNTERS: Record<Exclude<Counter, `self:${StatusId}` | `target:${StatusId}
   tornThisTurn: torn('ce tour', 'this turn'),
   tornThisCombat: torn('ce combat', 'this combat'),
   armor: {
-    per: noun('point de **Blindage**', 'points de **Blindage**', 'point of **Armor**', 'points of **Armor**'),
+    per: same('mm de **Blindage**', 'mm of **Armor**'),
     has: (c, q) => `${have(c)} ${nounFor(c, q, ARMOR)}`,
     none: (c) => my(c, ['tu n’as plus de **Blindage**', 'il n’a plus de **Blindage**'], ['you have no **Armor**', 'it has no **Armor**']),
     equal: (c) => my(c, ['ton **Blindage**', 'son **Blindage**'], ['your **Armor**', 'its **Armor**']),
@@ -305,6 +336,16 @@ const COUNTERS: Record<Exclude<Counter, `self:${StatusId}` | `target:${StatusId}
     per: PARTS,
     has: (c, q) => `${have(c)} ${nounFor(c, q, PARTS)}`,
     none: (c) => pick(c, 'tu n’as aucune **Pièce**', 'you have no **Parts**'),
+  },
+  turrets: {
+    per: TURRETS,
+    has: (c, q) => `${have(c)} ${nounFor(c, q, TURRETS)}`,
+    none: (c) => pick(c, 'tu n’as aucune **Tourelle**', 'you have no **Turrets**'),
+    some: (c) => pick(c, 'tu as une **Tourelle**', 'you have a **Turret**'),
+  },
+  minesThisCombat: {
+    per: noun('**Mine** explosée ce combat', '**Mines** explosées ce combat', '**Mine** set off this combat', '**Mines** set off this combat', true),
+    has: (c, q) => pick(c, `${nounFor(c, q, noun('**Mine**', '**Mines**', '**Mine**', '**Mines**', true))} ont explosé ce combat`, `${nounFor(c, q, noun('', '', '**Mine**', '**Mines**'))} went off this combat`),
   },
   energy: {
     per: same('Énergie restante', 'Energy left'),
@@ -337,7 +378,7 @@ const COUNTERS: Record<Exclude<Counter, `self:${StatusId}` | `target:${StatusId}
     has: (c, q) => `${have(c)} ${nounFor(c, q, noun('artefact', 'artefacts', 'relic', 'relics'))}`,
   },
   targetArmor: {
-    per: noun('point de **Blindage** de la cible', 'points de **Blindage** de la cible', 'point of the target’s **Armor**', 'points of the target’s **Armor**'),
+    per: same('mm de **Blindage** de la cible', 'mm of the target’s **Armor**'),
     has: (c, q) => `${targetWho(c).subj} ${pick(c, 'a', 'has')} ${nounFor(c, q, ARMOR)}`,
     none: (c) => `${targetWho(c).subj} ${pick(c, 'n’a plus de **Blindage**', 'has no **Armor** left')}`,
     some: (c) => `${targetWho(c).subj} ${pick(c, 'a encore du **Blindage**', 'still has **Armor**')}`,
@@ -375,7 +416,7 @@ function impacts(fr1: string, frN: string, frDid: string, en1: string, enN: stri
 }
 function torn(frWhen: string, enWhen: string): CounterText {
   return {
-    per: noun(`**Blindage** **arraché** ${frWhen}`, `**Blindage** **arraché** ${frWhen}`, `**Armor** **stripped** ${enWhen}`, `**Armor** **stripped** ${enWhen}`),
+    per: same(`mm de **Blindage** **arraché** ${frWhen}`, `mm of **Armor** **stripped** ${enWhen}`),
     has: (c, q) => `${did(c, '**arraché**', '**stripped**')} ${nounFor(c, q, ARMOR)} ${pick(c, frWhen, enWhen)}`,
     none: (c) => pick(c, `tu n’as pas **arraché** de **Blindage** ${frWhen}`, `you have not **stripped** any **Armor** ${enWhen}`),
     some: (c) => pick(c, `tu as **arraché** du **Blindage** ${frWhen}`, `you have **stripped** **Armor** ${enWhen}`),
@@ -384,22 +425,31 @@ function torn(frWhen: string, enWhen: string): CounterText {
 const X_TEXT: Record<XIs, CounterText> = {
   energy: { per: same('Énergie dépensée', 'Energy spent'), has: (c, q) => pick(c, `tu dépenses ${nounFor(c, q, ENERGY)}`, `you spend ${nounFor(c, q, ENERGY)}`) },
   torn: {
-    per: same('**Blindage** **arraché**', '**Armor** **stripped**'),
-    has: (c, q) => pick(c, `tu en **arraches** ${q.text}`, `you **strip** ${q.text}`),
+    per: same('mm **arrachés**', 'mm **stripped**'),
+    has: (c, q) => pick(c, `tu en **arraches** ${q.text} mm`, `you **strip** ${q.text} mm`),
   },
+  mines: { per: noun('**Mine**', '**Mines**', '**Mine**', '**Mines**', true), has: (c, q) => pick(c, `au moins ${q.n} **Mines** explosent`, `at least ${q.n} **Mines** go off`) },
   hp: { per: same('PV perdu', 'HP lost'), has: (c, q) => my(c, [`tu en perds ${q.text}`, `il en perd ${q.text}`], [`you lose ${q.text}`, `it loses ${q.text}`]) },
   parts: { per: noun('**Pièce** dépensée', '**Pièces** dépensées', '**Part** spent', '**Parts** spent', true), has: (c, q) => pick(c, `tu dépenses ${nounFor(c, q, PARTS)}`, `you spend ${nounFor(c, q, PARTS)}`) },
+};
+/** Altérations comptées en mm, et celles qui se comptent à l'unité. */
+const IN_MM: ReadonlySet<StatusId> = new Set<StatusId>(['visee', 'calibrage']);
+const COUNTED: Partial<Record<StatusId, { fr: Forms; en: Forms }>> = {
+  breche: { fr: ['Brèche', 'Brèches'], en: ['Breach', 'Breaches'] }, mine: { fr: ['Mine', 'Mines'], en: ['Mine', 'Mines'] },
 };
 function statusCounter(id: StatusId, mine: boolean): CounterText {
   const name = `**${STATUSES[id].name.fr}**`;
   const nameEn = `**${STATUSES[id].name.en}**`;
   const subject = (c: Ctx): string => (mine ? have(c) : `${targetWho(c).subj} ${pick(c, 'a', 'has')}`);
   const without = (c: Ctx): string => (mine ? my(c, ['tu n’as pas', 'il n’a pas'], ['you have no', 'it has no']) : `${targetWho(c).subj} ${pick(c, 'n’a pas', 'has no')}`);
+  const mm = IN_MM.has(id), one = COUNTED[id];
   return {
-    per: mine
-      ? noun(`point ${de(name)}`, `points ${de(name)}`, `point of ${nameEn}`, `points of ${nameEn}`)
-      : noun(`point ${de(name)} de la cible`, `points ${de(name)} de la cible`, `point of ${nameEn} on the target`, `points of ${nameEn} on the target`),
-    has: (c, q) => `${subject(c)} ${q.text} ${pick(c, name, nameEn)}`,
+    per: mm ? same(`mm ${de(name)}${mine ? '' : ' de la cible'}`, `mm of ${nameEn}${mine ? '' : ' on the target'}`)
+      : one ? noun(`**${one.fr[0]}**${mine ? '' : ' sur la cible'}`, `**${one.fr[1]}**${mine ? '' : ' sur la cible'}`, `**${one.en[0]}**${mine ? '' : ' on the target'}`, `**${one.en[1]}**${mine ? '' : ' on the target'}`, true)
+      : mine
+        ? noun(`point ${de(name)}`, `points ${de(name)}`, `point of ${nameEn}`, `points of ${nameEn}`)
+        : noun(`point ${de(name)} de la cible`, `points ${de(name)} de la cible`, `point of ${nameEn} on the target`, `points of ${nameEn} on the target`),
+    has: (c, q) => `${subject(c)} ${q.text}${mm ? pick(c, ' mm de', ' mm of') : ''} ${one ? `**${one[c.lang][many(q.n, c.lang) ? 1 : 0]}**` : pick(c, name, nameEn)}`,
     none: (c) => `${without(c)} ${pick(c, name, nameEn)}`,
     some: (c) => `${subject(c)} ${pick(c, name, nameEn)}`,
   };
@@ -416,6 +466,11 @@ type DynVal = Exclude<Val, number>;
 function perPart(c: Ctx, v: DynVal): { n: number; per: string } {
   const forms = counterText(c, v.of).per[c.lang];
   const slice = v.per !== 0 && Math.abs(v.per) < 1 ? Math.round(1 / Math.abs(v.per)) : 1;
+  // Les mm vont par tranches de 20 : « +3 par tranche de 20 mm » se lit mieux que « +1 par tranche de 7 mm ».
+  const by20 = Math.abs(v.per) * 20;
+  if (slice > 1 && forms[1].startsWith('mm') && by20 >= 1 && Math.abs(by20 - Math.round(by20)) < 1e-6) {
+    return { n: Math.sign(v.per) * Math.round(by20), per: pick(c, `par tranche de 20 ${forms[1]}`, `for every 20 ${forms[1]}`) };
+  }
   if (slice > 1) return { n: Math.sign(v.per), per: pick(c, `par tranche de ${slice} ${forms[1]}`, `for every ${slice} ${forms[1]}`) };
   return { n: v.per, per: pick(c, `par ${forms[0]}`, `per ${forms[0]}`) };
 }
@@ -602,11 +657,11 @@ function cardPhrase(c: Ctx, f: CardFilter, plural: boolean): string {
 // ─── Déclencheurs ─────────────────────────────────────────────────────────────────────────────────
 /** Ce que valent « target » et 'x' dans les effets d'un hook. */
 function hookCtx(c: Ctx, on: Trigger): Ctx {
-  const target: TargetIs = on === 'pierce' || on === 'ricochet' || on === 'crossfire' || on === 'tear' ? 'hit'
+  const target: TargetIs = on === 'pierce' || on === 'ricochet' || on === 'crossfire' || on === 'tear' || on === 'mine' ? 'hit'
     : on === 'pierced' || on === 'deflect' || on === 'hpLost' ? 'shooter'
       : on === 'kill' ? 'killed' : on === 'cardPlayed' ? 'card' : 'enemy';
   const late = on === 'turnEnd' ? 'energyAndDraw' : on === 'pierced' || on === 'deflect' ? 'energy' : 'none';
-  return { ...c, target, implicit: false, late, x: on === 'tear' ? 'torn' : on === 'hpLost' ? 'hp' : c.x };
+  return { ...c, target, implicit: false, late, x: on === 'tear' ? 'torn' : on === 'hpLost' ? 'hp' : on === 'mine' ? 'mines' : c.x };
 }
 function whenText(c: Ctx, on: Trigger, card: string): string {
   switch (on) {
@@ -621,6 +676,7 @@ function whenText(c: Ctx, on: Trigger, card: string): string {
     case 'deflect': return my(c, ['quand un obus ricoche sur toi', 'quand un obus ricoche sur lui'], ['when a shell ricochets off you', 'when a shell ricochets off it']);
     case 'kill': return my(c, ['quand tu détruis un ennemi', 'quand il détruit un tank'], ['when you destroy an enemy', 'when it destroys a tank']);
     case 'tear': return my(c, ['quand tu **arraches** du **Blindage**', 'quand il **arrache** du **Blindage**'], ['when you **strip** **Armor**', 'when it **strips** **Armor**']);
+    case 'mine': return pick(c, 'quand tes **Mines** explosent', 'when your **Mines** go off');
     case 'hpLost': return my(c, ['quand tu perds des PV', 'quand il perd des PV'], ['when you lose HP', 'when it loses HP']);
     case 'platingGained': return my(c, ['quand tu gagnes du **Renfort**', 'quand il gagne du **Renfort**'], ['when you gain **Plating**', 'when it gains **Plating**']);
     case 'exhausted': return my(c, [`quand tu **épuises** ${card}`, `quand un joueur **épuise** ${card}`], [`when you **exhaust** ${card}`, `when a player **exhausts** ${card}`]);
@@ -725,20 +781,20 @@ function shotClause(c: Ctx, e: Extract<Effect, { op: 'shot' }>, inline: boolean)
   const named = to === 'target' ? (c.implicit ? null : targetWho(c)) : whoIs(c, to);
 
   let pen: string;
-  if (typeof e.pen === 'number') pen = `PEN ${tagged(c, 'pen', penNow ?? e.pen)}`;
+  if (typeof e.pen === 'number') pen = `PEN ${tagged(c, 'pen', penNow ?? e.pen)} mm`;
   else {
     const equal = counterText(c, e.pen.of).equal;
     const { n, per } = perPart(c, e.pen);
     if (!e.pen.base && e.pen.per === 1 && equal) pen = pick(c, `PEN égale ${toThe(equal(c))}`, `PEN equal to ${equal(c)}`);
-    else if (e.pen.base) pen = `PEN ${tagged(c, 'pen', e.pen.base)}, ${n < 0 ? '−' : '+'}${tagged(c, 'pen', Math.abs(n))} PEN ${per}`;
-    else pen = `PEN ${tagged(c, 'pen', n)} ${per}`;
+    else if (e.pen.base) pen = `PEN ${tagged(c, 'pen', e.pen.base)} mm, ${n < 0 ? '−' : '+'}${tagged(c, 'pen', Math.abs(n))} mm ${per}`;
+    else pen = `PEN ${tagged(c, 'pen', n)} mm ${per}`;
     pen += notes(c, e.pen, penNow);
   }
 
   let text: string;
   const forced = e.mods?.force;
   if (forced === 'pierce') pen = '';
-  else if (typeof lead === 'number') pen += pick(c, ` (1er obus : PEN ${num(lead, 'fr')})`, ` (1st shell: PEN ${num(lead, 'en')})`);
+  else if (typeof lead === 'number') pen += pick(c, ` (1er obus : ${num(lead, 'fr')} mm)`, ` (1st shell: ${num(lead, 'en')} mm)`);
   const withPen = pen === '' ? '' : `, ${pen}`;
   if (forced === 'ricochet') {
     // Un obus qui ne perce jamais n'inflige rien : ni dégâts ni PEN à annoncer.
@@ -791,7 +847,7 @@ function equalDamage(c: Ctx, v: Val): Amount | null {
 function bounceGains(c: Ctx, m: { bounceDmg?: number; bouncePen?: number }): string {
   const parts: string[] = [];
   if (m.bounceDmg) parts.push(`${signed(m.bounceDmg, c.lang)} ${DAMAGE[c.lang][many(m.bounceDmg, c.lang) ? 1 : 0]}`);
-  if (m.bouncePen) parts.push(`${signed(m.bouncePen, c.lang)} PEN`);
+  if (m.bouncePen) parts.push(`${signed(m.bouncePen, c.lang)} mm`);
   return listOf(parts, c.lang);
 }
 /** Particularités d'un obus, en minuscules et sans point. */
@@ -816,8 +872,8 @@ function modSentences(c: Ctx, m: ShotMods, single: boolean): string[] {
   const perBounce = bounceGains(c, m);
   if (perBounce) out.push(`${perBounce} ${pick(c, 'à chaque rebond', 'on each bounce')}`);
   const tears = (n: number): string => `${pick(c, '**arrache**', '**strip**')} ${tagged(c, 'armor', n)}`;
-  if (m.tearOnRicochet) out.push(`${tears(m.tearOnRicochet)} ${pick(c, '**Blindage** de plus à chaque **ricochet**', 'more **Armor** on each **ricochet**')}`);
-  if (m.tearOnPierce) out.push(`${tears(m.tearOnPierce)} ${pick(c, '**Blindage** à chaque **perforation**', '**Armor** on each **pierce**')}`);
+  if (m.tearOnRicochet) out.push(`${tears(m.tearOnRicochet)} ${pick(c, 'mm de plus à chaque **ricochet**', 'mm more on each **ricochet**')}`);
+  if (m.tearOnPierce) out.push(`${tears(m.tearOnPierce)} ${pick(c, 'mm à chaque **perforation**', 'mm on each **pierce**')}`);
   return out;
 }
 
@@ -837,10 +893,11 @@ function armorClause(c: Ctx, n: Val, to: To, turn: boolean): Clause {
 }
 const whoPlural = (c: Ctx, to: Exclude<To, 'self'>): boolean => to !== 'target' && whoIs(c, to).plural;
 
-const FEMININE: ReadonlySet<StatusId> = new Set<StatusId>(['puissance', 'visee', 'reparation', 'soudure']);
+const FEMININE: ReadonlySet<StatusId> = new Set<StatusId>(['puissance', 'visee', 'reparation', 'soudure', 'cadence']);
 function statusClause(c: Ctx, id: StatusId, n: Val, to: To): Clause {
   const s = STATUSES[id];
-  const unit = same(`**${s.name.fr}**`, `**${s.name.en}**`);
+  const one = COUNTED[id], unit = one ? noun(`**${one.fr[0]}**`, `**${one.fr[1]}**`, `**${one.en[0]}**`, `**${one.en[1]}**`, true)
+    : IN_MM.has(id) ? same(`mm ${de(`**${s.name.fr}**`)}`, `mm of **${s.name.en}**`) : same(`**${s.name.fr}**`, `**${s.name.en}**`);
   if (typeof n === 'number' && n < 0) {
     const a = count(c, null, -n, unit);
     return { text: to === 'self' ? `${act(c, V.lose)} ${a}` : `${act(c, V.remove)} ${a}${fromWhom(c, to)}` };
@@ -850,6 +907,13 @@ function statusClause(c: Ctx, id: StatusId, n: Val, to: To): Clause {
     const fem = FEMININE.has(id);
     return { text: my(c, [`double ${fem ? 'ta' : 'ton'} ${name}`, `double ${fem ? 'sa' : 'son'} ${name}`], [`double your ${name}`, `doubles its ${name}`]) };
   }
+  if (to !== 'self' && typeof n !== 'number' && n.of === `target:${id}` && Number.isInteger(n.per) && !n.base && n.max === undefined) {
+    // « double les Brèches de la cible », « triple l'Incendie de tous les ennemis »
+    const w = whoIs(c, to), verb = n.per === 1 ? ['double', 'double'] : n.per === 2 ? ['triple', 'triple'] : [`multiplie par ${n.per + 1}`, `multiply by ${n.per + 1}`];
+    const what = one ? `les **${one.fr[1]}**` : /^[AEIOUÉ]/.test(s.name.fr) ? `l’**${s.name.fr}**` : `${FEMININE.has(id) ? 'la' : 'le'} **${s.name.fr}**`;
+    return { text: pick(c, `${verb[0]} ${what} ${w.of}`, `${verb[1]} ${w.poss} **${one ? one.en[1] : s.name.en}**`) };
+  }
+  if (id === 'mine' && to !== 'self') { const a = amount(c, n, null, unit); return { text: `${pick(c, 'pose', 'lay')} ${a.lead}${to === 'target' && c.implicit ? '' : pick(c, ` devant ${whoIs(c, to).subj}`, ` in front of ${whoIsQuiet(c, to).subj}`)}${a.more}` }; }
   const a = amount(c, n, null, unit);
   if (s.kind === 'buff') return gain(c, to, a);
   if (to === 'self') return a.more ? { text: `${act(c, V.suffer)} ${whole(a)}` } : merged(act(c, V.suffer), a.lead, '', 'suffer:self');
@@ -936,10 +1000,13 @@ function clause(c: Ctx, e: Effect, inline: boolean): Clause | null {
       return { text: `${act(c, V.deal)} ${a.lead}${onto(c, e.to)}${a.more}${pure}` };
     }
     case 'plating': {
+      if (e.to === 'self' && typeof e.n !== 'number' && e.n.of === 'plating' && e.n.per === 1 && !e.n.base) return { text: pick(c, 'double ton **Renfort**', 'double your **Plating**') };
       if (typeof e.n === 'number' && e.n < 0) return { text: `${act(c, V.lose, e.to)} ${count(c, 'plating', -e.n, PLATING)}` };
       return gain(c, e.to, amount(c, e.n, 'plating', PLATING));
     }
-    case 'armor': return armorClause(c, e.n, e.to, e.dur === 'turn');
+    case 'armor':
+      if (e.to === 'self' && typeof e.n !== 'number' && e.n.of === 'armor' && e.n.per === 1) return { text: pick(c, `double ton **Blindage**${e.dur === 'turn' ? ' jusqu’à ton prochain tour' : ' pour ce combat'}`, `double your **Armor** ${e.dur === 'turn' ? 'until your next turn' : 'this combat'}`) };
+      return armorClause(c, e.n, e.to, e.dur === 'turn');
     case 'tear': {
       const a = amount(c, e.n, 'armor', ARMOR);
       if (e.to === 'self') return { text: `${act(c, V.lose)} ${whole(a)}${pick(c, ' pour ce combat', ' this combat')}` };
@@ -980,6 +1047,21 @@ function clause(c: Ctx, e: Effect, inline: boolean): Clause | null {
     case 'pilePick': return { text: pilePickText(c, e) };
     case 'discover': return { text: discoverText(c, e) };
     case 'stance': return { text: my(c, [`passe en ${STANCE_NAME[e.is].fr}`, `passe en ${STANCE_NAME[e.is].fr}`], [`switch to ${STANCE_NAME[e.is].en}`, `switches to ${STANCE_NAME[e.is].en}`]) };
+    case 'turret': {
+      const T = TURRET_TEXTS[e.kind], n = e.n ?? 1, level = typeof e.level === 'number' ? e.level : TURRET[e.kind].level;
+      const what = pick(c, `${n === 1 ? 'une' : n} **${n === 1 ? T.name.fr : T.name.fr.replace('Tourelle', 'Tourelles')}**`, `${n === 1 ? 'a' : n} **${T.name.en}${n === 1 ? '' : 's'}**`);
+      const grade = e.level !== undefined && typeof e.level !== 'number' ? `, ${pick(c, 'niveau', 'level')} ${whole(amount(c, e.level, null, same('', ''))).trim()}` : '';
+      const at = n > 1 || (typeof e.level === 'number' && !grade) ? pick(c, ` de niveau ${level}`, ` at level ${level}`) : '';
+      return { text: `${pick(c, 'pose', 'deploy')} ${what}${at}${grade}${n === 1 && !grade ? pick(c, ` : à la fin de ton tour, elle ${T.does(level).fr} (${T.grows.fr})`, `: at the end of your turn, it ${T.does(level).en} (${T.grows.en})`) : ''}` };
+    }
+    case 'turretGrow': {
+      const all = e.kind ? pick(c, `tes **${TURRET_TEXTS[e.kind].name.fr.replace('Tourelle', 'Tourelles')}**`, `your **${TURRET_TEXTS[e.kind].name.en}s**`) : pick(c, 'tes **Tourelles**', 'your **Turrets**');
+      if (e.times) return { text: pick(c, `double le niveau de ${all}`, `double the level of ${all}`) };
+      const a = amount(c, e.n, null, noun('niveau', 'niveaux', 'level', 'levels'));
+      return { text: pick(c, `${all} gagnent ${whole(a)}`, `${all} gain ${whole(a)}`) };
+    }
+    case 'turretFire': return { text: pick(c, `${e.kind ? `tes **${TURRET_TEXTS[e.kind].name.fr.replace('Tourelle', 'Tourelles')}**` : 'tes **Tourelles**'} tirent tout de suite`, `${e.kind ? `your **${TURRET_TEXTS[e.kind].name.en}s**` : 'your **Turrets**'} fire right away`) };
+    case 'detonate': return { text: pick(c, `fais exploser les **Mines** ${e.to === 'target' ? 'de la cible' : 'de tous les ennemis'}`, `set off ${e.to === 'target' ? 'the target’s' : 'all'} **Mines**`) };
     case 'summon': {
       const n = e.n ?? 1;
       const name = enemyName(e.enemy)[c.lang];
@@ -1117,27 +1199,28 @@ const MOD_TEXT: Record<keyof Mods, ModText> = {
   energy: (n, c) => pick(c, `${signed(n, 'fr')} Énergie par tour`, `${signed(n, 'en')} Energy per turn`),
   draw: (n, c) => pick(c, `${plusCards(c, n)} ${many(n, 'fr') ? 'piochées' : 'piochée'} par tour`, `${plusCards(c, n)} drawn per turn`),
   maxHand: (n, c) => pick(c, `${plusCards(c, n)} en main au maximum`, `${signed(n, 'en')} maximum hand size`),
-  pen: (n, c) => shells(c, `ont ${signed(n, 'fr')} PEN`, `have ${signed(n, 'en')} PEN`),
+  pen: (n, c) => shells(c, `ont ${signed(n, 'fr')} mm de PEN`, `have ${signed(n, 'en')} mm PEN`),
   dmg: (n, c) => shells(c, `ont ${signed(n, 'fr')} ${many(n, 'fr') ? 'dégâts' : 'dégât'}`, `have ${signed(n, 'en')} damage`),
-  flankPen: (n, c) => shells(c, `ont ${signed(n, 'fr')} PEN sur le **Flanc**`, `have ${signed(n, 'en')} PEN against the **Flank**`),
-  pierceChance: (n, c) => shells(c, `ont ${signed(n, 'fr')} % de chance de percer`, `have ${signed(n, 'en')}% chance to pierce`),
-  incomingChance: (n, c) => my(c,
-    [`les obus tirés sur toi ont ${signed(n, 'fr')} % de chance de percer`, `les obus tirés sur lui ont ${signed(n, 'fr')} % de chance de percer`],
-    [`shells fired at you have ${signed(n, 'en')}% chance to pierce`, `shells fired at it have ${signed(n, 'en')}% chance to pierce`]),
+  flankPen: (n, c) => shells(c, `ont ${signed(n, 'fr')} mm de PEN sur le **Flanc**`, `have ${signed(n, 'en')} mm PEN against the **Flank**`),
+  breachPct: (n, c) => pick(c, `chaque **Brèche** ajoute ${n} % de dégâts de plus`, `each **Breach** adds ${n}% more damage`),
+  overpenPct: (n, c) => pick(c, `la **surperforation** ajoute ${n} % de dégâts de plus par palier`, `**overmatch** adds ${n}% more damage per step`),
+  pierceBounces: (n, c) => shells(c, n === 1 ? 'peuvent rebondir une fois même après avoir percé' : `peuvent rebondir ${n} fois même après avoir percé`, n === 1 ? 'can bounce once even after piercing' : `can bounce ${n} times even after piercing`),
+  mineDmg: (n, c) => pick(c, `tes **Mines** infligent ${signed(n, 'fr')} dégâts`, `your **Mines** deal ${signed(n, 'en')} damage`),
+  keepFire: (_, c) => pick(c, 'l’**Incendie** des ennemis ne diminue plus', 'enemy **Fire** no longer drops'),
   bounces: (n, c) => (n < 0
     ? shells(c, `rebondissent ${-n} fois de moins`, `bounce ${-n} fewer ${n === -1 ? 'time' : 'times'}`)
     : shells(c, `peuvent rebondir ${n} fois de plus`, `can bounce ${n} more ${n === 1 ? 'time' : 'times'}`)),
   bounceDmgPct: (n, c) => shells(c, `gardent ${signed(n, 'fr')} % de leurs dégâts en rebondissant`, `keep ${signed(n, 'en')}% of their damage when they bounce`),
   bounceDmg: (n, c) => perBounceText(c, { bounceDmg: n }),
   bouncePen: (n, c) => perBounceText(c, { bouncePen: n }),
-  tearOnRicochet: (n, c) => shells(c, `**arrachent** ${armorN(n)} **Blindage** de plus en ricochant`, `**strip** ${armorN(n)} more **Armor** when they ricochet`),
-  tearOnPierce: (n, c) => shells(c, `**arrachent** ${armorN(n)} **Blindage** en perçant`, `**strip** ${armorN(n)} **Armor** when they pierce`),
-  wear: (n, c) => (n <= -1
+  tearOnRicochet: (n, c) => shells(c, `**arrachent** ${armorN(n)} mm de plus en ricochant`, `**strip** ${armorN(n)} mm more when they ricochet`),
+  tearOnPierce: (n, c) => shells(c, `**arrachent** ${armorN(n)} mm de **Blindage** en perçant`, `**strip** ${armorN(n)} mm of **Armor** when they pierce`),
+  wear: (n, c) => (n <= -SHOT.wear
     ? my(c, ['les obus qui ricochent sur toi n’**usent** plus ton **Blindage**', 'les obus qui ricochent sur lui n’**usent** plus son **Blindage**'],
       ['shells that ricochet off you no longer **wear** your **Armor**', 'shells that ricochet off it no longer **wear** its **Armor**'])
-    : my(c, [`chaque obus qui ricoche sur toi **use** ${armorN(n)} **Blindage** de plus`, `chaque obus qui ricoche sur lui **use** ${armorN(n)} **Blindage** de plus`],
-      [`each shell that ricochets off you **wears** ${armorN(n)} more **Armor**`, `each shell that ricochets off it **wears** ${armorN(n)} more **Armor**`])),
-  armor: (n, c) => `${n < 0 ? '−' : '+'}${armorN(n)} ${pick(c, '**Blindage**', '**Armor**')}`,
+    : my(c, [`chaque obus qui ricoche sur toi **use** ${armorN(n)} mm de plus`, `chaque obus qui ricoche sur lui **use** ${armorN(n)} mm de plus`],
+      [`each shell that ricochets off you **wears** ${armorN(n)} mm more`, `each shell that ricochets off it **wears** ${armorN(n)} mm more`])),
+  armor: (n, c) => `${n < 0 ? '−' : '+'}${armorN(n)} ${pick(c, 'mm de **Blindage**', 'mm of **Armor**')}`,
   platingKept: (n, c) => my(c,
     [`au début de ton tour, garde jusqu’à {plating:${n}} **Renfort**`, `au début de son tour, garde jusqu’à {plating:${n}} **Renfort**`],
     [`keep up to {plating:${n}} **Plating** at the start of your turn`, `keeps up to {plating:${n}} **Plating** at the start of its turn`]),
@@ -1165,7 +1248,7 @@ function modParts(c: Ctx, mods: Mods): string[] {
   const paired = new Set<keyof Mods>();
   if (mods.pen && mods.dmg) {
     paired.add('pen').add('dmg');
-    const list = listOf([`${signed(mods.pen, c.lang)} PEN`, `${signed(mods.dmg, c.lang)} ${DAMAGE[c.lang][many(mods.dmg, c.lang) ? 1 : 0]}`], c.lang);
+    const list = listOf([`${signed(mods.pen, c.lang)} mm ${pick(c, 'de PEN', 'PEN')}`, `${signed(mods.dmg, c.lang)} ${DAMAGE[c.lang][many(mods.dmg, c.lang) ? 1 : 0]}`], c.lang);
     out.push(shells(c, `ont ${list}`, `have ${list}`));
   }
   if (mods.bounceDmg && mods.bouncePen) paired.add('bounceDmg').add('bouncePen');
@@ -1183,7 +1266,7 @@ const RARITY: Record<Exclude<RelicDef['rarity'], 'starter'> | 'starter', L10n> =
   starter: { fr: 'un artefact de départ', en: 'a starter relic' }, common: { fr: 'un artefact commun', en: 'a common relic' },
   uncommon: { fr: 'un artefact peu commun', en: 'an uncommon relic' }, rare: { fr: 'un artefact rare', en: 'a rare relic' },
   boss: { fr: 'un artefact de boss', en: 'a boss relic' }, shop: { fr: 'un artefact de boutique', en: 'a shop relic' },
-  event: { fr: 'un artefact insolite', en: 'an unusual relic' },
+  event: { fr: 'un artefact insolite', en: 'an unusual relic' }, gun: { fr: 'un canon', en: 'a gun' },
 };
 function hpAmount(c: Ctx, e: { n?: number; pct?: number }): string {
   const parts: string[] = [];
@@ -1260,6 +1343,20 @@ function runSentences(c: Ctx, effects: readonly RunEffect[], heads: readonly str
 const finish = (sentences: readonly string[], lang: Lang): string => typo(sentences.join(' '), lang);
 const targetOf = (t: CardTarget): TargetIs => (t === 'ally' ? 'ally' : 'enemy');
 
+/** Types d'obus tirés par une carte, dans l'ordre, sans doublon. */
+export function ammoIn(body: Pick<CardBody, 'effects' | 'inHand'>): Ammo[] {
+  const found = new Set<Ammo>();
+  const walk = (x: unknown): void => {
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    if (typeof x !== 'object' || x === null) return;
+    const o = x as { op?: string; ammo?: Ammo };
+    if (o.op === 'shot') found.add(o.ammo ?? 'ap');
+    Object.values(x).forEach(walk);
+  };
+  walk(body.effects); walk(body.inHand);
+  return [...found];
+}
+
 /** Texte d'un corps de carte. `type` : un Système est permanent par nature. */
 export function describeBody(body: CardBody, type: CardType, lang: Lang, live?: DescribeCtx): string {
   const c = newCtx(lang, { target: targetOf(body.target), implicit: body.target === 'enemy', permanent: type === 'system', isShot: type === 'shot', live });
@@ -1269,6 +1366,7 @@ export function describeBody(body: CardBody, type: CardType, lang: Lang, live?: 
   if (body.innate) flags.push({ fr: '**Innée**', en: '**Innate**' });
   if (body.retain) flags.push({ fr: '**Conservée**', en: '**Retain**' });
   if (body.ethereal) flags.push({ fr: '**Volatile**', en: '**Ethereal**' });
+  for (const a of ammoIn(body)) flags.push({ fr: `**${AMMO_TEXTS[a].name.fr}**`, en: `**${AMMO_TEXTS[a].name.en}**` });
   out.push(...flags.map((f) => `${f[lang]}.`));
   out.push(...effectSentences(c, body.effects));
   for (const hook of body.inHand ?? []) out.push(...hookSentences({ ...c, target: 'enemy', implicit: false }, hook, [pick(c, 'en main', 'while in hand')]));
@@ -1347,7 +1445,7 @@ export function describeEnemyTraits(enemy: string | EnemyDef, lang: Lang, live?:
 export interface Keyword { name: L10n; text: L10n }
 /** Formes reconnues entre `**`, en minuscules, en plus du nom. */
 const FORMS: Record<string, Record<Lang, readonly string[]>> = {
-  arracher: { fr: ['arrache', 'arraches', 'arrachent', 'arraché', 'arracher'], en: ['strip', 'strips', 'stripped'] },
+  arracher: { fr: ['arrache', 'arraches', 'arrachent', 'arraché', 'arrachés', 'arracher'], en: ['strip', 'strips', 'stripped'] },
   usure: { fr: ['use', 'usent'], en: ['wear', 'wears'] },
   perforation: { fr: ['perforations'], en: ['pierces'] },
   ricochet: { fr: ['ricochets'], en: ['ricochets'] },
@@ -1357,6 +1455,10 @@ const FORMS: Record<string, Record<Lang, readonly string[]>> = {
   epuise: { fr: ['épuises', 'épuisée', 'épuisées', 'épuisés'], en: ['exhausts', 'exhausted'] },
   peinture: { fr: ['peins', 'peinte', 'peintes', 'peindre'], en: ['paint', 'painted'] },
   pieces: { fr: ['pièce'], en: ['part'] },
+  tourelle: { fr: ['tourelles'], en: ['turrets'] },
+  ...Object.fromEntries((Object.keys(TURRET_TEXTS) as TurretKind[]).map((k) => [`t-${k}`, { fr: [TURRET_TEXTS[k].name.fr.replace('Tourelle', 'Tourelles').toLowerCase()], en: [`${TURRET_TEXTS[k].name.en}s`.toLowerCase()] }])),
+  breche: { fr: ['brèches'], en: ['breaches'] },
+  mine: { fr: ['mines'], en: ['mines'] },
   allie: { fr: ['alliés'], en: ['allies'] },
   transformer: { fr: ['transforme'], en: [] },
 };
@@ -1366,21 +1468,21 @@ const kw = (frName: string, enName: string, fr: string, en: string): Keyword => 
 export const KEYWORDS: Record<string, Keyword> = {
   renfort: kw('Renfort', 'Plating', 'Absorbe les dégâts avant les PV. Disparaît au début de ton tour.', 'Absorbs damage before HP. Lost at the start of your turn.'),
   blindage: kw('Blindage', 'Armor',
-    'Fait ricocher les obus : chaque point retire 10 % de chance de percer. −1 à chaque obus qui ricoche, jusqu’à la fin du combat.',
-    'Makes shells ricochet: each point takes away 10% chance to pierce. −1 for each shell that ricochets, until the end of combat.'),
+    'Épaisseur en mm. Un obus dont la PEN l’atteint perce toujours ; sinon, chaque mm manquant lui retire 2 % de chance. −20 mm à chaque obus qui ricoche, jusqu’à la fin du combat.',
+    'Thickness in mm. A shell whose PEN reaches it always pierces; otherwise each missing mm takes away 2% chance. −20 mm for each shell that ricochets, until the end of combat.'),
   pen: kw('PEN', 'PEN',
-    'Pénétration. Chance de percer : 50 %, ±10 % par point d’écart avec le Blindage.',
-    'Penetration. Chance to pierce: 50%, ±10% per point of difference with Armor.'),
+    'Pénétration en mm. Si elle atteint le Blindage, l’obus perce toujours. Sinon : 100 %, −2 % par mm manquant.',
+    'Penetration in mm. If it reaches the Armor, the shell always pierces. Otherwise: 100%, −2% per missing mm.'),
   avant: kw('Avant', 'Front', 'Facette frappée par défaut. Elle oppose tout le Blindage.', 'The side hit by default. It uses the full Armor value.'),
   flanc: kw('Flanc', 'Flank', 'Facette fragile : elle n’oppose que la moitié du Blindage, arrondie en dessous.', 'The weak side: it only uses half the Armor, rounded down.'),
   perforation: kw('Perforation', 'Pierce', 'L’obus perce et inflige ses dégâts. Compte aussi après un rebond.', 'The shell gets through and deals its damage. Also counts after a bounce.'),
   ricochet: kw('Ricochet', 'Ricochet',
-    'Un obus qui ne perce pas n’inflige rien, use 1 Blindage et rebondit une fois vers le voisin annoncé, sur le Flanc, avec la moitié de ses dégâts.',
-    'A shell that fails to pierce deals nothing, wears 1 Armor and bounces once to the marked neighbor, on the Flank, with half its damage.'),
-  usure: kw('Usure', 'Wear', 'Un obus qui ricoche fait perdre 1 Blindage jusqu’à la fin du combat.', 'A shell that ricochets costs 1 Armor until the end of combat.'),
+    'Un obus qui ne perce pas n’inflige rien, use 20 mm de Blindage et rebondit une fois vers le voisin annoncé, sur le Flanc, avec la moitié de ses dégâts.',
+    'A shell that fails to pierce deals nothing, wears 20 mm of Armor and bounces once to the marked neighbor, on the Flank, with half its damage.'),
+  usure: kw('Usure', 'Wear', 'Un obus qui ricoche fait perdre 20 mm de Blindage jusqu’à la fin du combat.', 'A shell that ricochets costs 20 mm of Armor until the end of combat.'),
   arracher: kw('Arracher', 'Strip',
-    'Retire du Blindage jusqu’à la fin du combat, sans descendre sous 0. L’usure compte : ton obus qui ricoche sur un ennemi lui arrache 1 Blindage.',
-    'Removes Armor until the end of combat, never below 0. Wear counts: your shell that ricochets off an enemy strips 1 Armor from it.'),
+    'Retire du Blindage jusqu’à la fin du combat, sans descendre sous 0. L’usure compte : ton obus qui ricoche sur un ennemi lui arrache 20 mm.',
+    'Removes Armor until the end of combat, never below 0. Wear counts: your shell that ricochets off an enemy strips 20 mm from it.'),
   traversee: kw('Traversée', 'Overpenetration',
     'L’obus qui perce continue et frappe l’Avant de l’ennemi suivant, à droite, à pleins dégâts, avec son propre jet.',
     'A shell that pierces carries on and hits the Front of the next enemy to the right, at full damage, with its own roll.'),
@@ -1388,6 +1490,13 @@ export const KEYWORDS: Record<string, Keyword> = {
   croise: kw('Tir croisé', 'Crossfire',
     'Ton premier obus du tour sur un ennemi déjà touché ce tour par un allié frappe le Flanc.',
     'Your first shell of the turn on an enemy already hit this turn by an ally strikes the Flank.'),
+  surperforation: kw('Surperforation', 'Overmatch',
+    'Obus perforant : +25 % de dégâts par tranche de 50 mm de PEN au-dessus du Blindage.', 'Armor-piercing shell: +25% damage for every 50 mm of PEN above the Armor.'),
+  tourelle: kw('Tourelle', 'Turret',
+    `Elle tire seule à la fin de ton tour, puis gagne en puissance. ${TURRET.slots} places : au-delà, la nouvelle renforce la plus faible du même genre.`,
+    `Fires on its own at the end of your turn, then grows stronger. ${TURRET.slots} slots: beyond that, a new one upgrades the weakest of its kind.`),
+  ...Object.fromEntries((Object.keys(TURRET_TEXTS) as TurretKind[]).map((k) => { const T = TURRET_TEXTS[k], d = T.does(TURRET[k].level); return [`t-${k}`, kw(T.name.fr, T.name.en, `À la fin de ton tour, ${d.fr}. ${T.grows.fr}.`, `At the end of your turn, ${d.en}. ${T.grows.en}.`)]; })),
+  ...Object.fromEntries((Object.keys(AMMO_TEXTS) as Ammo[]).map((k) => [`a-${k}`, kw(AMMO_TEXTS[k].name.fr, AMMO_TEXTS[k].name.en, AMMO_TEXTS[k].text.fr, AMMO_TEXTS[k].text.en)])),
   epuise: kw('Épuise', 'Exhaust', 'La carte est retirée jusqu’à la fin du combat.', 'The card is removed until the end of combat.'),
   volatile: kw('Volatile', 'Ethereal', 'S’épuise si elle est encore en main à la fin du tour.', 'Exhausts if it is still in hand at the end of the turn.'),
   conservee: kw('Conservée', 'Retain', 'N’est pas défaussée à la fin du tour.', 'Not discarded at the end of the turn.'),
@@ -1398,27 +1507,27 @@ export const KEYWORDS: Record<string, Keyword> = {
     'La carte est remplacée par une autre du même paquet, tirée au hasard et non peinte.',
     'The card is replaced by another one from the same set, picked at random and unpainted.'),
   pieces: kw('Pièces', 'Parts',
-    'Ressource du Démonteur : 1 par point de Blindage arraché à un ennemi, par lui ou un allié, ricochets compris. Gardées pendant tout le combat.',
-    'The Wrecker’s resource: 1 per point of Armor stripped from an enemy, by it or an ally, ricochets included. Kept for the whole combat.'),
+    'Ressource du Démonteur : 1 par tranche de 20 mm de Blindage arrachés à un ennemi, par lui ou un allié, ricochets compris. Gardées pendant tout le combat.',
+    'The Wrecker’s resource: 1 for every 20 mm of Armor stripped from an enemy, by it or an ally, ricochets included. Kept for the whole combat.'),
   energie: kw('Énergie', 'Energy', 'Sert à jouer tes cartes. Elle revient au complet à chaque tour ; ce qui reste est perdu.', 'Used to play your cards. It refills every turn; whatever is left is lost.'),
   pioche: kw('Piocher', 'Draw', 'Prends la carte du dessus de ta pioche. Si elle est vide, ta défausse est mélangée pour la refaire.', 'Take the top card of your draw pile. If it is empty, your discard pile is shuffled to refill it.'),
   defausse: kw('Défausser', 'Discard', 'La carte part dans ta défausse. Elle reviendra une fois la pioche vide.', 'The card goes to your discard pile. It comes back once the draw pile is empty.'),
   allie: kw('Allié', 'Ally', 'Un autre joueur en vie. En solo, une carte qui vise un allié s’applique à ton propre tank.', 'Another player still alive. In solo, a card that targets an ally applies to your own tank.'),
-  affut: kw('Affût', 'Ambush', 'À la fin de ton tour, chaque Énergie non dépensée te donne 2 Visée.', 'At the end of your turn, each unspent Energy grants you 2 Aim.'),
+  affut: kw('Affût', 'Ambush', 'À la fin de ton tour, chaque Énergie non dépensée te donne 40 mm de Visée.', 'At the end of your turn, each unspent Energy grants you 40 mm of Aim.'),
   carambolage: kw('Carambolage', 'Carom',
-    'Tes obus gardent tous leurs dégâts en rebondissant, gagnent +2 dégâts à chaque rebond et rebondissent jusqu’à 3 fois. Sans voisin, ils reviennent sur le Flanc de la même cible.',
-    'Your shells keep all their damage when they bounce, gain +2 damage on each bounce and bounce up to 3 times. With no neighbor, they come back to the Flank of the same target.'),
+    'Tes obus gardent tous leurs dégâts en rebondissant, gagnent +4 dégâts et +20 mm de PEN à chaque rebond et rebondissent jusqu’à 3 fois. Sans voisin, ils reviennent sur le Flanc de la même cible.',
+    'Your shells keep all their damage when they bounce, gain +4 damage and +20 mm PEN on each bounce and bounce up to 3 times. With no neighbor, they come back to the Flank of the same target.'),
   renvoi: kw('Renvoi', 'Return Fire',
     'Un obus ennemi qui ricoche sur toi repart vers son tireur, sur le Flanc, avec la moitié de ses dégâts et un nouveau jet.',
     'An enemy shell that ricochets off you flies back at its shooter, on the Flank, with half its damage and a new roll.'),
   postures: kw('Postures', 'Stances', 'Tu peux changer de posture une fois par tour, gratuitement.', 'You can switch stance once per turn, for free.'),
   recuperation: kw('Récupération', 'Salvage',
-    'Chaque point de Blindage arraché à un ennemi, par toi ou un allié, te donne 1 Pièce, ricochets compris.',
-    'Each point of Armor stripped from an enemy, by you or an ally, gives you 1 Part, ricochets included.'),
+    'Chaque tranche de 20 mm de Blindage arrachée à un ennemi, par toi ou un allié, te donne 1 Pièce, ricochets compris.',
+    'Every 20 mm of Armor stripped from an enemy, by you or an ally, gives you 1 Part, ricochets included.'),
   surregime: kw('Surrégime', 'Overdrive',
-    `Un combat ne dure pas éternellement : à partir du tour ${OVERDRIVE.fromTurn}, tous les ennemis gagnent ${OVERDRIVE.puissance} Puissance et ${OVERDRIVE.calibrage} Calibrage au début de chaque tour.`,
-    `No fight lasts forever: from turn ${OVERDRIVE.fromTurn} on, all enemies gain ${OVERDRIVE.puissance} Power and ${OVERDRIVE.calibrage} Calibration at the start of each turn.`),
-  'posture-face': kw('Posture de face', 'Head-on Stance', '+3 Blindage à l’Avant, mais Flanc à 0.', '+3 Armor on the Front, but the Flank drops to 0.'),
+    `Un combat ne dure pas éternellement : à partir du tour ${OVERDRIVE.fromTurn}, tous les ennemis gagnent ${OVERDRIVE.puissance} Puissance et ${OVERDRIVE.calibrage} mm de Calibrage au début de chaque tour.`,
+    `No fight lasts forever: from turn ${OVERDRIVE.fromTurn} on, all enemies gain ${OVERDRIVE.puissance} Power and ${OVERDRIVE.calibrage} mm of Calibration at the start of each turn.`),
+  'posture-face': kw('Posture de face', 'Head-on Stance', '+40 mm de Blindage à l’Avant, mais Flanc à 0.', '+40 mm of Armor on the Front, but the Flank drops to 0.'),
   'posture-mobile': kw('Posture mobile', 'Mobile Stance', '+1 carte piochée au début du tour.', '+1 card drawn at the start of the turn.'),
   ...Object.fromEntries(Object.values(STATUSES).map((s) => [s.id, { name: s.name, text: { fr: typo(s.rule.fr, 'fr'), en: s.rule.en } }])),
 };
@@ -1441,7 +1550,7 @@ export function keywordsIn(text: string, lang: Lang): string[] {
 /** Effets dits en toutes lettres, sans mot-clé en gras : « PEN 5 », « à chaque rebond », « pioche 1 carte ». */
 const SPOKEN: [id: string, Record<Lang, RegExp>][] = [
   ['pen', { fr: /\bPEN\b/, en: /\bPEN\b/ }],
-  ['perforation', { fr: /perce/i, en: /pierc/i }],
+  ['perforation', { fr: /perc[eé]/i, en: /(?<!Armor-)pierc/i }],
   ['ricochet', { fr: /\bPEN\b|rebond|ricoch/i, en: /\bPEN\b|bounc|ricochet/i }],
   ['traversee', { fr: /travers/i, en: /overpenetrat/i }],
   ['energie', { fr: /énergie|coûte/i, en: /energy|costs?\b/i }],

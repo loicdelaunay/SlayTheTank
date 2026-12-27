@@ -1,4 +1,5 @@
 /** Tirages de butin : cartes, artefacts, ravitaillements. Rien n'est donné ici, tout est seulement tiré. */
+import { leaningOf } from './content/styles.ts';
 import type { CardDef, CardPool, CardType, PlayerRun, RelicDef, RelicInst, RelicRarity, Reward, RunState } from './types.ts';
 import { CARDS, POTIONS, RELICS, relicDef, tankDef } from './registry.ts';
 import { chance, float, int, pick, shuffle } from './rng.ts';
@@ -72,11 +73,14 @@ export const cardPool = (s: RunState, pool: CardPool): CardDef[] =>
 export function rollCard(s: RunState, p: PlayerRun, o: CardRoll = {}): string | undefined {
   const flow = stream(s, p, o.flow ?? 'reward');
   const all = cardPool(s, o.pool ?? p.tank).filter((c) => !o.exclude?.includes(c.id) && !p.locked?.includes(c.id) && (!o.type || c.type === o.type));
+  const leaning = leaningOf(p.deck);
   const pity = tally(s, p, 'rarePity');
   const rarity = o.rarity ?? rollRarity(s, flow, o.odds ?? CARD_ODDS.combat, o.pity ? pity : 0);
   if (o.pity) setTally(s, p, 'rarePity', rarity === 'rare' ? RARE_PITY.start : rarity === 'common' ? Math.min(RARE_PITY.max, pity + RARE_PITY.step) : pity);
   for (const near of NEAR[rarity]) {
-    const found = pick(s, flow, all.filter((c) => c.rarity === near));
+    const fits = all.filter((c) => c.rarity === near);
+    // Une carte du style vers lequel penche le deck sort deux fois plus souvent.
+    const found = pick(s, flow, leaning ? [...fits, ...fits.filter((c) => leaning.cards.includes(c.id))] : fits);
     if (found) return found.id;
   }
   return undefined;
@@ -104,7 +108,7 @@ const relicFits = (s: { players: { length: number } }, p: { tank: string; relics
 
 /** Réserve d'un joueur : tous les artefacts qu'il peut trouver, dans un ordre fixé dès le départ. */
 export const buildRelicPool = (s: RunState, p: PlayerRun): string[] =>
-  shuffle(s, stream(s, p, 'reward'), Object.values(RELICS).filter((r) => r.rarity !== 'starter' && r.rarity !== 'event' && relicFits(s, p, r))).map((r) => r.id);
+  shuffle(s, stream(s, p, 'reward'), Object.values(RELICS).filter((r) => r.rarity !== 'starter' && r.rarity !== 'event' && r.rarity !== 'gun' && relicFits(s, p, r))).map((r) => r.id);
 
 const RELIC_FALLBACK: Record<RelicRarity, readonly RelicRarity[]> = {
   starter: [],
@@ -114,6 +118,7 @@ const RELIC_FALLBACK: Record<RelicRarity, readonly RelicRarity[]> = {
   shop: ['shop', 'uncommon', 'common', 'rare'],
   boss: ['boss', 'rare', 'uncommon', 'common'],
   event: ['event', 'uncommon', 'common', 'rare', 'shop'],
+  gun: [],
 };
 
 /** Sort un artefact de la réserve du joueur (il n'y reviendra pas). Sans rareté : tirage pondéré. */
@@ -170,6 +175,8 @@ export function combatRewards(s: RunState, p: PlayerRun, kind: 'combat' | 'elite
       if (id) ids.push(id);
     }
     if (ids.length) out.push({ kind: 'bossRelic', ids });
+    const guns = shuffle(s, stream(s, p, 'reward'), Object.values(RELICS).filter((r) => r.rarity === 'gun' && relicFits(s, p, r))).slice(0, REWARD.guns).map((r) => r.id);
+    if (guns.length) out.push({ kind: 'gun', ids: guns });
   }
   out.push(...potionReward(s, p));
   const ids = rollCards(s, p, Math.max(1, REWARD.cards + runMod(p, 'rewardCards')), { odds: CARD_ODDS[kind], pity: kind !== 'boss' });

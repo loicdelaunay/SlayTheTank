@@ -7,7 +7,7 @@
  * sont étalés sur plusieurs copies (« particules ») pour approcher une espérance avec peu d'essais.
  */
 import type { Action, CardInst, CombatPlayer, CombatState, Effect, EnemyUnit, Hook, PlayerRun, RunState, StatusId, Unit } from '../src/types.ts';
-import { byPlayers, COOP, SHOT, TANK_RULE } from '../src/balance.ts';
+import { byPlayers, COOP, MINE, SHOT, TANK_RULE } from '../src/balance.ts';
 import { applyCombatAction, legalTargets } from '../src/combat.ts';
 import type { EnemyInPlay } from '../src/combat-types.ts';
 import { combatOf, costOf, enemyDmgPcts, livingEnemies, modOf, readVal, scale, seatOf, statusOf, test } from '../src/combat-read.ts';
@@ -19,7 +19,7 @@ import { hookKeys } from '../src/hooks.ts';
 import { moveOf } from '../src/ai.ts';
 import { cardBody, enemyDef, potionDef } from '../src/registry.ts';
 import { float, hashSeed } from '../src/rng.ts';
-import { forecast, makeKit } from './fluid.ts';
+import { forecast, makeKit, POINT } from './fluid.ts';
 import type { Foe, Kit, Side } from './fluid.ts';
 import { answer } from './bot.ts';
 import { TUNING } from './tuning.ts';
@@ -75,7 +75,7 @@ export function copyFight(s: RunState, first = false): RunState {
       ...c,
       players: c.players.map((p) => ({
         ...p, unit: copyUnit(p.unit), hand: copyCards(p.hand), draw: first ? copyCards(p.draw) : [...p.draw], discard: [...p.discard], exhaust: [...p.exhaust],
-        powers: p.powers.map((w) => ({ ...w, state: { ...w.state } })), mods: { ...p.mods }, crossfired: [...p.crossfired], counters: { ...p.counters },
+        powers: p.powers.map((w) => ({ ...w, state: { ...w.state } })), mods: { ...p.mods }, crossfired: [...p.crossfired], turrets: p.turrets.map((x) => ({ ...x })), counters: { ...p.counters },
         hookState: copyStates(p.hookState),
       })),
       enemies: c.enemies.map((e) => {
@@ -101,6 +101,14 @@ interface Incoming {
 }
 const NUISANCE: Partial<Record<StatusId, number>> = { fissure: 3, enraye: 3, dessoude: 1.5, dechenille: 3.5, aveugle: 3 };
 
+const pierces = (pen: number, armor: number): number => Math.max(0, 1 - (Math.max(0, armor - pen) * SHOT.chancePerMm) / 100);
+/** Dégâts des mines déjà posées devant un ennemi, Renfort déduit. */
+function minesOf(s: RunState, c: CombatState, e: EnemyUnit): number {
+  const n = statusOf(e, 'mine');
+  if (n === 0) return 0;
+  const author = c.players.find((q) => q.unit.id === e.minedBy)?.unit;
+  return Math.max(0, n * (MINE.dmg + (author ? modOf(s, author, 'mineDmg') : 0)) - e.plating);
+}
 let odds = new Float64Array(256);
 let spare = new Float64Array(256);
 function incoming(s: RunState, c: CombatState, seat: CombatPlayer, foes: readonly EnemyUnit[]): Incoming {
@@ -112,7 +120,7 @@ function incoming(s: RunState, c: CombatState, seat: CombatPlayer, foes: readonl
   let detracked = statusOf(u, 'dechenille') >= 2;
   let cracked = statusOf(u, 'fissure') >= 2;
   let varnish = statusOf(u, 'vernis');
-  const smoke = (statusOf(u, 'fumigene') > 0 ? SHOT.smokeChance : 0) - modOf(s, u, 'incomingChance');
+  const smoke = statusOf(u, 'fumigene') > 0 ? SHOT.smokePen : 0;
   const spikes = statusOf(u, 'reactif');
   const keep = rempart ? (TANK_RULE.rempart.returnDmgPct + modOf(s, u, 'bounceDmgPct')) / 100 : 0;
   const cap = u.hp + u.plating;
@@ -140,7 +148,7 @@ function incoming(s: RunState, c: CombatState, seat: CombatPlayer, foes: readonl
   };
 
   foes.forEach((e, i) => {
-    if (statusOf(e, 'incendie') >= e.hp) return; // le feu l'arrête avant qu'il agisse
+    if (statusOf(e, 'incendie') + minesOf(s, c, e) >= e.hp) return; // le feu l'arrête avant qu'il agisse
     const def = enemyDef(e.def);
     const mine = e.targets.includes(seat.playerId);
     const pcts = enemyDmgPcts(s, def);
@@ -161,12 +169,12 @@ function incoming(s: RunState, c: CombatState, seat: CombatPlayer, foes: readonl
               if (share > 0) {
                 const flank = detracked || fx.mods?.flank;
                 const opposed = flank ? (rempart && seat.stance === 'face' ? 0 : armor / 2) : armor;
-                const p = Math.min(1, Math.max(0, (SHOT.baseChance + SHOT.chancePerPoint * (pen + aim[i]! + sight[i]! - opposed) - smoke) / 100)) * share;
+                const p = pierces(pen + aim[i]! + sight[i]! - smoke, opposed) * share;
                 const dmg = scale(Math.max(0, raw + power[i]!), cracked ? [...pcts, SHOT.crackedPct] : pcts);
                 hit(dmg, p);
                 const miss = share - p;
                 armor = Math.max(0, armor - miss * wear);
-                if (keep > 0) back[i]! += miss * Math.floor(dmg * keep) * Math.min(1, Math.max(0, 0.5 + 0.1 * (pen + aim[i]! - flankFoe)));
+                if (keep > 0) back[i]! += miss * Math.floor(dmg * keep) * pierces(pen + aim[i]!, flankFoe);
                 back[i]! += p * spikes;
               }
               sight[i] = 0;
@@ -242,7 +250,7 @@ function kitOf(mind: Mind, s: RunState, c: CombatState, seat: CombatPlayer, p: P
     kit.hooks = kit.hooks.slice(p.tank === 'casemate' || p.tank === 'rempart' ? 1 : 0);
     mind.kits.set(key, kit);
   }
-  return { ...kit, power: statusOf(u, 'puissance'), aim: statusOf(u, 'calibrage') };
+  return { ...kit, power: statusOf(u, 'puissance'), aim: statusOf(u, 'calibrage') / POINT, cadence: statusOf(u, 'cadence') };
 }
 
 /** Valeur, en PV, de l'état `s` si tout le monde finissait son tour maintenant. */
@@ -269,9 +277,9 @@ function worth(s0: RunState, mind: Mind, detail?: { forecast?: ReturnType<typeof
       if (n <= energy) { fresh += TUNING.fresh * Math.max(0.6, n); energy -= n; } else fresh += 0.4;
     }
   }
-  const aimed = seat.unit.def === 'casemate' ? 2 * seat.energy : 0;
+  const aimed = seat.unit.def === 'casemate' ? 40 * seat.energy : 0;
   // Effets de fin de tour : joués pour de vrai s'il y en a, sinon seule la Soudure compte.
-  if (hookKeys(s, seat.unit, 'turnEnd').length > (seat.unit.def === 'casemate' ? 1 : 0)) {
+  if (hookKeys(s, seat.unit, 'turnEnd').length > (seat.unit.def === 'casemate' ? 1 : 0) || seat.turrets.length > 0) {
     s = copyFight(s);
     const x = newExec(s, [], null, playersEndFrames(s));
     x.auto = true;
@@ -315,8 +323,8 @@ function worth(s0: RunState, mind: Mind, detail?: { forecast?: ReturnType<typeof
     const face = u.def === 'rempart' ? TANK_RULE.rempart.faceArmor : 0;
     const base = u.armor - Math.max(0, u.tempArmor) + (q.stance === 'face' ? -0.25 : 0.75) * face;
     sides.push({
-      kit, hp: Math.max(1, u.hp - loss), maxHp: u.maxHp, armor: Math.max(0, base - (u.armor - inc.armor)), plating: hold,
-      sight: statusOf(u, 'visee'), weld: statusOf(u, 'soudure'), spikes: statusOf(u, 'reactif'), fire: 0,
+      kit, hp: Math.max(1, u.hp - loss), maxHp: u.maxHp, armor: Math.max(0, base - (u.armor - inc.armor)) / POINT, plating: hold, turrets: q.turrets.map((x) => ({ kind: x.kind, level: x.level })),
+      sight: statusOf(u, 'visee') / POINT, weld: statusOf(u, 'soudure'), spikes: statusOf(u, 'reactif'), fire: 0,
       crack: Math.max(0, statusOf(u, 'fissure') - 2), jam: Math.max(0, statusOf(u, 'enraye') - 1), blind: Math.max(0, statusOf(u, 'aveugle') - 1),
       smoke: Math.max(0, statusOf(u, 'fumigene') - 1), heal: 0, parts: q.parts, cards: u.def === 'rempart' && q.stance === 'mobile' ? 1 : 0,
     });
@@ -329,11 +337,11 @@ function worth(s0: RunState, mind: Mind, detail?: { forecast?: ReturnType<typeof
     const next = announced(e);
     const fire = statusOf(e, 'incendie');
     return {
-      id: e.def, hp: e.hp - back[i]! - fire - (pending * 9) / foes.length, maxHp: e.maxHp, armor: Math.max(0, e.armor - Math.max(0, e.tempArmor) + next.armor),
-      plating: next.plating + statusOf(e, 'soudure') + (statusOf(e, 'blocage') > 0 ? e.plating : 0), power: statusOf(e, 'puissance') + next.power, aim: statusOf(e, 'calibrage'),
-      stage: e.phase, scale: byPlayers(COOP.enemyDmg, c.players.length) * harder.dmg, pen: harder.pen + (def.mods?.pen ?? 0),
+      id: e.def, hp: e.hp - back[i]! - fire - minesOf(s, c, e) - (pending * 9) / foes.length, maxHp: e.maxHp, armor: Math.max(0, e.armor - Math.max(0, e.tempArmor) + next.armor) / POINT, breach: statusOf(e, 'breche'), mines: 0,
+      plating: next.plating + statusOf(e, 'soudure') + (statusOf(e, 'blocage') > 0 ? e.plating : 0), power: statusOf(e, 'puissance') + next.power, aim: statusOf(e, 'calibrage') / POINT,
+      stage: e.phase, scale: byPlayers(COOP.enemyDmg, c.players.length) * harder.dmg, pen: (harder.pen + (def.mods?.pen ?? 0)) / POINT,
       crack: Math.max(0, statusOf(e, 'fissure') - 1), detrack: Math.max(0, statusOf(e, 'dechenille') - 1), jam: Math.max(0, statusOf(e, 'enraye') - 1),
-      blind: Math.max(0, statusOf(e, 'aveugle') - 1), fire: Math.max(0, fire - 1), smoke: Math.max(0, statusOf(e, 'fumigene') - 1) + next.smoke, reactive: statusOf(e, 'reactif'),
+      blind: Math.max(0, statusOf(e, 'aveugle') - 1), fire: Math.max(0, fire - (modOf(s, seat!.unit, 'keepFire') > 0 ? 0 : 1)), smoke: Math.max(0, statusOf(e, 'fumigene') - 1) + next.smoke, reactive: statusOf(e, 'reactif'),
     };
   });
   const future = forecast(line, sides, mind.lean, c.turn + 1);
@@ -391,6 +399,9 @@ function familyOf(id: string): number {
   if (n === undefined) {
     const body = cardBody({ id, up: false });
     n = body.effects.every((e) => e.op === 'plating') ? 2 : body.effects[0]?.op === 'shot' && !body.effects.some((e) => e.op === 'draw' || e.op === 'energy') ? 1 : 0;
+    // Ce qui lit le Renfort, le Blindage ou les cartes déjà jouées se joue en dernier : c'est tout le principe des combos.
+    const reads = JSON.stringify(body.effects);
+    if (/"of":"(plating|armor|cardsThisTurn|piercesThisTurn|ricochetsThisTurn|tornThisTurn)"/.test(reads)) n = reads.startsWith('[{"op":"plating","n":{"per":1,"of":"plating"') || reads.startsWith('[{"op":"armor"') ? 2.5 : 3;
     families.set(id, n);
   }
   return n;

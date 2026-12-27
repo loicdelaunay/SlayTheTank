@@ -87,7 +87,7 @@ describe('durées', () => {
       if (id === 'fumigene') {
         const aimed = events.flatMap((e) => (e.e === 'shot' ? e.segments.filter((x) => x.why === 'aimed') : []));
         expect(aimed.length, label).toBeGreaterThan(0);
-        for (const x of aimed) expect(x.chance, label).toBe(Math.min(100, Math.max(0, 30 + 10 * (x.pen - x.armor))));
+        for (const x of aimed) expect(x.chance, label).toBe(Math.max(0, 100 - 2 * Math.max(0, x.armor - x.pen)));
       } else expect(events.some((e) => e.e === 'plating' && e.unit === 'p:j1' && e.n < 0), label).toBe(false);
     }
   });
@@ -146,7 +146,7 @@ describe('aucune carte ne tourne sans fin', () => {
       seat.hand = Array.from({ length: 40 }, (_, i) => ({ uid: `v${i}`, id: 'neutral-coup-de-tournevis', up: false }));
       const events: GameEvent[] = [];
       for (let i = 0; i < 40; i++) applyCombatAction(s, 'j1', { t: 'play', card: `v${i}`, target: 'e:1' }, events);
-      expect(events.filter((e) => e.e === 'plating'), card).toHaveLength(3);
+      expect(events.filter((e) => e.e === 'status' && e.id === 'elan' && e.n > 0), card).toHaveLength(3);
     }
   });
 });

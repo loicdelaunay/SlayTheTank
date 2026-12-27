@@ -1,6 +1,6 @@
 /** Salles hors combat : carte, butin, trésor, marchand, repos, événement. */
 import { useMemo, useState, type ReactNode } from 'react';
-import { CARDS, describeEventOption, describeRunCond, eventOptions, EVENTS, POTIONS, RELICS, restHeal, restOptions, type CardInst, type Reward, type RunView, type ShopItem } from '@angle-mort/engine';
+import { CARDS, describeEventOption, describeRunCond, eventOptions, EVENTS, POTIONS, RELICS, restHeal, restOptions, type CardInst, type Reward, type RunView, type ShopItem, styleOf } from '@angle-mort/engine';
 import { assetImage } from '../art/manifest.ts';
 import { Icon } from '../art/icons.tsx';
 import { PART_IDS, part } from '../art/parts.ts';
@@ -104,6 +104,11 @@ function Waiting({ p, busy }: { p: RunView['players'][number]; busy: boolean }) 
   return <section className="crate sheet waiting"><h2>{t('reward.waiting')}</h2><ul>{p.rewards.map((r, i) => <Loot key={i} r={r} index={i} full={!p.potions.includes(null)} busy={busy} />)}</ul></section>;
 }
 
+/** Style de deck que cette carte sert. */
+function StyleTag({ id }: { id: string }) {
+  const { l } = useI18n(), style = styleOf(id);
+  return style ? <span className="style-tag">{l(style.name)}</span> : null;
+}
 function CardChoice({ r, index, busy, from }: { r: Reward; index: number; busy: boolean; /** Raccourci avant la première carte. */ from: number }) {
   const { t, l } = useI18n();
   const [sel, setSel] = useState<number | null>(null), phone = useMedia(PHONE);
@@ -113,7 +118,7 @@ function CardChoice({ r, index, busy, from }: { r: Reward; index: number; busy: 
   return (
     <><section className="reward-cards" aria-label={t('reward.pickCard')}>
       <h2>{t('reward.pickCard')}</h2>
-      <ul>{(r.ids ?? []).map((id, i) => <li key={id}><CardBtn card={asCard(id, r.upgraded?.[i])} data-key={from + i + 1} className={`card-btn ${sel === i ? 'picked' : ''}`} aria-pressed={sel === i} onClick={() => { sfx('card'); setSel(sel === i ? null : i); }}><Card card={asCard(id, r.upgraded?.[i])} /><Key n={from + i + 1} /></CardBtn></li>)}</ul>
+      <ul>{(r.ids ?? []).map((id, i) => <li key={id}><CardBtn card={asCard(id, r.upgraded?.[i])} data-key={from + i + 1} className={`card-btn ${sel === i ? 'picked' : ''}`} aria-pressed={sel === i} onClick={() => { sfx('card'); setSel(sel === i ? null : i); }}><Card card={asCard(id, r.upgraded?.[i])} /><Key n={from + i + 1} /></CardBtn><StyleTag id={id} /></li>)}</ul>
       <div className="reward-confirm">{chosen === undefined || phone ? <p>{t(phone ? 'reward.cardHintPhone' : 'reward.cardHint')}</p> : <><CardGlossary card={asCard(chosen, r.upgraded?.[sel ?? 0])} />{take}</>}</div>
     </section>
     {/* Téléphone : trop petit pour lire sur place, on choisit la carte en grand. */}
@@ -124,7 +129,7 @@ function BossRelics({ r, index, busy, from }: { r: Reward; index: number; busy: 
   const { t } = useI18n();
   if (r.taken) return null;
   return (
-    <section className="reward-boss" aria-label={t('reward.pickRelic')}><h2>{t('reward.pickRelic')}</h2>
+    <section className="reward-boss" aria-label={t(r.kind === 'gun' ? 'reward.pickGun' : 'reward.pickRelic')}><h2>{t(r.kind === 'gun' ? 'reward.pickGun' : 'reward.pickRelic')}</h2>
       <ul>{(r.ids ?? []).map((id, i) => <li key={id} className="sheet"><RelicPic id={id} /><ItemInfo kind="relic" id={id} /><Btn kind="red" small data-key={from + i + 1} busy={busy} onClick={() => { sfx('relic'); act({ t: 'takeReward', index, pick: i }); }}>{t('reward.choose')}</Btn><Key n={from + i + 1} /></li>)}</ul>
     </section>
   );
@@ -135,14 +140,14 @@ export function RewardRoom({ view, treasure }: { view: RunView; treasure?: boole
   const { t } = useI18n();
   const p = me(view), busy = useBusy(), full = !p.potions.includes(null), rewards = p.rewards ?? [];
   const left = rewards.filter((r) => !r.taken).length;
-  const simple = rewards.map((r, i) => ({ r, i })).filter(({ r }) => r.kind !== 'card' && r.kind !== 'bossRelic');
+  const simple = rewards.map((r, i) => ({ r, i })).filter(({ r }) => r.kind !== 'card' && r.kind !== 'bossRelic' && r.kind !== 'gun');
   /** Raccourcis déjà pris par ce qui précède : le butin simple, puis chaque choix. */
-  const before = (at: number): number => simple.length + rewards.slice(0, at).reduce((n, r) => n + (r.kind === 'card' || r.kind === 'bossRelic' ? r.ids?.length ?? 0 : 0), 0);
+  const before = (at: number): number => simple.length + rewards.slice(0, at).reduce((n, r) => n + (r.kind === 'card' || r.kind === 'bossRelic' || r.kind === 'gun' ? r.ids?.length ?? 0 : 0), 0);
   return (
     <Shell view={view} kind={treasure ? 'treasure' : 'reward'} note={left > 0 ? t('reward.left', { n: left }) : undefined}>
-      <div className={`reward ${rewards.some((r) => (r.kind === 'card' || r.kind === 'bossRelic') && !r.taken) ? '' : 'narrow'}`}>
+      <div className={`reward ${rewards.some((r) => (r.kind === 'card' || r.kind === 'bossRelic' || r.kind === 'gun') && !r.taken) ? '' : 'narrow'}`}>
         <section className="crate sheet"><h1>{t(treasure ? 'reward.treasure' : 'reward.title')}</h1>{treasure && <BigPart id="box" />}<ul>{simple.map(({ r, i }, k) => <Loot key={i} r={r} index={i} full={full} busy={busy} nth={k + 1} />)}</ul>{!rewards.length && <p>{t('reward.nothing')}</p>}</section>
-        {rewards.map((r, i) => r.kind === 'card' ? <CardChoice key={i} r={r} index={i} busy={busy} from={before(i)} /> : r.kind === 'bossRelic' ? <BossRelics key={i} r={r} index={i} busy={busy} from={before(i)} /> : null)}
+        {rewards.map((r, i) => r.kind === 'card' ? <CardChoice key={i} r={r} index={i} busy={busy} from={before(i)} /> : r.kind === 'bossRelic' || r.kind === 'gun' ? <BossRelics key={i} r={r} index={i} busy={busy} from={before(i)} /> : null)}
       </div>
     </Shell>
   );

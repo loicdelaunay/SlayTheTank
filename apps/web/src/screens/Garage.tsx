@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CARDS, describeRelic, levelProgress, RELICS, TANK_IDS, TANKS, type CardInst, type TankId, type TankXp } from '@angle-mort/engine';
+import { CARDS, describeRelic, levelProgress, RELICS, TANK_IDS, TANKS, type CardInst, type TankId, type TankXp, STYLES } from '@angle-mort/engine';
 import { boxStyle } from '../art/boxes.ts';
 import { Icon } from '../art/icons.tsx';
 import { TankSprite } from '../art/TankSprite.tsx';
@@ -42,9 +42,10 @@ export function TankPicker({ value, onChange, best, xp, taken }: { value: TankId
         })}
       </div>
       <Sheet as="section" className="spec" key={value}>
-        <header><h2>{l(def.name)}</h2><ul className="spec-stats"><li><Icon name="heart" size={22} /><b>{def.maxHp}</b> {t('garage.hp')}</li><li><Icon name="armor" size={22} /><b>{def.armor}</b> {t('combat.front')}</li><li><Icon name="flank" size={22} /><b>{Math.floor(def.armor / 2)}</b> {t('combat.flank')}</li><li><Icon name="energy" size={22} /><b>{def.energy}</b> {t('combat.energy')}</li></ul></header>
+        <header><h2>{l(def.name)}</h2><ul className="spec-stats"><li><Icon name="heart" size={22} /><b>{def.maxHp}</b> {t('garage.hp')}</li><li><Icon name="armor" size={22} /><b>{def.armor}{'\u00a0'}mm</b> {t('combat.front')}</li><li><Icon name="flank" size={22} /><b>{Math.floor(def.armor / 2)}{'\u00a0'}mm</b> {t('combat.flank')}</li><li><Icon name="energy" size={22} /><b>{def.energy}</b> {t('combat.energy')}</li></ul></header>
         <p className="spec-pitch">{l(def.pitch)}</p>
         <div className="spec-rule"><h3>{t('garage.rule')}</h3><p><RichText text={l(def.signature)} /></p></div>
+        <div className="spec-styles"><h3>{t('garage.styles')}</h3><ul>{STYLES[value].map((s) => <li key={s.id}><b>{l(s.name)}</b>{l(s.pitch)}</li>)}</ul></div>
         <div className="spec-kit">{relic && <div className="spec-relic"><RelicPic id={def.relic} /><p><b>{l(relic.name)}</b> <RichText text={describeRelic(def.relic, lang)} /></p></div>}<Btn small icon="cards" onClick={() => setDeck(true)}>{t('garage.deck', { n: def.deck.length })}</Btn></div>
         <LevelStrip tank={value} xp={xp} />
       </Sheet>

@@ -91,12 +91,13 @@ const DRAW: Effect = { op: 'draw', n: 1 };
 
 const TRIGGERS: Record<Trigger, true> = {
   combatStart: true, turnStart: true, turnEnd: true, combatWon: true, cardPlayed: true, pierce: true, ricochet: true, pierced: true, deflect: true, kill: true,
-  tear: true, hpLost: true, platingGained: true, exhausted: true, shuffled: true, potionUsed: true, crossfire: true, allyDown: true,
+  tear: true, hpLost: true, platingGained: true, exhausted: true, shuffled: true, potionUsed: true, crossfire: true, allyDown: true, mine: true,
 };
 const COUNTERS: Record<Exclude<Counter, `self:${StatusId}` | `target:${StatusId}`>, true> = {
   hand: true, draw: true, discard: true, exhaust: true, cardsThisTurn: true, shotsThisTurn: true, piercesThisTurn: true, ricochetsThisTurn: true,
   piercesThisCombat: true, ricochetsThisCombat: true, tornThisTurn: true, tornThisCombat: true, armor: true, plating: true, parts: true, energy: true, hp: true,
   missingHp: true, turn: true, enemies: true, allies: true, relics: true, x: true, targetArmor: true, targetPlating: true, targetMissingHp: true,
+  turrets: true, minesThisCombat: true,
 };
 const ALL_COUNTERS: Counter[] = [
   ...(Object.keys(COUNTERS) as Counter[]), ...STATUS_IDS.flatMap((id): Counter[] => [`self:${id}`, `target:${id}`]),
@@ -186,16 +187,20 @@ const EFFECTS: Record<Effect['op'], Effect[]> = {
     { op: 'repeat', n: 2, do: [DRAW, PLATING] }, { op: 'repeat', n: { per: 1, of: 'x' }, do: [DRAW] }, { op: 'repeat', n: { per: 1, of: 'enemies' }, do: [shot()] },
     { op: 'repeat', n: { base: 1, per: 1, of: 'hand', max: 5 }, do: [DRAW] },
   ],
+  turret: (['gatling', 'mortier', 'chalumeau', 'treuil'] as const).flatMap((kind): Effect[] => [{ op: 'turret', kind }, { op: 'turret', kind, level: 5 }, { op: 'turret', kind, n: 2 }]),
+  turretGrow: [{ op: 'turretGrow', n: 1 }, { op: 'turretGrow', n: 2, kind: 'gatling' }, { op: 'turretGrow', n: 2, times: true }],
+  turretFire: [{ op: 'turretFire' }, { op: 'turretFire', kind: 'mortier' }],
+  detonate: [{ op: 'detonate', to: 'target' }, { op: 'detonate', to: 'foes' }],
   summon: [{ op: 'summon', enemy: 'inconnu' }, { op: 'summon', enemy: 'inconnu', n: 2 }],
   escape: [{ op: 'escape' }],
 };
 const ALL_EFFECTS: Effect[] = keys(EFFECTS).flatMap((op) => EFFECTS[op]);
 const ENEMY_ONLY: ReadonlySet<Effect['op']> = new Set<Effect['op']>(['summon', 'escape']);
-const PLAYER_ONLY: ReadonlySet<Effect['op']> = new Set<Effect['op']>(['parts', 'spendParts', 'spendAllParts', 'handPick', 'pilePick', 'discover', 'stance']);
+const PLAYER_ONLY: ReadonlySet<Effect['op']> = new Set<Effect['op']>(['parts', 'spendParts', 'spendAllParts', 'handPick', 'pilePick', 'discover', 'stance', 'turret', 'turretGrow', 'turretFire', 'detonate']);
 
 const MODS: Record<keyof Mods, number[]> = {
-  energy: [1, -1], draw: [1, 2, -1], maxHand: [2], pen: [1, -1], dmg: [1, 3, -2], flankPen: [2], pierceChance: [10, -15], incomingChance: [10, -5], bounces: [1, 2, -1],
-  bounceDmgPct: [25, 50], bounceDmg: [1, 2], bouncePen: [1], tearOnRicochet: [1], tearOnPierce: [2], wear: [-1, 1], armor: [1, -2], platingKept: [10], startPlating: [8],
+  energy: [1, -1], draw: [1, 2, -1], maxHand: [2], pen: [1, -1], dmg: [1, 3, -2], flankPen: [2], breachPct: [5], overpenPct: [15], mineDmg: [4], pierceBounces: [1, 2], keepFire: [1], bounces: [1, 2, -1],
+  bounceDmgPct: [25, 50], bounceDmg: [1, 2], bouncePen: [1], tearOnRicochet: [1], tearOnPierce: [2], wear: [-20, 20], armor: [1, -2], platingKept: [10], startPlating: [8],
   potionSlots: [1, 2, -1], shopPct: [-20, 10], rewardCards: [1, -1], restHealPct: [15], scrapPct: [25, -50], combatHeal: [6, -2], upgradedRewardsPct: [25, 100],
   noRestHeal: [1], noScrap: [1], retainHand: [1],
 };
@@ -227,20 +232,20 @@ const en = (effects: Effect[], type: CardType = 'shot', over: Partial<CardBody> 
 // ─── Tests ────────────────────────────────────────────────────────────────────────────────────────
 describe('phrases de référence', () => {
   it('décrit un tir et ses suites', () => {
-    expect(fr([shot({ onRicochet: [DRAW] })])).toBe('Inflige 9 dégâts, PEN 7. À chaque ricochet : pioche 1 carte.');
-    expect(en([shot({ onRicochet: [DRAW] })])).toBe('Deal 9 damage, PEN 7. On each ricochet: draw 1 card.');
-    expect(fr([shot({ hits: 3, dmg: 4 })])).toBe('Tire 3 obus de 4 dégâts, PEN 7.');
-    expect(en([shot({ hits: 3, dmg: 4 })])).toBe('Fire 3 shells for 4 damage each, PEN 7.');
-    expect(fr([shot({ hits: { per: 1, of: 'x' } })])).toBe('Tire X obus de 9 dégâts, PEN 7.');
-    expect(fr([shot({ to: 'foes', dmg: { base: 5, per: 1, of: 'ricochetsThisCombat', max: 25 } })])).toBe('Inflige 5 dégâts à tous les ennemis, +1 par ricochet ce combat (maximum 25), PEN 7.');
-    expect(fr([shot({ dmg: { per: 1, of: 'plating' } })])).toBe('Inflige des dégâts égaux à ton Renfort, PEN 7.');
+    expect(fr([shot({ onRicochet: [DRAW] })])).toBe('Perforant. Inflige 9 dégâts, PEN 7 mm. À chaque ricochet : pioche 1 carte.');
+    expect(en([shot({ onRicochet: [DRAW] })])).toBe('Armor-Piercing. Deal 9 damage, PEN 7 mm. On each ricochet: draw 1 card.');
+    expect(fr([shot({ hits: 3, dmg: 4 })])).toBe('Perforant. Tire 3 obus de 4 dégâts, PEN 7 mm.');
+    expect(en([shot({ hits: 3, dmg: 4 })])).toBe('Armor-Piercing. Fire 3 shells for 4 damage each, PEN 7 mm.');
+    expect(fr([shot({ hits: { per: 1, of: 'x' } })])).toBe('Perforant. Tire X obus de 9 dégâts, PEN 7 mm.');
+    expect(fr([shot({ to: 'foes', dmg: { base: 5, per: 1, of: 'ricochetsThisCombat', max: 25 } })])).toBe('Perforant. Inflige 5 dégâts à tous les ennemis, +1 par ricochet ce combat (maximum 25), PEN 7 mm.');
+    expect(fr([shot({ dmg: { per: 1, of: 'plating' } })])).toBe('Perforant. Inflige des dégâts égaux à ton Renfort, PEN 7 mm.');
   });
   it('n’annonce ni dégâts ni PEN quand ils ne servent pas', () => {
-    expect(fr([shot({ mods: { force: 'pierce' } })])).toBe('Inflige 9 dégâts. Perce toujours.');
-    expect(fr([shot({ mods: { force: 'ricochet' } })])).toBe('Tire 1 obus qui ricoche toujours.');
+    expect(fr([shot({ mods: { force: 'pierce' } })])).toBe('Perforant. Inflige 9 dégâts. Perce toujours.');
+    expect(fr([shot({ mods: { force: 'ricochet' } })])).toBe('Perforant. Tire 1 obus qui ricoche toujours.');
   });
   it('fusionne les effets voisins de même verbe', () => {
-    expect(fr([PLATING, { op: 'status', id: 'visee', n: 2, to: 'self' }])).toBe('Gagne 3 Renfort et 2 Visée.');
+    expect(fr([PLATING, { op: 'status', id: 'visee', n: 2, to: 'self' }])).toBe('Gagne 3 Renfort et 2 mm de Visée.');
     expect(fr([{ op: 'status', id: 'fissure', n: 2, to: 'target' }, { op: 'status', id: 'enraye', n: 1, to: 'target' }])).toBe('Applique 2 Fissuré et 1 Enrayé.');
     expect(fr([{ op: 'plating', n: 6, to: 'target' }, { op: 'draw', n: 1, to: 'target' }], 'maneuver', { target: 'ally' })).toBe('Un allié gagne 6 Renfort et pioche 1 carte.');
   });
@@ -265,8 +270,8 @@ describe('phrases de référence', () => {
   });
   it('passe à la troisième personne pour un ennemi', () => {
     const move = { effects: [shot(), { op: 'status', id: 'enraye', n: 1, to: 'foes' }, { op: 'plating', n: 6, to: 'self' }] satisfies Effect[] };
-    expect(plainText(describeMove(move, 'fr'))).toBe('Inflige 9 dégâts, PEN 7. Applique 1 Enrayé à tous les joueurs. Gagne 6 Renfort.');
-    expect(plainText(describeMove(move, 'en'))).toBe('Deals 9 damage, PEN 7. Applies 1 Jammed to all players. Gains 6 Plating.');
+    expect(plainText(describeMove(move, 'fr'))).toBe('Inflige 9 dégâts, PEN 7 mm. Applique 1 Enrayé à tous les joueurs. Gagne 6 Renfort.');
+    expect(plainText(describeMove(move, 'en'))).toBe('Deals 9 damage, PEN 7 mm. Applies 1 Jammed to all players. Gains 6 Plating.');
   });
   it('ordonne les particularités : Innée et Conservée d’abord, Épuise à la fin', () => {
     expect(fr([DRAW], 'maneuver', { innate: true, retain: true, exhaust: true })).toBe('Innée. Conservée. Pioche 1 carte. Épuise.');
@@ -288,8 +293,8 @@ describe('phrases sans équivoque', () => {
     expect(fr([{ op: 'plating', n: 7, to: 'allies' }, me], 'maneuver', { target: 'none' })).toBe('Tes alliés gagnent 7 Renfort. Gagne 3 Renfort.');
   });
   it('« à chaque ennemi détruit » : un seul obus peut en traverser plusieurs', () => {
-    expect(fr([shot({ onKill: [{ op: 'energy', n: 2 }] })])).toBe('Inflige 9 dégâts, PEN 7. À chaque ennemi détruit : gagne 2 Énergie.');
-    expect(en([shot({ onKill: [{ op: 'energy', n: 2 }] })])).toBe('Deal 9 damage, PEN 7. For each enemy destroyed: gain 2 Energy.');
+    expect(fr([shot({ onKill: [{ op: 'energy', n: 2 }] })])).toBe('Perforant. Inflige 9 dégâts, PEN 7 mm. À chaque ennemi détruit : gagne 2 Énergie.');
+    expect(en([shot({ onKill: [{ op: 'energy', n: 2 }] })])).toBe('Armor-Piercing. Deal 9 damage, PEN 7 mm. For each enemy destroyed: gain 2 Energy.');
   });
   it('« arrache tout le Blindage » plutôt que « 1 par point »', () => {
     const all = (to: 'target' | 'foes'): Effect => ({ op: 'tear', n: { per: 1, of: 'targetArmor' }, to });
@@ -299,7 +304,7 @@ describe('phrases sans équivoque', () => {
   });
   it('répète la conjonction : « si … et que … »', () => {
     const c: Cond = { k: 'all', cs: [{ k: 'lastShot', is: 'ricochet' }, { k: 'counter', of: 'shotsThisTurn', lte: 5 }, { k: 'counter', of: 'enemies', gte: 2 }] };
-    expect(fr([shot(), { op: 'if', c, then: [DRAW] }])).toBe('Inflige 9 dégâts, PEN 7. Si l’obus a ricoché et que tu as joué au plus 5 Tirs ce tour et qu’il y a au moins 2 ennemis : pioche 1 carte.');
+    expect(fr([shot(), { op: 'if', c, then: [DRAW] }])).toBe('Perforant. Inflige 9 dégâts, PEN 7 mm. Si l’obus a ricoché et que tu as joué au plus 5 Tirs ce tour et qu’il y a au moins 2 ennemis : pioche 1 carte.');
   });
   it('explique « Transforme » et ce que compte « Arracher »', () => {
     for (const lang of LANGS) {
@@ -314,8 +319,8 @@ describe('phrases sans équivoque', () => {
     expect(describeRunCond({ k: 'hasRelics', gte: 1 }, 'en')).toBe('Requires at least 1 relic besides your starter.');
   });
   it('dit pour combien de tours adverses une protection vaut encore', () => {
-    expect(describeStatus('fumigene', 1, 'fr')).toBe(`Les obus tirés sur ce tank ont −20${NBSP}% de chance de percer, pendant le prochain tour adverse.`);
-    expect(describeStatus('fumigene', 2, 'en')).toBe('Shells fired at this tank have −20% chance to pierce, for the next 2 opposing turns.');
+    expect(describeStatus('fumigene', 1, 'fr')).toBe(`Les obus tirés sur ce tank ont −40 mm de PEN, pendant le prochain tour adverse.`);
+    expect(describeStatus('fumigene', 2, 'en')).toBe('Shells fired at this tank have −40 mm PEN, for the next 2 opposing turns.');
     expect(describeStatus('blocage', 1, 'fr')).toBe('Le Renfort ne disparaît pas au début du prochain tour.');
     // Une altération négative, elle, s'arrête à la fin du tour de celui qui la porte.
     expect(describeStatus('fissure', 1, 'fr')).toMatch(/S’arrête à la fin de son tour\.$/);
@@ -423,8 +428,8 @@ describe('valeurs courantes', () => {
   it('remplace les valeurs dans l’ordre de lecture', () => {
     const text = describeCard({ id: card.id, up: false }, 'fr', { dmg: [12, 2, 14], pen: [9, 8], plating: [6, 5] });
     expect(plainText(text).replaceAll(NBSP, ' ')).toBe(
-      'Inflige 12 dégâts, PEN 9. À chaque ricochet : gagne 6 Renfort. Inflige 2 dégâts directs. Inflige 6 dégâts, +2 par point de Visée (maximum 26, 14 actuellement), '
-      + 'PEN 4, +1 PEN par carte en main (8 actuellement). Gagne 1 Renfort par carte en main (5 actuellement).');
+      'Perforant. Inflige 12 dégâts, PEN 9 mm. À chaque ricochet : gagne 6 Renfort. Inflige 2 dégâts directs. Inflige 6 dégâts, +2 par mm de Visée (maximum 26, 14 actuellement), '
+      + 'PEN 4 mm, +1 mm par carte en main (8 actuellement). Gagne 1 Renfort par carte en main (5 actuellement).');
   });
   it('garde les mêmes balises avec ou sans valeurs, pour que l’interface les compare une à une', () => {
     const tags = (text: string): string[] => [...text.matchAll(/\{(\w+):/g)].map((m) => m[1] ?? '');

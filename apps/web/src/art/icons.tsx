@@ -86,6 +86,10 @@ const STATUS: Record<StatusId, ReactNode> = {
   dessoude: <><path d="M2 5l8-1 1 6-2 3 1 7-8 1z" fill="#5b7a3a" {...o} /><path d="M22 4l-7-1-1 7 2 3-2 6 8 2z" fill="#8fb05e" {...o} /></>,
   incendie: <><path d="M12 1c1 4.500 7.500 7 7.500 13.500a7.500 7.500 0 0 1-15 0C4.500 11 7 10 7.500 6.500 9.500 7.500 10 9 10.500 10 12 8 12.500 4.500 12 1z" fill="#d43f12" {...o} /><path d="M12.200 12c.8 2 3 3 3 5.300a3.200 3.200 0 0 1-6.400 0c0-2 2.400-3 3.400-5.300z" fill="#ffcf3d" /></>,
   dechenille: <><path d="M1.500 10h6v7h-6zM9 13h6v7H9z" fill="#4b443b" {...o} /><path d="M16.500 6h6v7h-6z" fill="#4b443b" {...o} transform="rotate(24 19 9)" /><circle cx="5" cy="5" r="3" fill="#c9ccc6" {...o} /></>,
+  cadence: <><path d="M1 5h12v3H1zM1 10.500h15v3H1zM1 16h12v3H1z" fill="#dba53a" {...o} strokeWidth="1.200" /><path d="M13 4.500l5 2-5 2zM16 10l6 2-6 2zM13 15.500l5 2-5 2z" fill="#d43f12" stroke={INK} strokeWidth="1" strokeLinejoin="round" /></>,
+  elan: <><path d="M10 3.500h6L22 12l-6 8.500h-6l5-8.500z" fill="#ffc91f" {...o} /><path d="M2 6h6M1 12h9M2 18h6" stroke="#d43f12" strokeWidth="2.600" strokeLinecap="round" /></>,
+  breche: <><path d={SHIELD} fill="#5c6365" {...o} /><path d="M12 5.500l2 3.500 4-.5-2 3.500 2.500 3-4 .3L13 19l-2-3.300-4 .8 1.500-3.700L6 9.500l4 .2z" fill="#14100c" stroke="#ff7a24" strokeWidth="1.500" strokeLinejoin="round" /></>,
+  mine: <><path d="M2 14c0-7 20-7 20 0v2.500c0 6-20 6-20 0z" fill="#5b7a3a" {...o} /><path d="M7 8.500L5.500 3M12 7.500V1.500M17 8.500L18.500 3" stroke={INK} strokeWidth="2" strokeLinecap="round" /><circle cx="12" cy="13" r="3" fill="#d43f12" {...o} strokeWidth="1.200" /></>,
   aveugle: <><path d="M1.500 12C6 4.500 18 4.500 22.500 12 18 19.500 6 19.500 1.500 12z" fill="#fff" {...o} /><circle cx="12" cy="12" r="3.700" fill="#8a9193" {...o} /><path d="M3 20.500L21 3.500" stroke="#d43f12" strokeWidth="3.200" strokeLinecap="round" /></>,
 };
 
@@ -97,4 +101,4 @@ export function Icon({ name, size = 20, title, className }: { name: IconName; si
 export function StatusIcon({ id, size = 20 }: { id: StatusId; size?: number | string }) {
   return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{STATUS[id]}</svg>;
 }
-export const NEGATIVE: ReadonlySet<StatusId> = new Set<StatusId>(['fissure', 'enraye', 'dessoude', 'incendie', 'dechenille', 'aveugle']);
+export const NEGATIVE: ReadonlySet<StatusId> = new Set<StatusId>(['fissure', 'enraye', 'dessoude', 'incendie', 'dechenille', 'aveugle', 'breche', 'mine']);

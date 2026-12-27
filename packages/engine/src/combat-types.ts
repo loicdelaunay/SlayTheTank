@@ -18,6 +18,7 @@ export interface Ctx {
   scope: number; // indice dans Exec.scopes
   depth: number; // déclenchements imbriqués
   source: string; // carte, artefact ou ravitaillement d'origine
+  turret?: string; // tiré par cette tourelle
 }
 /** Mémoire partagée par tous les effets d'une même carte. */
 export interface Scope { card?: CardInst; paid?: number; last?: 'pierce' | 'ricochet' }
@@ -29,7 +30,7 @@ export interface Salvo { target: string | null; hits: number; strict?: boolean }
 /** Étapes du déroulé d'un tour (voir combat-turn.ts). */
 export type Step =
   | 'refresh' | 'draw' // début du tour d'un joueur
-  | 'upkeep' | 'endHand' | 'endClean' | 'decay' // fin du tour d'une unité
+  | 'upkeep' | 'turrets' | 'endHand' | 'endClean' | 'decay' // fin du tour d'une unité
   | 'enemySide' | 'enemyStart' | 'enemyMove' | 'enemyEnd' | 'newTurn';
 
 export type PickAction = Extract<Effect, { op: 'handPick' }>['action'];
@@ -42,6 +43,7 @@ export type Frame =
   | { t: 'trigger'; on: Trigger; unit: string; c: Ctx; only?: 'hand' | 'gear' }
   | { t: 'hook'; key: string; on: Trigger; unit: string; c: Ctx }
   | { t: 'phase'; unit: string }
+  | { t: 'turret'; player: string; uid: string; end: boolean }
   | { t: 'cardDone'; card: CardInst; type: CardType; exhaust: boolean; hooks: string[]; c: Ctx }
   | { t: 'potionDone'; c: Ctx }
   | { t: 'picked'; player: string; pick: PickSource; cards: CardInst[]; c: Ctx }

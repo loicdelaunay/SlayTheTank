@@ -13,7 +13,7 @@ export { MAX_DIFFICULTY } from './difficulty.ts';
 export { OVERDRIVE } from './balance.ts';
 
 // Prévisions, sans tirage
-export { cardNumbers, previewIntent, previewShot, traitNumbers } from './preview.ts';
+export { cardNumbers, previewDamage, previewIntent, previewShot, traitNumbers } from './preview.ts';
 export type { CardNumbers } from './preview.ts';
 
 // Contenu, par id
@@ -23,3 +23,6 @@ export * from './describe.ts';
 export { STATUSES } from './statuses.ts';
 export type { StatusDef } from './statuses.ts';
 export * from './progression.ts';
+export { leaningOf, STYLES, styleOf } from './content/styles.ts';
+export type { DeckStyle } from './content/styles.ts';
+export { SHOT, TURRET } from './balance.ts';

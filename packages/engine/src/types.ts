@@ -27,7 +27,22 @@ export type StatusId =
   | 'dessoude' // gagne -25 % de Renfort ; -1 par tour
   | 'incendie' // perd X PV en début de tour (ignore blindage et Renfort), puis -1
   | 'dechenille' // les obus le frappent sur le Flanc ; -1 par tour
-  | 'aveugle'; // -2 PEN sur ses obus ; -1 par tour
+  | 'aveugle' // -40 mm de PEN sur ses obus ; -1 par tour
+  // propres aux joueurs
+  | 'cadence' // buff : X obus de plus à chaque rafale de petit calibre, jusqu'à la fin du combat
+  | 'elan' // buff : +X dégâts par obus, disparaît à la fin du tour
+  // posés sur les ennemis
+  | 'breche' // chaque perforation en laisse une : +10 % de dégâts d'obus subis, jusqu'à la fin du combat
+  | 'mine'; // explosent toutes quand l'ennemi agit
+
+/**
+ * Types d'obus (SPEC § 3.1). ap = Perforant (défaut), apcr = Sous-calibré, heat = Charge creuse, he = Explosif,
+ * fire = Incendiaire, mg = Petit calibre.
+ */
+export type Ammo = 'ap' | 'apcr' | 'heat' | 'he' | 'fire' | 'mg';
+/** Tourelles posées à côté du tank : elles tirent à la fin du tour, puis gagnent en puissance. */
+export type TurretKind = 'gatling' | 'mortier' | 'chalumeau' | 'treuil';
+export interface TurretInst { uid: string; kind: TurretKind; level: number }
 
 /** Grandeurs lisibles par les effets. `target*` se rapporte à la cible courante de l'effet. */
 export type Counter =
@@ -39,6 +54,8 @@ export type Counter =
   | 'tornThisTurn' | 'tornThisCombat' // points de blindage arrachés aux ennemis par moi
   | 'armor' | 'plating' | 'parts' | 'energy' | 'hp' | 'missingHp'
   | 'turn' | 'enemies' | 'allies' // allies = autres joueurs en vie
+  | 'turrets' // tourelles posées
+  | 'minesThisCombat' // mines qui ont explosé
   | 'relics' | 'x' // x = énergie dépensée par une carte de coût 'X'
   | 'targetArmor' | 'targetPlating' | 'targetMissingHp'
   | `self:${StatusId}` | `target:${StatusId}`;
@@ -94,7 +111,7 @@ export interface ShotMods {
 export type Effect =
   /** Tir d'obus. `hits` obus successifs, chacun avec son jet. onX : effets par impact concerné. */
   | {
-      op: 'shot'; dmg: Val; pen: Val; hits?: Val; to?: 'target' | 'foes' | 'randomFoe';
+      op: 'shot'; dmg: Val; pen: Val; ammo?: Ammo; hits?: Val; to?: 'target' | 'foes' | 'randomFoe';
       mods?: ShotMods; onPierce?: Effect[]; onRicochet?: Effect[]; onKill?: Effect[];
     }
   /** Dégâts directs sans jet, qui passent par le Renfort (ou l'ignorent avec `pure`). */
@@ -123,6 +140,12 @@ export type Effect =
   /** Propose 3 cartes au hasard du paquet donné, en ajoute une en main (coût 0 ce tour si `free`). */
   | { op: 'discover'; pool: CardPool; type?: CardType; free?: boolean }
   | { op: 'stance'; is: Stance }
+  /** Pose une tourelle ; `level` remplace son niveau de départ. Sans place libre, elle renforce celle du même genre. */
+  | { op: 'turret'; kind: TurretKind; level?: Val; n?: number }
+  /** Toutes les tourelles (ou celles d'un genre) gagnent n niveaux, ou voient leur niveau multiplié. */
+  | { op: 'turretGrow'; n: Val; kind?: TurretKind; times?: boolean }
+  | { op: 'turretFire'; kind?: TurretKind } // tirent tout de suite
+  | { op: 'detonate'; to: To } // fait exploser les mines tout de suite
   /** Ajoute un pouvoir permanent (jusqu'à la fin du combat) au porteur. */
   | { op: 'power'; hook: Hook }
   | { op: 'mod'; mods: Mods } // modificateur passif jusqu'à la fin du combat
@@ -138,7 +161,8 @@ export type Trigger =
   | 'pierce' | 'ricochet' // un de MES obus perce / ricoche (tout impact) ; target = unité frappée
   | 'pierced' | 'deflect' // un obus me perce / ricoche sur moi ; target = le tireur
   | 'kill' // target = unité détruite
-  | 'tear' // j'arrache du blindage ; compteur 'x' = points arrachés
+  | 'tear' // j'arrache du blindage ; compteur 'x' = mm arrachés
+  | 'mine' // mes mines explosent ; target = l'ennemi, 'x' = nombre de mines
   | 'hpLost' // je perds des PV ; 'x' = PV perdus
   | 'platingGained' | 'exhausted' | 'shuffled' | 'potionUsed'
   | 'crossfire' // je profite d'un tir croisé
@@ -161,8 +185,13 @@ export interface Hook {
 export interface Mods {
   energy?: number; draw?: number; maxHand?: number;
   pen?: number; dmg?: number; flankPen?: number;
-  /** Points de % ajoutés à la chance de percer de mes obus / des obus qui me visent. */
-  pierceChance?: number; incomingChance?: number;
+  /** Points de % ajoutés au bonus de chaque Brèche, et de chaque palier de surperforation. */
+  breachPct?: number; overpenPct?: number;
+  mineDmg?: number;
+  /** Rebonds permis après avoir percé (sinon un obus qui perce s'arrête). */
+  pierceBounces?: number;
+  /** Les Incendies de mes ennemis ne diminuent plus. */
+  keepFire?: 1;
   bounces?: number; bounceDmgPct?: number; bounceDmg?: number; bouncePen?: number;
   tearOnRicochet?: number; tearOnPierce?: number;
   /** Ajouté au point d'usure subi quand un obus ricoche sur moi : -1 = aucune usure, +1 = 2 points par ricochet. */
@@ -223,7 +252,8 @@ export interface CardInst {
 }
 
 // ─── Artefacts, consommables ──────────────────────────────────────────────────────────────────────
-export type RelicRarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'boss' | 'shop' | 'event';
+/** gun : canon choisi après un boss. */
+export type RelicRarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'boss' | 'shop' | 'event' | 'gun';
 
 export interface RelicDef {
   id: string;
@@ -367,7 +397,7 @@ export interface ActMap { act: 1 | 2 | 3; nodes: MapNode[]; bossEncounter: strin
 export type Phase = 'map' | 'combat' | 'reward' | 'shop' | 'rest' | 'event' | 'treasure' | 'victory' | 'defeat';
 
 export interface Reward {
-  kind: 'scrap' | 'card' | 'relic' | 'potion' | 'bossRelic';
+  kind: 'scrap' | 'card' | 'relic' | 'potion' | 'bossRelic' | 'gun';
   n?: number; // ferraille
   ids?: string[]; // cartes ou artefacts proposés
   upgraded?: boolean[];
@@ -430,6 +460,8 @@ export interface Unit {
   statuses: Partial<Record<StatusId, number>>;
   /** Dernière unité qui a posé Incendie ici : ce que le feu détruit lui revient. */
   burnedBy?: string;
+  /** Dernière unité qui a posé une mine ici. */
+  minedBy?: string;
   alive: boolean;
 }
 
@@ -459,6 +491,7 @@ export interface CombatPlayer {
   stance: Stance;
   stanceUsed: boolean; // changement gratuit du tour déjà utilisé
   parts: number; // Pièces du Démonteur
+  turrets: TurretInst[];
   ready: boolean;
   crossfired: string[]; // ennemis déjà frappés en tir croisé ce tour
   counters: Partial<Record<Counter, number>>;
@@ -525,11 +558,14 @@ export interface ShotSegment {
   armor: number; // valeur opposée au jet
   chance: number; // 0 à 100
   result: 'pierce' | 'ricochet';
-  dmg: number; // PV perdus
+  dmg: number; // PV perdus ; un Explosif en inflige aussi sans percer
   absorbed: number; // par le Renfort
   kill: boolean;
   crossfire?: boolean;
   why: 'aimed' | 'bounce' | 'through' | 'return'; // tir visé, rebond, traversée, renvoi du Rempart
+  ammo?: Ammo; // absent = perforant
+  /** Paliers de surperforation atteints. */
+  over?: number;
 }
 
 /** Événements émis dans l'ordre, pour animer et journaliser. */
@@ -542,8 +578,9 @@ export type GameEvent =
   | { e: 'cardPlayed'; player: string; card: CardInst; target?: string }
   | { e: 'potionUsed'; player: string; id: string; target?: string }
   | { e: 'enemyMove'; unit: string; move: string }
-  | { e: 'shot'; shooter: string; segments: ShotSegment[] }
-  | { e: 'damage'; unit: string; n: number; absorbed: number; source: 'direct' | 'incendie' | 'reactif' | 'self' }
+  | { e: 'shot'; shooter: string; segments: ShotSegment[]; turret?: string }
+  | { e: 'turret'; player: string; uid: string; kind: TurretKind; level: number; what: 'deploy' | 'grow' | 'fire' }
+  | { e: 'damage'; unit: string; n: number; absorbed: number; source: 'direct' | 'incendie' | 'reactif' | 'self' | 'mine' }
   | { e: 'heal'; unit: string; n: number }
   | { e: 'plating'; unit: string; n: number }
   | { e: 'armor'; unit: string; n: number; reason: 'wear' | 'tear' | 'effect' | 'expire' }
@@ -567,6 +604,7 @@ export type GameEvent =
 
 export interface ApplyResult { state: RunState; events: GameEvent[] }
 
+export interface HpForecast { pierce: number; miss?: number }
 /** Prévision affichée avant de jouer : segments probables, sans tirage. */
 export interface ShotPreview {
   /** Trajet du PREMIER obus ; pour un tir sur tous, une chaîne par ennemi. */
@@ -578,7 +616,15 @@ export interface ShotPreview {
     reach: number;
     why: ShotSegment['why'];
     crossfire?: boolean;
+    ammo?: Ammo; over?: number;
+    /** Dégâts infligés même sans percer (Explosif). */
+    graze?: number;
   }[];
+  /**
+   * PV restants de chaque ennemi touché, une fois tous les obus tirés : `pierce` si chaque obus qui peut percer perce, `miss` si seuls
+   * percent ceux qui en sont sûrs (absent quand c'est pareil). Absent si une cible est tirée au sort.
+   */
+  after?: Record<string, HpForecast>;
   /** Obus que la carte va tirer en tout, tous ennemis compris. */
   shells: number;
   /** PEN et chance de l'obus suivant sur la même cible, quand elles diffèrent du premier (Visée et tir croisé ne servent qu'une fois). */
