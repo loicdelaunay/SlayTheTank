@@ -15,12 +15,13 @@ Mesures, solo, tacticien réduit (2 copies, faisceau 3), 20 à 40 parties par ca
 
 | Tank | Palier 0 | Palier 5 | Palier 10 | Tours par combat, actes I / II / III | Boss I / II / III |
 |---|---|---|---|---|---|
-| Casemate | 68 % | 30 à 46 % | 12 % | 1,6 / 2,4 / 3,2 | 5,1 / 7,1 / 8,4 |
-| Billard | 68 % | 17 % | 38 % | 3,0 / 2,7 / 2,2 | 4,7 / 4,4 / 2,6 |
-| Rempart | 75 % | 54 % | 8 % | 3,0 / 4,6 / 5,5 | 8,1 / 8,4 / 10,6 |
-| Démonteur | 63 % | 38 % | 17 % | 2,8 / 4,0 / 5,0 | 4,7 / 7,6 / 9,2 |
+| Casemate | 68 % | 30 % | 5 % | 1,6 / 2,4 / 3,2 | 5,1 / 7,1 / 8,4 |
+| Billard | 68 % | 40 % | 10 % | 3,0 / 2,7 / 2,2 | 4,7 / 4,4 / 2,6 |
+| Rempart | 75 % | 60 % | 0 % | 3,0 / 4,6 / 5,5 | 8,1 / 8,4 / 10,6 |
+| Démonteur | 63 % | 40 % | 30 % | 2,8 / 4,0 / 5,0 | 4,7 / 7,6 / 9,2 |
 
-Coop à deux, palier 0 : 65 à 80 %. Les PV ennemis y sont multipliés par 2,4 (3,9 à trois, 5,6 à quatre) : les Brèches profitent à toute l'équipe.
+Coop, palier 0 : 65 à 100 % à deux selon les tanks, 80 à 100 % à quatre (10 parties par équipe) : encore plus facile que le solo, à durcir. Les PV
+ennemis y sont multipliés par 2,4 (3,9 à trois, 5,6 à quatre) : les Brèches profitent à toute l'équipe.
 
 **Styles.** `npm run sim:styles -- --tank billard` donne à chaque style un paquet type et le lance contre cinq combats de l'acte III, boss compris.
 Combats gagnés : Carambolage et Enchaînement 100 %, Champ de mines 87 %, Tourelles 83 %, Forteresse et Miroir 80 %, Tir unique et Casse 70 %,
