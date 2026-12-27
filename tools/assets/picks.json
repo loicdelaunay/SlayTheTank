@@ -288,13 +288,7 @@
   "card/casemate-regler-la-hausse": {
    "take": "b010-2"
   },
-  "card/casemate-renfort": {
-   "take": "b010-2"
-  },
   "card/casemate-retenir-son-souffle": {
-   "take": "b010-2"
-  },
-  "card/casemate-silence-radio": {
    "take": "b010-2"
   },
   "card/casemate-special-1": {
@@ -950,9 +944,6 @@
   "event/ev-etiquette": {
    "take": "b010-1"
   },
-  "event/ev-figurine": {
-   "take": "b010-2"
-  },
   "event/ev-gants-blancs": {
    "take": "b010-2"
   },
@@ -1114,19 +1105,10 @@
   "potion/potion-cafe-froid": {
    "take": "b010-2"
   },
-  "potion/potion-colis-postal": {
-   "take": "b010-2"
-  },
   "potion/potion-colle-rapide": {
    "take": "b010-2"
   },
   "potion/potion-dissolvant": {
-   "take": "b010-2"
-  },
-  "potion/potion-durcisseur": {
-   "take": "b010-2"
-  },
-  "potion/potion-essence-a-briquet": {
    "take": "b010-2"
   },
   "potion/potion-fumigene-de-poche": {
@@ -1135,16 +1117,10 @@
   "potion/potion-godet-de-peinture": {
    "take": "b010-2"
   },
-  "potion/potion-kit-complet": {
-   "take": "b010-2"
-  },
   "potion/potion-medaille-d-expo": {
    "take": "b010-1"
   },
   "potion/potion-obus-de-secours": {
-   "take": "b010-2"
-  },
-  "potion/potion-pansement": {
    "take": "b010-2"
   },
   "potion/potion-pate-a-combler": {
@@ -1174,9 +1150,6 @@
   "relic/boss-canon-fendu": {
    "take": "b010-2"
   },
-  "relic/boss-carapace-de-plomb": {
-   "take": "b010-2"
-  },
   "relic/boss-carnet-de-commandes": {
    "take": "b010-2"
   },
@@ -1189,25 +1162,7 @@
   "relic/boss-dossier-de-concours": {
    "take": "b010-2"
   },
-  "relic/boss-moteur-gonfle": {
-   "take": "b010-1"
-  },
-  "relic/boss-plateau-tournant": {
-   "take": "b010-2"
-  },
-  "relic/boss-rechaud-a-alcool": {
-   "take": "b010-2"
-  },
-  "relic/boss-tourelle-bloquee": {
-   "take": "b010-2"
-  },
-  "relic/casemate-bipied": {
-   "take": "b010-2"
-  },
   "relic/casemate-lunette": {
-   "take": "b010-2"
-  },
-  "relic/casemate-table-de-tir": {
    "take": "b010-2"
   },
   "relic/demonteur-bac": {
@@ -1222,16 +1177,10 @@
   "relic/evt-decalque-rare": {
    "take": "b010-1"
   },
-  "relic/evt-figurine-chef": {
-   "take": "b010-1"
-  },
   "relic/evt-loupe-felee": {
    "take": "b010-2"
   },
   "relic/evt-notice-manquante": {
-   "take": "b010-2"
-  },
-  "relic/evt-tube-de-colle": {
    "take": "b010-2"
   },
   "relic/relic-aimant-de-poche": {
@@ -1270,22 +1219,13 @@
   "relic/relic-chatterton": {
    "take": "b010-2"
   },
-  "relic/relic-chiffon-d-atelier": {
-   "take": "b010-2"
-  },
   "relic/relic-classeur-a-decalques": {
    "take": "b010-2"
   },
   "relic/relic-compas-a-pointes": {
    "take": "b010-2"
   },
-  "relic/relic-coque-doublee": {
-   "take": "b010-2"
-  },
   "relic/relic-couches-fines": {
-   "take": "b010-2"
-  },
-  "relic/relic-cure-dent": {
    "take": "b010-2"
   },
   "relic/relic-diorama-geant": {
@@ -1306,9 +1246,6 @@
   "relic/relic-fiole-graduee": {
    "take": "b010-1"
   },
-  "relic/relic-lampe-d-etabli": {
-   "take": "b010-2"
-  },
   "relic/relic-lime-aiguille": {
    "take": "b010-2"
   },
@@ -1317,9 +1254,6 @@
   },
   "relic/relic-obus-porte-bonheur": {
    "take": "b010-1"
-  },
-  "relic/relic-petards-de-fete": {
-   "take": "b010-2"
   },
   "relic/relic-petit-ventilateur": {
    "take": "b010-2"
@@ -1343,9 +1277,6 @@
    "take": "b010-1"
   },
   "relic/relic-sac-a-chutes": {
-   "take": "b010-2"
-  },
-  "relic/relic-seringue-de-resine": {
    "take": "b010-2"
   },
   "relic/relic-support-en-liege": {
@@ -1372,15 +1303,6 @@
   "relic/relic-vernis-craqueleur": {
    "take": "b010-2"
   },
-  "relic/rempart-jupes": {
-   "take": "b010-2"
-  },
-  "relic/rempart-miroir": {
-   "take": "b010-2"
-  },
-  "relic/rempart-plaque": {
-   "take": "b010-1"
-  },
   "relic/shop-bain-decapant": {
    "take": "b010-2"
   },
@@ -1403,9 +1325,6 @@
    "take": "b010-1"
   },
   "tank/billard": {
-   "take": "b010-2"
-  },
-  "tank/casemate": {
    "take": "b010-2"
   },
   "tank/demonteur": {
